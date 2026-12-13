@@ -1137,7 +1137,7 @@ const KitchenViewInner = () => {
     });
 
     socket.on('kds_item_cross_sync', data => {
-      if (data.tenantId !== tenantId) return;
+      if (!data || data.tenantId !== tenantId) return; // an empty relay payload threw inside the handler
       setOrders(prev => prev.map(o => {
         if (String(o._id) !== String(data.orderId)) return o;
         const items = (o.items || []).map((it, i) => i === data.idx ? { ...it, isCrossedLocal: data.newState } : it);

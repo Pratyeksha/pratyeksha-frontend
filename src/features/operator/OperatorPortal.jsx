@@ -304,15 +304,24 @@ const istDow = () => istShift(new Date()).getUTCDay();
 // final settle, amount-in-words, bill total) and had drifted: the two on-screen copies let a >100% discount show a NEGATIVE
 // total while the settle handlers clamped it, and none of them stopped a negative discount from INCREASING the bill.
 const billFinalAmount = (bill, discountType, discount) => {
+  // Mirrors the settle route step for step (same order of rounding), so the total the cashier sees, the split payment they enter and
+  // the amount the server stores are the same number to the paisa. Rounding once at the end differed from the server by a paisa or two,
+  // which made exact split payments fail the server's check.
+  const r2 = (n) => Math.round(n * 100) / 100;
   const subtotal = Number(bill?.subtotal) || 0;
   const cgstPct = (parseFloat(bill?.cgstPct) || 0) / 100;
   const sgstPct = (parseFloat(bill?.sgstPct) || 0) / 100;
-  const preDiscountTotal = subtotal + (Number(bill?.cgst) || 0) + (Number(bill?.sgst) || 0);
+  const taxPct = cgstPct + sgstPct;
   const d = Math.max(0, Number(discount) || 0);
-  const amt = discountType === 'flat'
-    ? Math.max(0, preDiscountTotal - d)
-    : subtotal * (1 - Math.min(100, d) / 100) * (1 + cgstPct + sgstPct);
-  return Math.round(amt * 100) / 100;
+  let sub;
+  if (discountType === 'percent') {
+    sub = subtotal * (1 - Math.min(100, d) / 100);
+  } else {
+    const afterFlat = Math.max(0, subtotal * (1 + taxPct) - d);
+    sub = taxPct > 0 ? afterFlat / (1 + taxPct) : afterFlat;
+  }
+  sub = r2(sub);
+  return r2(sub + r2(sub * cgstPct) + r2(sub * sgstPct));
 };
 
 const OperatorPortalInner = () => {
@@ -510,6 +519,7 @@ const [editingVendorId, setEditingVendorId] = useState(null);
 
 const [newInventoryItem, setNewInventoryItem] = useState({ itemName: '', unit: 'gm', currentStock: '', minThreshold: '', costPrice: '', purchasePrice: '', vendor: '', expiryDate: '' });  const [activeRecipeItemId, setActiveRecipeItemId] = useState('');
   const [recipeIngredientRows, setRecipeIngredientRows] = useState([{ inventoryId: '', quantityUsed: '' }]);
+  const [recipeHalfFactor, setRecipeHalfFactor] = useState('0.5'); // share of the recipe a HALF plate uses
   const [inventorySearchQuery, setInventorySearchQuery] = useState('');
   // ── NEW: recipe search
   const [recipeSearchQuery, setRecipeSearchQuery] = useState('');
@@ -1071,7 +1081,8 @@ useEffect(() => {
         showNotif(`LOW STOCK: ${data.itemName} — only ${data.currentStock}${data.unit} left`, "error");
         setLowStockAlerts(prev => {
           const exists = prev.find(a => a.itemName === data.itemName);
-          return exists ? prev : [...prev, data];
+          // Keep one alert per item but show the LATEST figures: keeping the first one left "only 3 left" on screen after the stock fell to 0.
+          return exists ? prev.map(a => (a.itemName === data.itemName ? data : a)) : [...prev, data];
         });
         refreshManagementSoon(); // refresh inventory numbers
       });
@@ -14689,6 +14700,7 @@ try { await axios.delete(`${BASE_URL}/staff/remove/${m._id}`, { data: { tenantId
                 setActiveRecipeItemId(e.target.value);
                 if (e.target.value) {
                   const ex = recipes.find(r => r.menuItemId?.toString() === e.target.value);
+                  setRecipeHalfFactor(String(ex?.halfFactor ?? 0.5));
                   setRecipeIngredientRows(ex?.ingredients?.length
                     ? ex.ingredients.map(i => ({
                         inventoryId: i.inventoryId?._id ? i.inventoryId._id.toString() : (i.inventoryId?.toString() || ''),
@@ -14894,6 +14906,21 @@ try { await axios.delete(`${BASE_URL}/staff/remove/${m._id}`, { data: { tenantId
             })}
           </div>
 
+          {/* Half-plate share: the ingredient quantities above are for ONE FULL portion */}
+          {(() => {
+            const dish = menuItems.find(m => m._id === activeRecipeItemId);
+            if (!dish || !(Number(dish.priceHalf) > 0)) return null;
+            return (
+              <div style={{ display: 'flex', alignItems: 'center', gap: '10px', margin: '10px 0', fontSize: '12px', opacity: 0.85 }}>
+                <span>Half plate uses</span>
+                <input type="number" min="0.05" max="1" step="0.05" value={recipeHalfFactor}
+                  onChange={e => setRecipeHalfFactor(e.target.value)}
+                  style={{ width: '72px', padding: '6px 8px', borderRadius: '8px', border: '1px solid rgba(255,255,255,0.15)', background: 'rgba(255,255,255,0.04)', color: 'inherit' }} />
+                <span>× the recipe (0.5 = half the quantities)</span>
+              </div>
+            );
+          })()}
+
           {/* Total cost strip */}
           {recipeIngredientRows.some(r => r.inventoryId && r.quantityUsed) && (() => {
             const dish = menuItems.find(m => m._id === activeRecipeItemId);
@@ -14940,7 +14967,7 @@ try { await axios.delete(`${BASE_URL}/staff/remove/${m._id}`, { data: { tenantId
                 const mergedIngredients = [...valid.reduce((m, r) => m.set(String(r.inventoryId), (m.get(String(r.inventoryId)) || 0) + Number(r.quantityUsed)), new Map())]
                   .map(([inventoryId, quantityUsed]) => ({ inventoryId, quantityUsed }));
                 try {
-                  await axios.post(`${BASE_URL}/recipes/save`, { tenantId, menuItemId: activeRecipeItemId, ingredients: mergedIngredients });
+                  await axios.post(`${BASE_URL}/recipes/save`, { tenantId, menuItemId: activeRecipeItemId, ingredients: mergedIngredients, halfFactor: recipeHalfFactor === '' ? undefined : Number(recipeHalfFactor) });
                   const recipesRes = await axios.get(`${BASE_URL}/recipes/${tenantId}`);
                   setRecipes(recipesRes.data || []);
                   showNotif('Recipe saved');
