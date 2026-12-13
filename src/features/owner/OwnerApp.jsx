@@ -1302,6 +1302,7 @@ const NAV_GROUPS = ['Overview', 'Money', 'Operations', 'Guests & growth', 'Accou
 const NAV_ITEMS = [
   { key: 'dashboard', label: 'Dashboard', icon: LayoutDashboard, group: 'Overview', desc: 'Live sales, tables and kitchen at a glance' },
   { key: 'alerts', label: 'Alerts', icon: Bell, group: 'Overview', desc: 'What needs your attention right now' },
+  { key: 'group', label: 'All outlets', icon: Store, group: 'Overview', desc: 'Today and this month across every outlet you are signed in to' },
   { key: 'insights', label: 'Executive Insights', icon: Gauge, badge: true, group: 'Overview', desc: 'One-page snapshot across every part of the business' },
   { key: 'revenue', label: 'Revenue & Sales', icon: TrendingUp, group: 'Money', desc: 'Where the money comes from, and how you are pacing' },
   { key: 'pnl', label: 'P&L', icon: PieIcon, group: 'Money', desc: 'Profit after food cost, staff and GST' },
@@ -2158,16 +2159,24 @@ const PnlPage = () => {
         emptyProps={{ icon: PieIcon, title: 'No settled revenue this month yet' }}>
         {data && (() => {
           const fc = foodCostTone(data.foodCostPct);
+          const netSalesV = data.netSales ?? ((Number(data.revenue) || 0) - (Number(data.gstPaid) || 0));
+          const ofNet = (v) => (netSalesV ? Math.round((Number(v) / netSalesV) * 100) : 0);
           return (
             <>
               <Card>
                 <SectionHeading icon={Wallet} title="P&L Waterfall" action={<Badge tone={fc.tone}>{data.foodCostPct}% food cost — {fc.label}</Badge>} />
                 <div style={{ display: 'grid', gap: 10 }}>
+                  {/* Every line below adds up: revenue - GST = net sales; net sales - food = gross profit; gross profit - the costs = net profit.
+                      Percentages are of NET SALES (revenue without GST). */}
                   <WaterfallRow label="GROSS REVENUE" value={data.revenue} pct={100} strong />
+                  <WaterfallRow label="GST Paid" value={-data.gstPaid} pct={data.revenue ? Math.round((data.gstPaid / data.revenue) * 100) : 0} tone="danger" />
+                  <WaterfallRow label="NET SALES" value={netSalesV} pct={data.revenue ? Math.round((netSalesV / data.revenue) * 100) : 0} strong divider />
                   <WaterfallRow label="Food Cost" value={-data.foodCost} pct={data.foodCostPct} tone="danger" />
                   <WaterfallRow label="GROSS PROFIT" value={data.grossProfit} pct={data.grossMarginPct} strong divider />
-                  <WaterfallRow label="GST Paid" value={-data.gstPaid} pct={data.revenue ? Math.round((data.gstPaid / data.revenue) * 100) : 0} tone="danger" />
-                  <WaterfallRow label="Staff Payroll" value={-data.staffCost} pct={data.revenue ? Math.round((data.staffCost / data.revenue) * 100) : 0} tone="danger" />
+                  <WaterfallRow label="Staff Payroll" value={-data.staffCost} pct={ofNet(data.staffCost)} tone="danger" />
+                  {Number(data.operatingExpenses) > 0 && <WaterfallRow label="Operating Expenses" value={-data.operatingExpenses} pct={ofNet(data.operatingExpenses)} tone="danger" />}
+                  {Number(data.wastageCost) > 0 && <WaterfallRow label="Wastage" value={-data.wastageCost} pct={ofNet(data.wastageCost)} tone="danger" />}
+                  {Number(data.aggregatorCommission) > 0 && <WaterfallRow label="Platform Commission" value={-data.aggregatorCommission} pct={ofNet(data.aggregatorCommission)} tone="danger" />}
                   <WaterfallRow label="NET PROFIT" value={data.netProfit} pct={data.netMarginPct} strong divider highlight />
                 </div>
               </Card>
@@ -2193,7 +2202,7 @@ const PnlPage = () => {
                 <Card style={{ minWidth: 0 }}>
                   <SectionHeading icon={Percent} title="Where each rupee goes" />
                   <DonutChart valueFormat={fmtINRc} centerValue={fmtCompactINR(data.revenue)} centerLabel="REVENUE" size={150}
-                    items={[{ label: 'Food cost', value: data.foodCost }, { label: 'Staff cost', value: data.staffCost }, { label: 'GST', value: data.gstPaid }, { label: 'Net profit', value: data.netProfit }]} />
+                    items={[{ label: 'Food cost', value: data.foodCost }, { label: 'Staff cost', value: data.staffCost }, ...(Number(data.operatingExpenses) > 0 ? [{ label: 'Operating expenses', value: data.operatingExpenses }] : []), ...(Number(data.wastageCost) > 0 ? [{ label: 'Wastage', value: data.wastageCost }] : []), ...(Number(data.aggregatorCommission) > 0 ? [{ label: 'Platform commission', value: data.aggregatorCommission }] : []), { label: 'GST', value: data.gstPaid }, { label: 'Net profit', value: data.netProfit }]} />
                 </Card>
                 <GaugeCard icon={Percent} title="Gross margin" value={data.grossMarginPct} centerValue={Math.round(Number(data.grossMarginPct) || 0)} label="GROSS" hint="Revenue left after food cost" />
                 <GaugeCard icon={Percent} title="Net margin" value={Math.max(0, Number(data.netMarginPct) || 0)} centerValue={Math.round(Number(data.netMarginPct) || 0)} label="NET" hint="Revenue kept after all costs" />
@@ -2915,6 +2924,7 @@ const ReportsPage = () => {
     y = pdfSection(doc, y, 'Summary', ['Metric', 'Value'], [
       ['Total Revenue', rupee(d.revenue)], ['Orders Settled', d.orderCount],
       ['Cash in Hand', rupee(d.cashInHand)], ['Wastage Cost', rupee(d.wastageCost)],
+      ...(Number(d.tips) > 0 ? [['Tips received (not revenue)', rupee(d.tips)]] : []),
       ['Staff Present', `${d.staffAttendance.present} / ${d.staffAttendance.total}`]
     ]);
     y = pdfSection(doc, y, 'Top 5 Dishes', ['Dish', 'Qty Sold', 'Revenue'],
@@ -2939,10 +2949,14 @@ const ReportsPage = () => {
     let y = 34;
     y = pdfSection(doc, y, 'Waterfall', ['Line', 'Amount', '% of Revenue'], [
       ['Gross Revenue', rupee(d.revenue), '100%'],
-      ['Food Cost', `- ${rupee(d.foodCost)}`, `${d.foodCostPct}%`],
-      ['Gross Profit', rupee(d.grossProfit), `${d.grossMarginPct}%`],
       ['GST Paid', `- ${rupee(d.gstPaid)}`, ''],
+      ['Net Sales', rupee(d.netSales ?? (d.revenue - d.gstPaid)), ''],
+      ['Food Cost', `- ${rupee(d.foodCost)}`, `${d.foodCostPct}% of net sales`],
+      ['Gross Profit', rupee(d.grossProfit), `${d.grossMarginPct}%`],
       ['Staff Payroll', `- ${rupee(d.staffCost)}`, ''],
+      ...(Number(d.operatingExpenses) > 0 ? [['Operating Expenses', `- ${rupee(d.operatingExpenses)}`, '']] : []),
+      ...(Number(d.wastageCost) > 0 ? [['Wastage', `- ${rupee(d.wastageCost)}`, '']] : []),
+      ...(Number(d.aggregatorCommission) > 0 ? [['Platform Commission', `- ${rupee(d.aggregatorCommission)}`, '']] : []),
       ['Net Profit', rupee(d.netProfit), `${d.netMarginPct}%`],
     ]);
     y = pdfSection(doc, y, 'Top Cost Drivers', ['Ingredient', 'Cost', '% of Food Cost'],
@@ -3019,6 +3033,65 @@ const ReportsPage = () => {
 /* ════════════════════════════════════════════════════════════
    EXECUTIVE INSIGHTS — compact owner decision centre
    ════════════════════════════════════════════════════════════ */
+// One screen for owners with more than one outlet. Each outlet keeps its own owner login (no shared access is created): this page reads the
+// outlets you are already signed in to on THIS device, asks each one for its own snapshot with its own token, and adds them up.
+const GroupOverviewPage = () => {
+  const { tenantId, setOutlet } = useOwner();
+  const [rows, setRows] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const load = useCallback(async () => {
+    setLoading(true);
+    let ids = [tenantId];
+    try { ids = [...new Set([tenantId, ...Object.keys(localStorage).filter(k => k.startsWith('pratyeksha_owner_token_')).map(k => k.slice('pratyeksha_owner_token_'.length))])]; } catch (e) { /* storage unavailable: current outlet only */ }
+    const out = await Promise.all(ids.map(async (id) => {
+      let token = null;
+      try { token = localStorage.getItem(tokenKeyFor(id)); } catch (e) { /* ignore */ }
+      if (!token) return { id, state: 'signin' };
+      try {
+        const r = await axios.get(`${API_BASE}/api/owner/insights/${id}`, { headers: { Authorization: `Bearer ${token}` }, timeout: 15000 });
+        return { id, state: 'ok', d: r.data };
+      } catch (e) { return { id, state: e?.response?.status === 401 || e?.response?.status === 403 ? 'signin' : 'error' }; }
+    }));
+    setRows(out); setLoading(false);
+  }, [tenantId]);
+  useEffect(() => { load(); }, [load]);
+  const ok = rows.filter(r => r.state === 'ok');
+  const sum = (f) => ok.reduce((a, r) => a + (Number(f(r.d)) || 0), 0);
+  const money = (n) => `₹${Math.round(n).toLocaleString('en-IN')}`;
+  return (
+    <div className="pown-fade-in" style={{ display: 'grid', gap: 16 }}>
+      <Card>
+        <Badge tone="gold">All outlets</Badge>
+        <div style={{ fontSize: 12, color: T.textMed, marginTop: 8, lineHeight: 1.6 }}>Every outlet has its own login. This page lists the outlets you are signed in to on this device and adds them up; to include another outlet, open it once and sign in.</div>
+      </Card>
+      {loading ? <Card><div style={{ fontSize: 12, color: T.textLow }}>Loading outlets…</div></Card> : (
+        <>
+          <div className="pown-kpi-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(165px,1fr))', gap: 12 }}>
+            <KpiCard hero icon={IndianRupee} label="TODAY (ALL)" value={money(sum(d => d.today?.revenue))} sub={`${sum(d => d.today?.orders)} bills in ${ok.length} outlet${ok.length === 1 ? '' : 's'}`} />
+            <KpiCard icon={TrendingUp} label="MONTH (ALL)" value={money(sum(d => d.month?.revenue))} sub={`${sum(d => d.month?.orders)} orders`} />
+            <KpiCard icon={Package} label="LOW STOCK (ALL)" value={sum(d => d.inventory?.lowStock)} sub="items across outlets" tone={sum(d => d.inventory?.lowStock) ? 'danger' : 'default'} />
+          </div>
+          <Card padded={false}>
+            <div style={{ display: 'grid' }}>
+              {rows.map(r => (
+                <div key={r.id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, padding: '14px 18px', borderTop: `1px solid ${T.border}` }}>
+                  <div>
+                    <div style={{ fontWeight: 800, fontSize: 13 }}>{r.id}{r.id === tenantId ? ' · current' : ''}</div>
+                    {r.state === 'ok'
+                      ? <div style={{ fontSize: 11.5, color: T.textMed, marginTop: 3 }}>Today {money(r.d.today?.revenue || 0)} · Month {money(r.d.month?.revenue || 0)} · {r.d.inventory?.lowStock || 0} low-stock</div>
+                      : <div style={{ fontSize: 11.5, color: T.textLow, marginTop: 3 }}>{r.state === 'signin' ? 'Sign in to this outlet to include it.' : 'Could not load this outlet right now.'}</div>}
+                  </div>
+                  {r.id !== tenantId && <button type="button" onClick={() => setOutlet(r.id)} style={{ background: 'transparent', color: T.primary, border: `1px solid ${T.border}`, borderRadius: 10, padding: '8px 12px', fontSize: 11.5, fontWeight: 700, cursor: 'pointer' }}>Open</button>}
+                </div>
+              ))}
+            </div>
+          </Card>
+        </>
+      )}
+    </div>
+  );
+};
+
 const ExecutiveInsightsPage = () => {
   const navigate = useNavigate();
   const { tenantId, liveOrderEvent, liveStockEvent } = useOwner();
@@ -3679,6 +3752,89 @@ const ListingInsightsPage = () => {
   );
 };
 
+// Manager approval: the owner sets a PIN and decides what needs it. Staff cannot reach this screen (owner login only), so they cannot approve themselves.
+const ApprovalCard = ({ tenantId, flash }) => {
+  const [info, setInfo] = useState(null);
+  const [pin, setPin] = useState('');
+  const [limit, setLimit] = useState('0');
+  const [voidOn, setVoidOn] = useState(false);
+  const [stockOn, setStockOn] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const load = useCallback(async () => {
+    try {
+      const { data } = await api.get(`/api/owner/settings/manager-pin/${tenantId}`);
+      setInfo(data); setLimit(String(data.discountApprovalPercent ?? 0)); setVoidOn(!!data.requireApprovalForVoid); setStockOn(!!data.requireApprovalForStock);
+    } catch { /* card stays empty */ }
+  }, [tenantId]);
+  useEffect(() => { load(); }, [load]);
+  const save = async (extra = {}) => {
+    setBusy(true);
+    try {
+      await api.put(`/api/owner/settings/manager-pin/${tenantId}`, { discountApprovalPercent: Number(limit) || 0, requireApprovalForVoid: voidOn, requireApprovalForStock: stockOn, ...(pin ? { pin } : {}), ...extra });
+      setPin(''); await load(); flash('Approval settings saved');
+    } catch (e) { flash(e?.response?.data?.error || 'Could not save'); }
+    finally { setBusy(false); }
+  };
+  return (
+    <Card>
+      <SectionHeading icon={Lock} title="Manager approval" />
+      <div style={{ fontSize: 11.5, color: T.textLow, lineHeight: 1.6, marginBottom: 12 }}>
+        Large discounts (and, if you switch it on, voiding a bill) will ask the cashier for your manager PIN. {info?.configured ? 'A PIN is set.' : 'No PIN is set yet.'}
+      </div>
+      <div style={{ display: 'grid', gap: 10, maxWidth: 360 }}>
+        <Field label={info?.configured ? 'New manager PIN (4–8 digits, leave empty to keep)' : 'Manager PIN (4–8 digits)'}>
+          <input type="password" inputMode="numeric" autoComplete="new-password" maxLength={8} value={pin} onChange={e => setPin(e.target.value.replace(/\D/g, ''))} style={{ width: '100%', boxSizing: 'border-box' }} />
+        </Field>
+        <Field label="Ask for the PIN when a discount is above (%)  ·  0 = never">
+          <input type="number" min="0" max="100" value={limit} onChange={e => setLimit(e.target.value)} style={{ width: '100%', boxSizing: 'border-box' }} />
+        </Field>
+        <label style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 12, color: T.textHigh }}>
+          <Toggle checked={voidOn} onChange={setVoidOn} /> Also require the PIN to void a bill
+        </label>
+        <label style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 12, color: T.textHigh }}>
+          <Toggle checked={stockOn} onChange={setStockOn} /> Also require the PIN to change stock counts by hand
+        </label>
+        <PrimaryBtn onClick={() => save()} disabled={busy || (!info?.configured && !pin)}>{busy ? 'Saving…' : 'Save approval settings'}</PrimaryBtn>
+      </div>
+    </Card>
+  );
+};
+
+// Service charge: a percentage added to every dine-in bill and taxed with it (GST is charged on food + service charge). 0 = no service charge.
+// The cashier can waive it for a guest (that needs the manager PIN when approvals are on).
+const ServiceChargeCard = ({ tenantId, flash }) => {
+  const [pct, setPct] = useState('');
+  const [saved, setSaved] = useState(null);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    let live = true;
+    api.get(`/api/tenant/${tenantId}`).then(({ data }) => { if (!live) return; const v = Number(data?.config?.serviceChargePercent) || 0; setSaved(v); setPct(String(v)); }).catch(() => {});
+    return () => { live = false; };
+  }, [tenantId]);
+  const save = async () => {
+    const n = Number(pct);
+    if (pct.trim() === '' || !Number.isFinite(n) || n < 0 || n > 25) { flash('Service charge must be a number from 0 to 25'); return; }
+    setBusy(true);
+    try { await api.patch(`/api/tenant/profile/${tenantId}`, { 'config.serviceChargePercent': n }); setSaved(n); flash(n > 0 ? `Service charge set to ${n}%` : 'Service charge switched off'); }
+    catch (e) { flash(e?.response?.data?.error || 'Could not save'); }
+    finally { setBusy(false); }
+  };
+  return (
+    <Card>
+      <SectionHeading icon={Lock} title="Service charge" />
+      <div style={{ fontSize: 11.5, color: T.textLow, lineHeight: 1.6, marginBottom: 12 }}>
+        Added to every bill and taxed with it. Set 0 to charge none. Guests see it on their bill, and the cashier can waive it. Change it when the restaurant is quiet: open bills use the new rate when they are next opened.
+      </div>
+      <div style={{ display: 'grid', gap: 10, maxWidth: 360 }}>
+        <Field label="Service charge (%)  ·  0 = none  ·  max 25">
+          <input type="number" min="0" max="25" step="0.5" value={pct} onChange={e => setPct(e.target.value)} style={{ width: '100%', boxSizing: 'border-box' }} />
+        </Field>
+        <PrimaryBtn onClick={save} disabled={busy || saved === null || Number(pct) === saved}>{busy ? 'Saving…' : 'Save service charge'}</PrimaryBtn>
+      </div>
+    </Card>
+  );
+};
+
 const SettingsPage = () => {
   const { tenantId } = useOwner();
   const { data, loading, error, refetch } = useOwnerData('/api/owner/settings/:tenantId');
@@ -3744,6 +3900,9 @@ const SettingsPage = () => {
                 <GhostBtn icon={Lock} onClick={() => setChangePwOpen(true)}>Change Password</GhostBtn>
               </div>
             </Card>
+
+            <ApprovalCard tenantId={tenantId} flash={flash} />
+            <ServiceChargeCard tenantId={tenantId} flash={flash} />
 
             <LocationCard tenantId={tenantId} />
 
@@ -4186,6 +4345,7 @@ const OwnerAppInner = () => {
       <Route path="listing" element={<ListingInsightsPage />} />
       <Route path="business" element={<BusinessInsightsPage />} />
       <Route path="insights" element={<ExecutiveInsightsPage />} />
+      <Route path="group" element={<GroupOverviewPage />} />
       <Route path="alerts" element={<AlertsPage />} />
       <Route path="compliance" element={<CompliancePage />} />
       <Route path="reports" element={<ReportsPage />} />

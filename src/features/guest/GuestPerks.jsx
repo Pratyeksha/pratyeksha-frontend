@@ -2,10 +2,16 @@ import React, { useCallback, useEffect, useState } from 'react';
 import axios from 'axios';
 import { Gift, X, Star, Loader2, Copy, Check } from 'lucide-react';
 import { API_BASE_URL } from '../../shared/lib/apiBase.js';
+import { guestHeaders, setGuestToken, clearGuestToken } from '../../shared/lib/guestVerify.js';
 
 const T = {
   en: { perks: 'My perks', title: 'Your rewards', phone: 'Mobile number', check: 'Check', points: 'points', visits: 'visits', next: (n, t) => `Spend ₹${n} more to reach ${t}`, redeem: 'Get code', code: 'Show this code to the staff when you pay', birthday: 'Birthday (so we can surprise you)', save: 'Save', saved: 'Saved', gift: 'Gift card balance', giftPh: 'GC-XXXXXXXX', none: 'No visits found for this number yet. Your points start with your first bill.', rate: 'How was your meal?', thanks: 'Thank you for your feedback!', google: 'Share it on Google', tell: 'Tell us what we could do better (optional)', send: 'Send', later: 'Not now', needMore: 'Not enough points yet' },
   mr: { perks: 'माझे फायदे', title: 'तुमचे रिवॉर्ड्स', phone: 'मोबाईल नंबर', check: 'तपासा', points: 'पॉइंट्स', visits: 'भेटी', next: (n, t) => `${t} साठी आणखी ₹${n} खर्च करा`, redeem: 'कोड मिळवा', code: 'बिल भरताना हा कोड स्टाफला दाखवा', birthday: 'वाढदिवस (आश्चर्य देण्यासाठी)', save: 'सेव्ह', saved: 'सेव्ह झाले', gift: 'गिफ्ट कार्ड शिल्लक', giftPh: 'GC-XXXXXXXX', none: 'या नंबरवर अजून भेटी नाहीत. पहिल्या बिलापासून पॉइंट्स सुरू होतील.', rate: 'जेवण कसे वाटले?', thanks: 'तुमच्या अभिप्रायाबद्दल धन्यवाद!', google: 'Google वर शेअर करा', tell: 'आम्ही काय सुधारू शकतो ते सांगा (ऐच्छिक)', send: 'पाठवा', later: 'नंतर', needMore: 'अजून पुरेसे पॉइंट्स नाहीत' },
+};
+// The code step: shown when the server says this number's details need a one-time code (SMS).
+const OTP = {
+  en: { why: 'To keep your points and reward codes private, we text a code to your mobile.', send: 'Send code', sent: (p) => `We sent a 6-digit code to ******${p.slice(-4)}`, code: '6-digit code', verify: 'Verify', again: 'Send again' },
+  mr: { why: 'तुमचे पॉइंट्स आणि रिवॉर्ड कोड सुरक्षित ठेवण्यासाठी आम्ही मोबाईलवर कोड पाठवतो.', send: 'कोड पाठवा', sent: (p) => `६ अंकी कोड ******${p.slice(-4)} वर पाठवला`, code: '६ अंकी कोड', verify: 'पडताळा', again: 'पुन्हा पाठवा' },
 };
 const err = (e) => e?.response?.data?.error || 'Something went wrong. Try again.';
 const phoneOk = (p) => /^\d{10}$/.test(p);
@@ -22,17 +28,28 @@ function PerksSheet({ tenantId, lang, color, phone0, avoid, onClose }) {
   const t = T[lang] || T.en; const base = `${API_BASE_URL}/guest`; const tid = encodeURIComponent(tenantId);
   const [phone, setPhone] = useState(() => { try { return phone0 || localStorage.getItem('px_guest_phone') || ''; } catch { return phone0 || ''; } });
   const [d, setD] = useState(null); const [busy, setBusy] = useState(false); const [msg, setMsg] = useState(null);
+  const [otp, setOtp] = useState(null); // null = no code needed; { sent, code } while the guest verifies
   const [bd, setBd] = useState(''); const [code, setCode] = useState(''); const [gc, setGc] = useState(''); const [gcRes, setGcRes] = useState(null); const [copied, setCopied] = useState('');
   const look = useCallback(async (p) => {
     if (!phoneOk(p)) { setMsg({ ok: false, text: lang === 'mr' ? '१० अंकी नंबर टाका' : 'Enter a 10-digit number' }); return; }
     setBusy(true); setMsg(null);
-    try { const r = await axios.get(`${base}/loyalty/${tid}`, { params: { phone: p } }); setD(r.data); try { localStorage.setItem('px_guest_phone', p); } catch { /* private mode */ } const pr = await axios.get(`${base}/profile/${tid}`, { params: { phone: p } }); setBd(pr.data.birthday || ''); }
-    catch (e) { setMsg({ ok: false, text: err(e) }); } finally { setBusy(false); }
-  }, [base, tid, lang]);
+    try { const hd = { headers: guestHeaders(tenantId, p) }; const r = await axios.get(`${base}/loyalty/${tid}`, { params: { phone: p }, ...hd }); setD(r.data); setOtp(null); try { localStorage.setItem('px_guest_phone', p); } catch { /* private mode */ } const pr = await axios.get(`${base}/profile/${tid}`, { params: { phone: p }, ...hd }); setBd(pr.data.birthday || ''); }
+    catch (e) {
+      if (e?.response?.data?.code === 'VERIFICATION_REQUIRED') { clearGuestToken(tenantId, p); setD(null); setOtp((o) => o || { sent: false, code: '' }); }
+      else setMsg({ ok: false, text: err(e) });
+    } finally { setBusy(false); }
+  }, [base, tid, lang, tenantId]);
   useEffect(() => { if (phoneOk(phone)) { const h = setTimeout(() => look(phone), 0); return () => clearTimeout(h); } return undefined; }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  const redeem = async (rewardId) => { setMsg(null); try { const r = await axios.post(`${base}/loyalty/${tid}/redeem`, { phone, rewardId }); setCode(r.data.code); await look(phone); } catch (e) { setMsg({ ok: false, text: err(e) }); } };
-  const saveProfile = async () => { setMsg(null); try { await axios.put(`${base}/profile/${tid}`, { phone, birthday: bd.length === 10 ? bd.slice(5) : bd, allergens: avoid, lang }); setMsg({ ok: true, text: t.saved }); } catch (e) { setMsg({ ok: false, text: err(e) }); } };
+  const redeem = async (rewardId) => { setMsg(null); try { const r = await axios.post(`${base}/loyalty/${tid}/redeem`, { phone, rewardId }, { headers: guestHeaders(tenantId, phone) }); setCode(r.data.code); await look(phone); } catch (e) { setMsg({ ok: false, text: err(e) }); } };
+  const saveProfile = async () => { setMsg(null); try { await axios.put(`${base}/profile/${tid}`, { phone, birthday: bd.length === 10 ? bd.slice(5) : bd, allergens: avoid, lang }, { headers: guestHeaders(tenantId, phone) }); setMsg({ ok: true, text: t.saved }); } catch (e) { setMsg({ ok: false, text: err(e) }); } };
   const checkGc = async () => { setGcRes(null); try { const r = await axios.get(`${base}/gift-card/${encodeURIComponent(gc.trim())}`); setGcRes({ ok: true, text: `₹${r.data.balance} · ${r.data.status}` }); } catch (e) { setGcRes({ ok: false, text: err(e) }); } };
+  const o = OTP[lang] || OTP.en;
+  const sendOtp = async () => { setMsg(null); setBusy(true); try { await axios.post(`${base}/otp/send`, { tenantId, phone }); setOtp({ sent: true, code: '' }); } catch (e) { setMsg({ ok: false, text: err(e) }); } finally { setBusy(false); } };
+  const verifyOtp = async () => {
+    setMsg(null); setBusy(true);
+    try { const r = await axios.post(`${base}/otp/verify`, { tenantId, phone, code: otp.code }); setGuestToken(tenantId, phone, r.data.token, r.data.expiresAt); setOtp(null); setBusy(false); await look(phone); }
+    catch (e) { setMsg({ ok: false, text: err(e) }); setBusy(false); }
+  };
   const copy = (c) => { try { navigator.clipboard?.writeText(c); setCopied(c); setTimeout(() => setCopied(''), 1500); } catch { /* clipboard blocked */ } };
   const inp = { padding: '11px 12px', borderRadius: 10, border: '1px solid rgba(211,191,162,0.25)', background: '#070707', color: '#EFE7D8', fontSize: 14, minWidth: 0, fontFamily: 'inherit' };
   const btn = { padding: '11px 16px', borderRadius: 10, border: 0, background: color, color: '#111', fontWeight: 800, fontSize: 13, cursor: 'pointer', fontFamily: 'inherit' };
@@ -41,6 +58,21 @@ function PerksSheet({ tenantId, lang, color, phone0, avoid, onClose }) {
       <div onClick={(e) => e.stopPropagation()} style={{ width: 480, maxWidth: '100%', maxHeight: '88vh', overflowY: 'auto', background: '#0d0d0d', border: '1px solid rgba(211,191,162,.25)', borderRadius: '20px 20px 0 0', padding: 20, color: '#EFE7D8', fontFamily: 'Poppins, sans-serif' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}><b style={{ fontSize: 17 }}>{t.title}</b><button type="button" aria-label="Close" onClick={onClose} style={{ background: 'none', border: 0, color: '#b4b4b4', cursor: 'pointer' }}><X size={20} /></button></div>
         <div style={{ display: 'flex', gap: 8, marginTop: 14 }}><input aria-label={t.phone} inputMode="numeric" maxLength={10} style={{ ...inp, flex: 1 }} placeholder={t.phone} value={phone} onChange={(e) => setPhone(e.target.value.replace(/\D/g, ''))} /><button type="button" style={btn} onClick={() => look(phone)}>{busy ? <Loader2 size={14} style={{ animation: 'spin 1s linear infinite' }} /> : t.check}</button></div>
+        {otp && (
+          <div style={{ marginTop: 14, padding: 14, borderRadius: 12, border: '1px solid rgba(211,191,162,.25)' }}>
+            <div style={{ fontSize: 12.5, color: '#a6a6a6', marginBottom: 10 }}>{o.why}</div>
+            {!otp.sent
+              ? <button type="button" style={btn} onClick={sendOtp}>{o.send}</button>
+              : (<>
+                <div style={{ fontSize: 12.5, marginBottom: 8 }}>{o.sent(phone)}</div>
+                <div style={{ display: 'flex', gap: 8 }}>
+                  <input aria-label={o.code} inputMode="numeric" autoComplete="one-time-code" maxLength={6} style={{ ...inp, flex: 1, letterSpacing: 4, textAlign: 'center' }} placeholder={o.code} value={otp.code} onChange={(e) => setOtp({ ...otp, code: e.target.value.replace(/\D/g, '') })} />
+                  <button type="button" style={btn} disabled={otp.code.length !== 6 || busy} onClick={verifyOtp}>{o.verify}</button>
+                </div>
+                <button type="button" onClick={sendOtp} style={{ marginTop: 8, background: 'none', border: 0, color: '#a6a6a6', fontSize: 12, textDecoration: 'underline', cursor: 'pointer' }}>{o.again}</button>
+              </>)}
+          </div>
+        )}
         {msg && <div role="status" style={{ marginTop: 10, fontSize: 12.5, color: msg.ok ? '#34d399' : '#f87171' }}>{msg.text}</div>}
         {d && !d.found && <p style={{ fontSize: 13, color: '#a6a6a6', marginTop: 14 }}>{t.none}</p>}
         {d?.found && (<>

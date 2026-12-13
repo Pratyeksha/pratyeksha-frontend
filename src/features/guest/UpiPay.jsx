@@ -9,6 +9,8 @@ import { UPI_LOGOS } from './upiLogos.js';
 const GOLD = '#d3bfa2';
 const T = {
   en: { qrBtn: 'Pay with a pre-filled QR instead', qrHow: 'Save this QR, open Google Pay / PhonePe / Paytm, choose “Scan”, then pick it from your gallery. The amount and payee are filled in; it is not blocked like a link.', qrSave: 'Save QR image', qrHide: 'Hide QR', roundNote: 'Bill', roundNote2: 'rounded to the nearest rupee for UPI', subManual: 'Tap your app. It opens on this payee and the amount is already copied: enter it, then your PIN.', tryPrefill: 'Try with the amount pre-filled instead', enterAmt: 'Enter this amount in your app',
+        tipLbl: 'Add a tip for the staff (optional)', tipNone: 'No tip',
+        splitLbl: 'Split the bill equally between', splitNote: 'Each person pays their own share. Staff close the table once the whole bill is paid.',
         title: 'Pay with UPI', sub: 'Tap your app. It opens with the amount ready; you only enter your PIN.', other: 'Other UPI app', copy: 'Copy UPI ID', copied: 'Copied',
         manual: 'Amount not accepted or limit error? Pay manually', manualHint: 'The amount is copied. Your app opens on this payee: paste or type', copyAmt: 'Copy amount', amtCopied: 'Amount copied',
         noOpen: 'Did not open? Choose “Other UPI app”, or pay this UPI ID manually.', scan: 'Scan with any UPI app on your phone', amount: 'Amount to pay',
@@ -21,6 +23,8 @@ const T = {
         h_other: 'Please try another UPI app, or ask staff to take payment at the counter.',
         reported: 'Staff have been told about the problem.', tryAgain: 'Try another way', unsureH: 'Check your UPI app’s payment history. If the money left your account, tap “Yes, I paid”.' },
   mr: { qrBtn: 'त्याऐवजी आधी भरलेल्या QR ने पैसे द्या', qrHow: 'हा QR सेव्ह करा, Google Pay / PhonePe / Paytm उघडा, “Scan” निवडा आणि गॅलरीतून हा QR निवडा. रक्कम व payee आधीच भरलेले असतात; लिंकसारखे ब्लॉक होत नाही.', qrSave: 'QR इमेज सेव्ह करा', qrHide: 'QR लपवा', roundNote: 'बिल', roundNote2: 'UPI साठी जवळच्या रुपयात पूर्णांक केले', subManual: 'तुमचे अ‍ॅप निवडा. ते या payee वर उघडते आणि रक्कम कॉपी झाली आहे: ती टाका, मग PIN टाका.', tryPrefill: 'त्याऐवजी रक्कम आधीच भरून पाहा', enterAmt: 'तुमच्या अ‍ॅपमध्ये ही रक्कम टाका',
+        tipLbl: 'स्टाफसाठी टिप (ऐच्छिक)', tipNone: 'टिप नाही',
+        splitLbl: 'बिल समान वाटून द्या', splitNote: 'प्रत्येकाने आपला हिस्सा द्यायचा. पूर्ण बिल भरल्यावर स्टाफ टेबल बंद करतील.',
         title: 'UPI ने पैसे द्या', sub: 'तुमचे अ‍ॅप निवडा. रक्कम तयार उघडते; तुम्ही फक्त PIN टाका.', other: 'इतर UPI अ‍ॅप', copy: 'UPI आयडी कॉपी करा', copied: 'कॉपी झाले',
         manual: 'रक्कम चालत नाही / मर्यादा त्रुटी? स्वतः पैसे द्या', manualHint: 'रक्कम कॉपी झाली. तुमचे अ‍ॅप या प्राप्तकर्त्यावर उघडेल: रक्कम पेस्ट करा किंवा टाईप करा', copyAmt: 'रक्कम कॉपी करा', amtCopied: 'रक्कम कॉपी झाली',
         noOpen: 'उघडले नाही? “इतर UPI अ‍ॅप” निवडा किंवा हा UPI आयडी वापरून पैसे द्या.', scan: 'तुमच्या फोनवरील कोणत्याही UPI अ‍ॅपने स्कॅन करा', amount: 'भरायची रक्कम',
@@ -58,10 +62,15 @@ export default function UpiPay({ amount, payInfo, note, language = 'en', tenantI
   const [step, setStep] = useState('ask');            // ask | failed | unsure | reported
   const [reason, setReason] = useState('');
   const [manualMsg, setManualMsg] = useState(false);
+  const [people, setPeople] = useState(1); // equal split: each person pays their own share
+  const [tipPct, setTipPct] = useState(0);   // optional tip, % of this phone's share
   const hintTimer = useRef(null);
   useEffect(() => () => clearTimeout(hintTimer.current), []);
 
-  const billAmt = roundMoney(amount);
+  const fullBill = roundMoney(amount);
+  const shareAmt = people > 1 ? roundMoney(fullBill / people) : fullBill; // this phone pays its share
+  const tipAmt = tipPct > 0 ? roundMoney(shareAmt * tipPct / 100) : 0;
+  const billAmt = roundMoney(shareAmt + tipAmt);                           // what the UPI payment is for: share + tip
   const amt = billAmt > 0 ? Math.max(1, Math.round(billAmt)) : 0; // UPI apps get a whole-rupee amount (₹53, not ₹52.50)
   const ready = !!(payInfo && payInfo.enabled && UPI_ID_RE.test(payInfo.upiId || '') && payInfo.payeeName && Number.isFinite(amt) && amt > 0);
   if (!ready) return null;
@@ -111,7 +120,7 @@ export default function UpiPay({ amount, payInfo, note, language = 'en', tenantI
   const copyId = async () => { try { await navigator.clipboard.writeText(payInfo.upiId); setCopied(true); setTimeout(() => setCopied(false), 1800); } catch { /* blocked */ } };
   const post = async (path, body) => {
     setBusy(true); setErr('');
-    try { await axios.post(`${API_BASE_URL}/payments/${path}`, { tenantId, tableNumber, amount: amt, name: guestName || '', ...body }); return true; }
+    try { await axios.post(`${API_BASE_URL}/payments/${path}`, { tenantId, tableNumber, amount: amt, name: guestName || '', splitWays: people, billTotal: fullBill, tip: tipAmt || undefined, ...body }); return true; }
     catch (e) { setErr(e?.response?.data?.error || tr.fail); return false; }
     finally { setBusy(false); }
   };
@@ -129,6 +138,32 @@ export default function UpiPay({ amount, payInfo, note, language = 'en', tenantI
         <span style={{ fontSize: '0.7rem', color: 'rgba(255,255,255,0.6)' }}>{tr.amount} · {payInfo.payeeName}</span>
         <span style={{ fontSize: '1.5rem', fontWeight: 900, color: '#fff' }}>₹{formatUpiAmount(amt)}</span>
       </div>
+      {/* Optional tip, added to what this phone pays. It is reported to the staff separately and is not part of the bill. */}
+      {!claimed && (
+        <div style={{ margin: '2px 0 8px' }}>
+          <div style={{ fontSize: '0.68rem', color: 'rgba(255,255,255,0.65)', marginBottom: 6 }}>{tr.tipLbl}</div>
+          <div style={{ display: 'flex', gap: 6 }}>
+            {[0, 5, 10].map(pc => (
+              <button type="button" key={pc} aria-pressed={tipPct === pc} onClick={() => setTipPct(pc)}
+                style={{ flex: 1, padding: '8px 4px', borderRadius: 10, fontSize: '0.7rem', fontWeight: 800, cursor: 'pointer', border: `1px solid ${tipPct === pc ? GOLD : 'rgba(211,191,162,0.3)'}`, background: tipPct === pc ? 'rgba(211,191,162,0.15)' : 'transparent', color: tipPct === pc ? GOLD : 'rgba(255,255,255,0.7)' }}>
+                {pc === 0 ? tr.tipNone : `${pc}%`}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+      {/* Equal split: the phone pays 1/N of the bill; the staff are told it is a share, not the whole bill. */}
+      {!claimed && (
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, margin: '2px 0 8px', fontSize: '0.68rem', color: 'rgba(255,255,255,0.65)' }}>
+          <span>{tr.splitLbl}</span>
+          <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <button type="button" aria-label="Fewer people" onClick={() => setPeople(n => Math.max(1, n - 1))} style={{ width: 28, height: 28, borderRadius: 8, border: '1px solid rgba(211,191,162,0.4)', background: 'transparent', color: GOLD, fontSize: '1rem', lineHeight: 1, cursor: 'pointer' }}>−</button>
+            <b style={{ minWidth: 18, textAlign: 'center', color: '#fff' }}>{people}</b>
+            <button type="button" aria-label="More people" onClick={() => setPeople(n => Math.min(20, n + 1))} style={{ width: 28, height: 28, borderRadius: 8, border: '1px solid rgba(211,191,162,0.4)', background: 'transparent', color: GOLD, fontSize: '1rem', lineHeight: 1, cursor: 'pointer' }}>+</button>
+          </span>
+        </div>
+      )}
+      {people > 1 && <div style={{ fontSize: '0.64rem', color: '#e0c48f', margin: '-2px 0 8px', textAlign: 'right' }}>{tr.splitNote} (₹{fullBill.toFixed(2)} ÷ {people})</div>}
       {amt !== billAmt && <div style={{ fontSize: '0.64rem', color: '#e0c48f', margin: '-2px 0 6px', textAlign: 'right' }}>{tr.roundNote} ₹{billAmt.toFixed(2)} · {tr.roundNote2}</div>}
       <div style={{ fontSize: '0.7rem', color: 'rgba(255,255,255,0.55)', marginBottom: 12, lineHeight: 1.5 }}>{personal && platform !== 'desktop' ? tr.subManual : tr.sub}</div>
 

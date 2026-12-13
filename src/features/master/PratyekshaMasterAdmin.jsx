@@ -21,6 +21,7 @@ const MasterTeam = lazy(() => import('./MasterTeam.jsx'));
 const MasterCompliance = lazy(() => import('./MasterTeam.jsx').then((m) => ({ default: m.MasterCompliance })));
 const MasterSearch = lazy(() => import('./MasterSearch.jsx'));
 const MasterComms = lazy(() => import('./MasterComms.jsx'));
+const MasterNudges = lazy(() => import('./MasterNudges.jsx'));
 const MasterReports = lazy(() => import('./MasterReports.jsx'));
 const MasterQrStock = lazy(() => import('./MasterReports.jsx').then((m) => ({ default: m.MasterQrStock })));
 import '../../shared/ui/bklit.css';
@@ -1247,7 +1248,7 @@ const HUBS = [
   ['qr',       'QR',            QrCode,        [['qrstudio','QR Studio'],['qrstock','QR stands']]],
   ['support',  'Support',       LifeBuoy,      [['support','Tickets & help'],['platform','Platform health']]],
   ['money',    'Finance',       Wallet,        [['finance','Finance'],['expenses','Operating costs'],['influencers','Influencers']]],
-  ['comms',    'Communications',MessageSquare, [['comms','Messages'],['notifications','Notifications']]],
+  ['comms',    'Communications',MessageSquare, [['comms','Messages'],['notifications','Notifications'],['nudges','Daily nudges']]],
   ['reports',  'Reports',       FileBarChart,  [['reports','Reports']]],
   ['settings', 'Settings',      Settings2,     [['settings','Settings'],['compliance','Compliance'],['team','Team & security']]],
 ];
@@ -1826,8 +1827,8 @@ function PratyekshaMasterAdminInner() {
             <NavItem active={activeSection} onNav={navTo} id="support" ids={['support','platform']} label="Support" icon={LifeBuoy} />
             <NavGroup label="Money" ids={['finance','expenses','influencers']} />
             <NavItem active={activeSection} onNav={navTo} id="finance" ids={['finance','expenses','influencers']} label="Finance" icon={Wallet} />
-            <NavGroup label="Platform" ids={['comms','notifications','reports','settings','compliance','team']} />
-            <NavItem active={activeSection} onNav={navTo} id="comms" ids={['comms','notifications']} label="Communications" icon={MessageSquare} />
+            <NavGroup label="Platform" ids={['comms','notifications','nudges','reports','settings','compliance','team']} />
+            <NavItem active={activeSection} onNav={navTo} id="comms" ids={['comms','notifications','nudges']} label="Communications" icon={MessageSquare} />
             <NavItem active={activeSection} onNav={navTo} id="reports" label="Reports" icon={FileBarChart} />
             <NavItem active={activeSection} onNav={navTo} id="settings" ids={['settings','compliance','team']} label="Settings" icon={Settings2} />
           </nav>
@@ -2628,6 +2629,7 @@ function PratyekshaMasterAdminInner() {
         {activeSection==='platform' && <SectionBoundary><MasterPlatform /></SectionBoundary>}
         {activeSection==='compliance' && <SectionBoundary><MasterCompliance /></SectionBoundary>}
         {activeSection==='comms' && <SectionBoundary><MasterComms /></SectionBoundary>}
+        {activeSection==='nudges' && <SectionBoundary><MasterNudges /></SectionBoundary>}
         {activeSection==='reports' && <SectionBoundary><MasterReports /></SectionBoundary>}
         {activeSection==='qrstock' && <SectionBoundary><MasterQrStock /></SectionBoundary>}
         {activeSection==='team' && <SectionBoundary><MasterTeam isOwner={!access || access.role==='owner'} /></SectionBoundary>}

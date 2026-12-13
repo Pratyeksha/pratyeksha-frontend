@@ -1,3 +1,4 @@
+import { guestHeaders } from '../../shared/lib/guestVerify.js';
 import AllergenFilter from './AllergenFilter.jsx';
 import { PerksButton, ReviewPrompt } from './GuestPerks.jsx';
 import { allergenLabel } from '../../shared/lib/allergens.js';
@@ -24,6 +25,7 @@ import {
 import API_BASE_URL, { SOCKET_BASE_URL } from '../../shared/lib/apiBase.js';
 
 import { ensureModelViewer } from './modelViewer.js';
+import DishViewer3D from './DishViewer3D.jsx';
 import { startInvoicePdf } from './invoicePdf.js';
 import EditBooking from './EditBooking.jsx';
 
@@ -81,6 +83,8 @@ const readTSession = () => {
 };
 const writeTSession = (o) => { __memTSession = o; try { if (o) sessionStorage.setItem(TSESSION_KEY, JSON.stringify(o)); else sessionStorage.removeItem(TSESSION_KEY); } catch { /* memory only */ } };
 const BILL_KEY = (t, n) => `pratyeksha_last_bill_${t}_${n}`;
+// Service charge (restaurant setting, 0 = none): added on the food subtotal and taxed with it, exactly as the server does at settlement.
+const serviceChargePctOf = (cfg) => { const p = Number(cfg?.serviceChargePercent); return p > 0 && p <= 25 ? p : 0; };
 const readLastBill = (t, n) => { try { return JSON.parse(localStorage.getItem(BILL_KEY(t, n)) || 'null'); } catch { return null; } };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const __sessionBooted = new Set(); // one bootstrap per tenant+table per page load (a re-render must never start a second session)
@@ -443,6 +447,10 @@ const etaRefreshRef = useRef(null);
   // 2-minute "change my order" window after placing a dine-in order
   const [modifiable, setModifiable] = useState(null);          // { orderId, deadline(ms, client clock), items }
   const [modifyingOrderId, setModifyingOrderId] = useState(null);
+  const [billPromo, setBillPromo] = useState(''); // promo code the guest types when asking for the bill
+  // One key per placement attempt, kept until the order is accepted: if the connection drops after the server created the order, the retry
+  // carries the same key and the server hands back that order instead of creating a second one.
+  const orderAttemptKeyRef = useRef(null);
   const [modifyTick, setModifyTick] = useState(Date.now());
 const [isPlacingOrder, _setIsPlacingOrder] = useState(false);
 const placingRef = useRef(false);
@@ -472,19 +480,13 @@ const [extraItemsLoading, setExtraItemsLoading] = useState(false);
 const [extraItemCart, setExtraItemCart] = useState({}); // { itemId: qty }
 const [activeExtraCategory, setActiveExtraCategory] = useState('All');
 const [extraItemSearchQuery, setExtraItemSearchQuery] = useState('');
-// ── SMART VOICE ──
-const [speakingItemId, setSpeakingItemId]   = useState(null);  // which dish is speaking
-const [voicePaused,   setVoicePaused]       = useState(false);
-const [voiceLang,     setVoiceLang]         = useState('en-IN'); // en-IN | hi-IN | mr-IN
-const speechRef = useRef(null); // holds current SpeechSynthesisUtterance
-const [spokenText, setSpokenText] = useState(''); // text currently being spoken — shown in UI
+// (dish voice state now lives in dishVoice.js / DishViewer3D.jsx)
 const [reservationDate, setReservationDate] = useState('');
 const [reservationTime, setReservationTime] = useState('');
 const [specialRequests, setSpecialRequests] = useState('');
 const [tablePreference, setTablePreference] = useState('');
 const [reservationAskOrder, setReservationAskOrder] = useState(false);
 
-const [currentSpeechWordIndex, setCurrentSpeechWordIndex] = useState(-1);
 const [customerPhone, setCustomerPhone] = useState('');
 const [activeAnnouncement, setActiveAnnouncement] = useState(null);
 const [announcementDismissed, setAnnouncementDismissed] = useState(false);
@@ -829,6 +831,12 @@ const globalSearchResults = useMemo(() => {
       setWaitlistEntry(prev => prev ? { ...prev, waitlistPosition: data.position } : prev);
       setAvgWaitData(prev => prev ? { ...prev, estimatedWait: data.estimatedWait } : prev);
     });
+    // Staff removed this guest from the queue: the server told their device, but nothing listened, so the guest kept waiting for a table
+    // that was never coming until they refreshed. Clear the entry and say so.
+    waitlistSocket.on('waitlist_cancelled_by_operator', () => {
+      setWaitlistEntry(null);
+      triggerAlert('The restaurant removed you from the queue. Please check with the staff.', 'error');
+    });
     waitlistSocket.on('pickup_reminder', (data) => {
       triggerAlert(data.restaurantName ? `Your pickup will be ready in ~10 min at ${data.restaurantName}!` : 'Order ready soon!', 'success');
     });
@@ -895,6 +903,7 @@ return () => {
   waitlistSocket.off('reservation_seated');
   waitlistSocket.off('pickup_ready');
   waitlistSocket.off('position_updated');
+  waitlistSocket.off('waitlist_cancelled_by_operator');
   waitlistSocket.off('pickup_reminder');
   waitlistSocket.off('reservation_confirmed');
   waitlistSocket.off('operator_notify');
@@ -1316,132 +1325,6 @@ onClick={() => setNotificationBanner(null)}
     if (alertTimerRef.current) clearTimeout(alertTimerRef.current);
     alertTimerRef.current = setTimeout(() => setAlert({ show: false, msg: '', type: 'success' }), 4000);
   };
-// ── SMART VOICE: speak dish details ──
-
-// ── Sync voiceLang whenever the user changes the UI language ──
-useEffect(() => {
-  setVoiceLang(language === 'mr' ? 'mr-IN' : language === 'hi' ? 'hi-IN' : 'en-IN');
-}, [language]);
-
-// ═══════════════════════════════════════════════════════════════
-// PRATYEKSHA SMART DISH VOICE
-// Indian English • Hindi • Marathi
-// Uses only real menu data — never speaks price.
-// ═══════════════════════════════════════════════════════════════
-
-const stopSpeech = () => {
-  if (
-    typeof window !== 'undefined' &&
-    window.speechSynthesis
-  ) {
-    window.speechSynthesis.cancel();
-  }
-
-  setSpeakingItemId(null);
-  setVoicePaused(false);
-  setCurrentSpeechWordIndex(-1);
-  speechRef.current = null;
-};
-
-// Keep voice language synchronized with the selected menu language.
-useEffect(() => {
-  setVoiceLang(
-    language === 'mr'
-      ? 'mr-IN'
-      : language === 'hi'
-        ? 'hi-IN'
-        : 'en-IN'
-  );
-}, [language]);
-
-const cleanSentence = (value = '') =>
-  String(value)
-    .replace(/\s+/g, ' ')
-    .trim()
-    .replace(/[.]+$/, '');
-
-const getDishName = (item, lang) => {
-  if (lang === 'mr-IN') {
-    return item.name_mr || item.name;
-  }
-
-  // Keep English dish names in Hindi because Indian TTS
-  // generally pronounces restaurant dish names more naturally.
-  return item.name;
-};
-
-const getIngredients = (item, lang) => {
-  if (lang === 'mr-IN') {
-    return item.ingredients?.mr?.length
-      ? item.ingredients.mr.slice(0, 5)
-      : item.ingredients?.en?.slice(0, 5) || [];
-  }
-
-  if (lang === 'hi-IN') {
-    return item.ingredients?.hi?.length
-      ? item.ingredients.hi.slice(0, 5)
-      : item.ingredients?.en?.slice(0, 5) || [];
-  }
-
-  return item.ingredients?.en?.slice(0, 5) || [];
-};
-
-// Prefer translated descriptions when the database provides them.
-// Falls back safely to the existing English description.
-const getDescription = (item, lang) => {
-  if (lang === 'mr-IN') {
-    return cleanSentence(
-      item.description_mr ||
-      item.descriptionMarathi ||
-      item.description?.mr ||
-      item.description
-    );
-  }
-
-  if (lang === 'hi-IN') {
-    return cleanSentence(
-      item.description_hi ||
-      item.descriptionHindi ||
-      item.description?.hi ||
-      item.description
-    );
-  }
-
-  return cleanSentence(item.description);
-};
-
-const getSpiceLevel = (item, lang) => {
-  const raw = String(item.spicylevel || '').toLowerCase();
-
-  if (lang === 'hi-IN') {
-    return {
-      high: 'बहुत तीखा',
-      medium: 'मध्यम तीखा',
-      low: 'हल्का तीखा',
-      mild: 'हल्का',
-      none: 'बिल्कुल तीखा नहीं'
-    }[raw] || item.spicylevel;
-  }
-
-  if (lang === 'mr-IN') {
-    return {
-      high: 'जास्त तिखट',
-      medium: 'मध्यम तिखट',
-      low: 'कमी तिखट',
-      mild: 'सौम्य',
-      none: 'अजिबात तिखट नाही'
-    }[raw] || item.spicylevel;
-  }
-
-  return {
-    high: 'high',
-    medium: 'medium',
-    low: 'low',
-    mild: 'mild',
-    none: 'not spicy'
-  }[raw] || item.spicylevel;
-};
-
 // ─────────────────────────────────────────────────────────────
 // Find a REAL complementary dish.
 //
@@ -1520,318 +1403,6 @@ const getRecommendedDish = (item) => {
   );
 };
 
-
-const speakDish = (item) => {
-  if (
-    typeof window === 'undefined' ||
-    !window.speechSynthesis ||
-    typeof SpeechSynthesisUtterance === 'undefined'
-  ) {
-    setSpokenText('Voice description is not supported in this browser.');
-    return;
-  }
- 
-  // Toggle off if already speaking this dish
-  if (speakingItemId === item._id) {
-    stopSpeech();
-    return;
-  }
- 
-  stopSpeech();
-  setSpokenText('');
- 
-  const recommended = getRecommendedDish(item);
-  const lang        = voiceLang;
-  const dishName    = getDishName(item, lang);
-  const ingredients = getIngredients(item, lang);
-  const description = getDescription(item, lang);
-  const spice       = getSpiceLevel(item, lang);
-  const isBestSeller = item._eng?.quadrant === 'star' || item.isBestSeller === true;
-  const isChefSpecial = item.isChefSpecial === true;
-  const serves = item.servingSize ? String(item.servingSize) : '';
-  const recName = recommended ? getDishName(recommended, lang) : '';
-  const restName = restaurantData?.name || 'our restaurant';
- 
-  // ─────────────────────────────────────────────────────────────────
-  // REEL-STYLE INDIAN SCRIPTS
-  // Written as a real person would speak — warm, conversational,
-  // slightly fast-paced, with natural breathing pauses via commas.
-  // Dish names kept as-is so TTS doesn't mangle them.
-  // ─────────────────────────────────────────────────────────────────
-  const scripts = {
- 
-    // ── ENGLISH INDIA — warm food-blogger reel tone ──
-    'en-IN': () => {
-      const hour = new Date().getHours();
-      const greet = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
-      const parts = [];
- 
-      parts.push(`${greet}, and welcome to ${restName}!`);
-      parts.push(`Today, let me introduce you to something really special — ${dishName}.`);
- 
-      if (isBestSeller)
-        parts.push(`And honestly? This one is an absolute crowd favourite here. People come back again and again just for this.`);
-      else if (isChefSpecial)
-        parts.push(`Our chef personally recommends this dish, and trust me — it's made with a lot of love and care.`);
- 
-      if (item.isVeg !== undefined)
-        parts.push(item.isVeg !== false
-          ? `It's a beautifully crafted vegetarian dish.`
-          : `It's a rich non-vegetarian delicacy.`);
- 
-      if (serves)
-        parts.push(`This portion serves ${serves} people comfortably — perfect for sharing.`);
- 
-      if (spice)
-        parts.push(`The spice level is ${spice}, so it has that perfect kick without being overwhelming.`);
- 
-      if (ingredients.length)
-        parts.push(`It's made with — ${ingredients.join(', ')} — all fresh, all flavourful.`);
- 
-      if (description)
-        parts.push(description);
- 
-      if (recName)
-        parts.push(`For the full experience, pair it with ${recName}. That combination is absolutely chef's kiss!`);
- 
-      parts.push(`Go ahead, give it a try. We're sure you'll love it.`);
- 
-      return parts.join('  ');
-    },
- 
-    // ── HINDI — natural desi reel voice ──
-    'hi-IN': () => {
-      const hour = new Date().getHours();
-      const greet = hour < 12 ? 'नमस्ते!' : hour < 17 ? 'नमस्कार!' : 'शुभ संध्या!';
-      const parts = [];
- 
-      parts.push(`${greet}  ${restName} में आपका दिल से स्वागत है।`);
-      parts.push(`आज मैं आपको बताने वाला हूँ एक बेहतरीन डिश के बारे में — ${dishName}.`);
- 
-      if (isBestSeller)
-        parts.push(`और सच कहूँ तो, ये हमारे यहाँ की सबसे ज़्यादा पसंद की जाने वाली डिश है। लोग इसके लिए बार-बार आते हैं।`);
-      else if (isChefSpecial)
-        parts.push(`ये हमारे शेफ की खास पसंद है — बड़े प्यार और मेहनत से बनाई गई।`);
- 
-      if (item.isVeg !== undefined)
-        parts.push(item.isVeg !== false
-          ? `ये एक लाजवाब शाकाहारी डिश है।`
-          : `ये एक शानदार मांसाहारी व्यंजन है।`);
- 
-      if (serves)
-        parts.push(`इतनी quantity ${serves} लोगों के लिए बिल्कुल सही रहती है।`);
- 
-      if (spice)
-        parts.push(`इसका तीखापन ${spice} है — न ज़्यादा, न कम — बस एकदम सही।`);
- 
-      if (ingredients.length)
-        parts.push(`इसमें डाले जाते हैं — ${ingredients.join(', ')} — सब कुछ एकदम ताज़ा।`);
- 
-      if (description)
-        parts.push(description);
- 
-      if (recName)
-        parts.push(`इसके साथ अगर आप ${recName} भी try करें, तो combination एकदम कमाल रहेगा।`);
- 
-      parts.push(`तो देर किस बात की? एक बार ज़रूर आज़माएं।`);
- 
-      return parts.join('  ');
-    },
- 
-    // ── MARATHI — authentic Kolhapuri warmth ──
-    'mr-IN': () => {
-      const hour = new Date().getHours();
-      const greet = hour < 12 ? 'सुप्रभात!' : hour < 17 ? 'नमस्कार!' : 'शुभ संध्याकाळ!';
-      const parts = [];
- 
-      parts.push(`${greet}  ${restName} मध्ये आपले मनापासून स्वागत आहे.`);
-      parts.push(`आज मी तुम्हाला एका अप्रतिम पदार्थाबद्दल सांगणार आहे — ${dishName}.`);
- 
-      if (isBestSeller)
-        parts.push(`खरं सांगायचं तर, हा आमच्याकडचा सगळ्यात जास्त आवडणारा पदार्थ आहे. लोक याच्यासाठी परत परत येतात.`);
-      else if (isChefSpecial)
-        parts.push(`हा आमच्या शेफची खास शिफारस आहे — खूप मेहनत आणि प्रेमाने बनवलेला.`);
- 
-      if (item.isVeg !== undefined)
-        parts.push(item.isVeg !== false
-          ? `हा एक सुंदर शाकाहारी पदार्थ आहे.`
-          : `हा एक चविष्ट मांसाहारी पदार्थ आहे.`);
- 
-      if (serves)
-        parts.push(`हे ${serves} जणांसाठी एकदम योग्य आहे.`);
- 
-      if (spice)
-        parts.push(`यातला तिखटपणा ${spice} आहे — न जास्त, न कमी — अगदी परफेक्ट.`);
- 
-      if (ingredients.length)
-        parts.push(`यात वापरले जातात — ${ingredients.join(', ')} — सगळं एकदम ताज्या दर्जाचं.`);
- 
-      if (description)
-        parts.push(description);
- 
-      if (recName)
-        parts.push(`याच्यासोबत ${recName} पण नक्की try करा. ही जोडी एकदम जमेल!`);
- 
-      parts.push(`तर मग उशीर नको — एकदा जरूर चाखून पाहा.`);
- 
-      return parts.join('  ');
-    },
-  };
- 
-  const text = (scripts[lang] || scripts['en-IN'])()
-    .replace(/\s+/g, ' ')
-    .trim();
- 
-  if (!text) return;
- 
-  setSpokenText(text);
- 
-  const utterance = new SpeechSynthesisUtterance(text);
-  setCurrentSpeechWordIndex(0);
- 
-  // Word boundary for live transcript highlight
-  utterance.onboundary = (event) => {
-    if (event.name !== 'word') return;
-    const beforeWord = text.slice(0, event.charIndex);
-    const wordIndex = beforeWord.trim().split(/\s+/).filter(Boolean).length;
-    setCurrentSpeechWordIndex(wordIndex);
-  };
- 
-  utterance.lang   = lang;
-  utterance.volume = 1;
- 
-  // ── REEL-STYLE CADENCE per language ──
-  // Faster than default but not robotic — sounds like a confident
-  // Indian food creator speaking naturally.
-  if (lang === 'en-IN') {
-    utterance.rate  = 0.92;   // slightly brisk, energetic
-    utterance.pitch = 1.08;   // a touch warm/bright
-  } else if (lang === 'hi-IN') {
-    utterance.rate  = 0.88;   // natural Hindi pace
-    utterance.pitch = 1.04;
-  } else {
-    utterance.rate  = 0.86;   // Marathi is slightly deliberate
-    utterance.pitch = 1.02;
-  }
- 
-  // ── BEST INDIAN VOICE SELECTION ──
-  // Priority: Google India female → Microsoft India → any India → lang prefix
-  const selectVoice = (voices) => {
-    if (!voices?.length) return null;
-    const lc = lang.split('-')[0]; // 'en' | 'hi' | 'mr'
- 
-    // 1. Google female India (Chrome — best quality, sounds human)
-    const googleFemale = voices.find(v =>
-      v.lang === lang &&
-      /google/i.test(v.name) &&
-      /female|woman|neerja|raveena|heera|swara|lekha/i.test(v.name)
-    );
-    if (googleFemale) return googleFemale;
- 
-    // 2. Any Google India voice
-    const googleIndia = voices.find(v =>
-      v.lang === lang && /google/i.test(v.name)
-    );
-    if (googleIndia) return googleIndia;
- 
-    // 3. Microsoft India female (Edge/Windows)
-    const msFemale = voices.find(v =>
-      v.lang === lang &&
-      /microsoft/i.test(v.name) &&
-      /neerja|swara|heera|raveena|female|woman/i.test(v.name)
-    );
-    if (msFemale) return msFemale;
- 
-    // 4. Any Microsoft India
-    const msIndia = voices.find(v =>
-      v.lang === lang && /microsoft/i.test(v.name)
-    );
-    if (msIndia) return msIndia;
- 
-    // 5. Any voice exactly matching the lang code
-    const exactLang = voices.find(v => v.lang === lang);
-    if (exactLang) return exactLang;
- 
-    // 6. Lang prefix + India in name
-    const prefixIndia = voices.find(v =>
-      v.lang?.startsWith(lc) && /india|indian/i.test(v.name)
-    );
-    if (prefixIndia) return prefixIndia;
- 
-    // 7. Any voice with matching language prefix
-    return voices.find(v => v.lang?.startsWith(lc)) || null;
-  };
- 
-  let _spoken = false;
-  const loadAndSpeak = () => {
-    if (_spoken || speechRef.current !== utterance) return; // already started, or the guest picked another dish meanwhile
-    _spoken = true;
-    const voices = window.speechSynthesis.getVoices();
-    const voice  = selectVoice(voices);
-    if (voice) utterance.voice = voice;
-    window.speechSynthesis.cancel();
-    window.speechSynthesis.speak(utterance);
-  };
- 
-  utterance.onstart = () => {
-    setSpeakingItemId(item._id);
-    setVoicePaused(false);
-  };
- 
-  // cancel() (called when switching dishes) fires onend/onerror for the OLD utterance AFTER the new one may already have
-  // started; unguarded, that cleared the new dish's "speaking" state while its audio kept playing.
-  utterance.onend = () => {
-    if (speechRef.current && speechRef.current !== utterance) return;
-    setSpeakingItemId(null);
-    setVoicePaused(false);
-    setCurrentSpeechWordIndex(-1);
-    speechRef.current = null;
-  };
- 
-  utterance.onerror = (event) => {
-    if (speechRef.current && speechRef.current !== utterance) return;
-    console.warn('Voice error:', event?.error);
-    setSpeakingItemId(null);
-    setVoicePaused(false);
-    setCurrentSpeechWordIndex(-1);
-    speechRef.current = null;
-  };
- 
-  speechRef.current = utterance;
- 
-  const voices = window.speechSynthesis.getVoices();
-  if (!voices.length) {
-    // Chrome loads voices async — wait for them
-    window.speechSynthesis.onvoiceschanged = () => {
-      window.speechSynthesis.onvoiceschanged = null;
-      loadAndSpeak();
-    };
-    // Safari / some Android WebViews never fire voiceschanged: the dish was silently never read out. Speak with the default voice.
-    setTimeout(() => { if (!_spoken) { window.speechSynthesis.onvoiceschanged = null; loadAndSpeak(); } }, 1200);
-  } else {
-    loadAndSpeak();
-  }
-};
- 
-
-const toggleVoicePause = (e) => {
-  e?.stopPropagation();
-
-  if (
-    typeof window === 'undefined' ||
-    !window.speechSynthesis
-  ) return;
-
-  if (!speakingItemId) return;
-
-  if (voicePaused) {
-    window.speechSynthesis.resume();
-    setVoicePaused(false);
-  } else {
-    window.speechSynthesis.pause();
-    setVoicePaused(true);
-  }
-};
 
   const isOnlyVegTenant = restaurantData?.config?.onlyVeg === true;
 
@@ -3246,7 +2817,7 @@ useEffect(() => {
   if (savedPhone && savedPhone.length === 10) {
     // ── RETURNING CUSTOMER: try to recognize and show full welcome card ──
     setWelcomeLoading(true);
-    axios.get(`${BASE_URL}/customers/recognize/${tenantId}/${savedPhone}`)
+    axios.get(`${BASE_URL}/customers/recognize/${tenantId}/${savedPhone}`, { headers: guestHeaders(tenantId, savedPhone) })
       .then(r => {
         if (r.data?.found) {
           setWelcomeCard(r.data);
@@ -3385,10 +2956,15 @@ if (unavailableItems.length > 0) {
       grandTotal: Math.round(total * (1 + taxRate) * 100) / 100
     },
     status: "pending",
-    paymentStatus: "unpaid"
+    paymentStatus: "unpaid",
+    // Sent so the kitchen ticket can warn the cook when a dish contains something this guest said to avoid.
+    avoidAllergens
   };
+  if (!orderAttemptKeyRef.current) orderAttemptKeyRef.current = (typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : `k${Date.now()}${Math.random().toString(36).slice(2, 10)}`);
+  payload.idempotencyKey = orderAttemptKeyRef.current;
  
     const orderRes = await axios.post(`${BASE_URL}/orders`, payload);
+    orderAttemptKeyRef.current = null; // accepted: the next order is a new attempt
     const placedOrderId = orderRes.data?.order?._id || orderRes.data?._id;
     if (placedOrderId) {
       setLiveOrderStatuses(prev => ({ ...prev, [placedOrderId]: 'pending' }));
@@ -3734,9 +3310,10 @@ const payableAmount = useMemo(() => {
   const sgstPct = restaurantData?.config?.sgstPercentage ?? 2.5;
   const r2 = (n) => Math.round(n * 100) / 100;
   const subtotal = finalBillItems.reduce((sum, i) => sum + (i.subtotal || 0), 0);
-  const cgst = r2(r2(subtotal) * (cgstPct / 100));
-  const sgst = r2(r2(subtotal) * (sgstPct / 100));
-  return r2(r2(subtotal) + cgst + sgst);
+  const sc = r2(r2(subtotal) * (serviceChargePctOf(restaurantData?.config) / 100));
+  const cgst = r2((r2(subtotal) + sc) * (cgstPct / 100));
+  const sgst = r2((r2(subtotal) + sc) * (sgstPct / 100));
+  return r2(r2(subtotal) + sc + cgst + sgst);
 }, [finalBillItems, restaurantData, approvedBill, billFlow]);
 
 // Bill generated ⇒ the table session ends (server + this browser). Keeps a small snapshot so an unpaid bill can still be paid
@@ -3779,9 +3356,11 @@ const autoDownloadInvoicePDF = useCallback(() => {
   // customer's invoice matches the operator's bill to the paisa.
   const r2 = (n) => Math.round(n * 100) / 100;
   const escHtml = (v) => String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-  const cgstAmt    = ap ? ap.cgst : r2(r2(subtotal) * (cgstPct / 100));
-  const sgstAmt    = ap ? ap.sgst : r2(r2(subtotal) * (sgstPct / 100));
-  const grandTotal = ap ? ap.total : r2(r2(subtotal) + cgstAmt + sgstAmt);
+  const scAmt      = ap ? (Number(ap.serviceCharge) || 0) : r2(r2(subtotal) * (serviceChargePctOf(rd?.config) / 100));
+  const scPctShown = ap ? (Number(ap.serviceChargePct) || 0) : serviceChargePctOf(rd?.config);
+  const cgstAmt    = ap ? ap.cgst : r2((r2(subtotal) + scAmt) * (cgstPct / 100));
+  const sgstAmt    = ap ? ap.sgst : r2((r2(subtotal) + scAmt) * (sgstPct / 100));
+  const grandTotal = ap ? ap.total : r2(r2(subtotal) + scAmt + cgstAmt + sgstAmt);
   const taxableAmt = ap ? ap.subtotal : subtotal; // items are priced ex-tax; tax is added on top
   const discountRowsHtml = ap && ap.discountTotal > 0
     ? `<div class="tax-row"><span>Items total</span><span>₹${ap.base.toFixed(2)}</span></div>`
@@ -3983,6 +3562,7 @@ const autoDownloadInvoicePDF = useCallback(() => {
       <span>${ap && ap.discountTotal > 0 ? 'Taxable amount' : 'Subtotal'}</span>
       <span>₹${taxableAmt.toFixed(2)}</span>
     </div>
+    ${scAmt > 0 ? `<div class="tax-row"><span>Service charge @ ${scPctShown}%</span><span>₹${scAmt.toFixed(2)}</span></div>` : ''}
     <div class="tax-row">
       <span>CGST @ ${cgstPct}%</span>
       <span>₹${cgstAmt.toFixed(2)}</span>
@@ -4045,7 +3625,7 @@ const requestFinalBillOnce = async () => {
   try {
     // Persistent bill request (database + real-time alert to the operator). The operator reviews, applies offers / discounts and
     // sends the final bill; until then the guest sees a waiting screen and NO amount.
-    const br = await axios.post(`${BASE_URL}/bill-requests`, { tenantId, tableNumber, guestName: customerInfo.name.trim(), guestPhone: customerInfo.phone.replace(/\D/g, '') }, { timeout: 15000 })
+    const br = await axios.post(`${BASE_URL}/bill-requests`, { tenantId, tableNumber, guestName: customerInfo.name.trim(), guestPhone: customerInfo.phone.replace(/\D/g, ''), promoCode: billPromo.trim() || undefined }, { timeout: 15000 })
       .then((r) => r.data).catch((e) => ({ error: e?.response?.data?.error || (language === 'mr' ? 'बिल विनंती पाठवता आली नाही. कृपया पुन्हा प्रयत्न करा.' : 'Could not send your bill request. Please check your connection and try again.') }));
     if (br.error) { triggerAlert(br.error, 'error'); return; }
     billCreated = true;
@@ -4087,7 +3667,7 @@ const requestFinalBillOnce = async () => {
     if (phoneDigits.length === 10) {
       await registerCustomerPushSubscription(phoneDigits);
       setTimeout(() => {
-        axios.get(`${BASE_URL}/customers/recognize/${tenantId}/${phoneDigits}`)
+        axios.get(`${BASE_URL}/customers/recognize/${tenantId}/${phoneDigits}`, { headers: guestHeaders(tenantId, phoneDigits) })
           .then(r => {
   if (r.data?.found) {
     setWelcomeCard(r.data);
@@ -4298,6 +3878,15 @@ const startModifyOrder = () => {
   setOrderPlacedScreen(false);
   setIsDrawerOpen(true);
 };
+const cancelPlacedOrder = async () => {
+  if (!modifiable?.orderId) return;
+  if (!window.confirm(language === 'mr' ? 'हा ऑर्डर रद्द करायचा?' : 'Cancel this order?')) return;
+  try {
+    await axios.patch(`${BASE_URL}/orders/${modifiable.orderId}/customer-cancel`, { tenantId });
+    setModifiable(null); setOrderPlacedScreen(false);
+    triggerAlert(language === 'mr' ? 'ऑर्डर रद्द केला' : 'Your order was cancelled', 'success');
+  } catch (e) { triggerAlert(e?.response?.data?.error || 'Could not cancel the order', 'error'); }
+};
 const cancelModifyEdit = () => { setModifyingOrderId(null); setCart({}); setSuggestions({}); setIsDrawerOpen(false); };
 const modifyOrderStrip = canModifyOrder && !modifyingOrderId ? (
   <div style={{ margin: '0 16px 10px', padding: '10px 14px', borderRadius: '14px', border: '1px solid rgba(211,191,162,0.25)', background: 'rgba(211,191,162,0.06)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px' }}>
@@ -4305,10 +3894,13 @@ const modifyOrderStrip = canModifyOrder && !modifyingOrderId ? (
       {language === 'mr' ? 'ऑर्डर बदलायचा आहे?' : 'Changed your mind?'}
       <div style={{ fontSize: '0.55rem', opacity: 0.6, fontFamily: 'monospace' }}>{modifiable?.untilConfirmed ? (language === 'mr' ? 'रेस्टॉरंट निश्चित करेपर्यंत बदल करता येईल' : 'You can change it until the restaurant confirms') : `${modifyClock} ${language === 'mr' ? 'शिल्लक' : 'left to change'}`}</div>
     </div>
+    <div style={{ display: 'flex', gap: '8px' }}>
+    <button type="button" onClick={(e) => { e.stopPropagation(); cancelPlacedOrder(); }} style={{ background: 'transparent', color: '#e57373', border: '1px solid rgba(229,115,115,0.5)', borderRadius: '10px', padding: '9px 12px', fontSize: '0.62rem', fontWeight: 900, letterSpacing: '0.4px', cursor: 'pointer', whiteSpace: 'nowrap' }}>{language === 'mr' ? 'रद्द करा' : 'CANCEL'}</button>
     <button type="button" onClick={(e) => { e.stopPropagation(); startModifyOrder(); }}
       style={{ background: '#d3bfa2', color: '#0c0c0c', border: 'none', borderRadius: '10px', padding: '9px 14px', fontSize: '0.62rem', fontWeight: 900, letterSpacing: '0.4px', cursor: 'pointer', whiteSpace: 'nowrap' }}>
       {language === 'mr' ? 'ऑर्डर बदला' : 'MODIFY ORDER'}
     </button>
+    </div>
   </div>
 ) : null;
 
@@ -7422,6 +7014,12 @@ if (qrCheck === 'unverified') {
       onPhone={digits => { setIdentityEditing(true); setCustomerInfo(prev => ({ ...prev, phone: digits })); }}
     />
 
+    <div style={{ margin: '0 0 14px' }}>
+      <label htmlFor="px-promo" style={{ display: 'block', fontSize: '0.6rem', fontWeight: 800, letterSpacing: 1.2, opacity: 0.6, marginBottom: 6, textTransform: 'uppercase' }}>{language === 'mr' ? 'प्रोमो कोड (असल्यास)' : 'Promo code (if you have one)'}</label>
+      <input id="px-promo" value={billPromo} onChange={e => setBillPromo(e.target.value.replace(/[^A-Za-z0-9_-]/g, '').toUpperCase().slice(0, 24))} autoCapitalize="characters" autoComplete="off"
+        style={{ width: '100%', boxSizing: 'border-box', padding: '12px 14px', borderRadius: 12, border: '1px solid rgba(211,191,162,0.3)', background: 'rgba(255,255,255,0.04)', color: 'inherit', fontSize: '0.85rem', letterSpacing: 1.5 }} />
+    </div>
+
     <div style={{ marginBottom: 18 }}>
       <ConsentCheck checked={guestConsent} onChange={toggleGuestConsent} onOpen={openLegal} language={language} tenantName={restaurantData?.name || 'the restaurant'} />
     </div>
@@ -7495,9 +7093,11 @@ if (qrCheck === 'unverified') {
     const sgstPct = rd?.config?.sgstPercentage ?? 2.5;
     const ap = approvedBill;
     const subtotal = ap ? ap.subtotal : finalBillItems.reduce((s, i) => s + (i.subtotal || 0), 0);
-    const cgstAmt = ap ? ap.cgst : subtotal * (cgstPct / 100);
-    const sgstAmt = ap ? ap.sgst : subtotal * (sgstPct / 100);
-    const grandTotal = ap ? ap.total : subtotal + cgstAmt + sgstAmt;
+    const scPctRow = ap ? (Number(ap.serviceChargePct) || 0) : serviceChargePctOf(rd?.config);
+    const scAmt = ap ? (Number(ap.serviceCharge) || 0) : Math.round(subtotal * (scPctRow / 100) * 100) / 100;
+    const cgstAmt = ap ? ap.cgst : (subtotal + scAmt) * (cgstPct / 100);
+    const sgstAmt = ap ? ap.sgst : (subtotal + scAmt) * (sgstPct / 100);
+    const grandTotal = ap ? ap.total : subtotal + scAmt + cgstAmt + sgstAmt;
     return (
       <>
 {ap && ap.discountTotal > 0 && (
@@ -7511,6 +7111,12 @@ if (qrCheck === 'unverified') {
           <span>{ap && ap.discountTotal > 0 ? 'Taxable amount' : 'Subtotal'}</span>
           <span>₹{subtotal.toFixed(2)}</span>
         </div>
+        {scAmt > 0 && (
+          <div style={{ ...styles.billLine, fontSize: '0.78rem', color: '#888' }}>
+            <span>Service charge @ {scPctRow}%</span>
+            <span>₹{scAmt.toFixed(2)}</span>
+          </div>
+        )}
         <div style={{ ...styles.billLine, fontSize: '0.78rem', color: '#888' }}>
           <span>CGST @ {cgstPct}%</span>
           <span>₹{cgstAmt.toFixed(2)}</span>
@@ -7599,9 +7205,11 @@ if (qrCheck === 'unverified') {
   const r2 = (n) => Math.round(n * 100) / 100;
   const ap = approvedBill;
   const sub = ap ? ap.subtotal : r2(calculateGrandTotal());
-  const cgstAmt = ap ? ap.cgst : r2(sub * (cgstPct / 100));
-  const sgstAmt = ap ? ap.sgst : r2(sub * (sgstPct / 100));
-  const grand = ap ? ap.total : r2(sub + cgstAmt + sgstAmt);
+  const scPctRcpt = ap ? (Number(ap.serviceChargePct) || 0) : serviceChargePctOf(restaurantData?.config);
+  const scRcpt = ap ? (Number(ap.serviceCharge) || 0) : r2(sub * (scPctRcpt / 100));
+  const cgstAmt = ap ? ap.cgst : r2((sub + scRcpt) * (cgstPct / 100));
+  const sgstAmt = ap ? ap.sgst : r2((sub + scRcpt) * (sgstPct / 100));
+  const grand = ap ? ap.total : r2(sub + scRcpt + cgstAmt + sgstAmt);
   return (
     <>
       <div style={{ padding: '15px 0', fontSize: '0.85rem', color: '#000000', borderBottom: '2px solid #000' }}>
@@ -7613,6 +7221,7 @@ if (qrCheck === 'unverified') {
           </>
         )}
         <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px' }}><span>{ap && ap.discountTotal > 0 ? 'Taxable amount' : 'Subtotal'}</span><span>₹{sub.toFixed(2)}</span></div>
+        {scRcpt > 0 && <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px' }}><span>Service charge ({scPctRcpt}%)</span><span>₹{scRcpt.toFixed(2)}</span></div>}
         <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px' }}><span>CGST ({cgstPct}%)</span><span>₹{cgstAmt.toFixed(2)}</span></div>
         <div style={{ display: 'flex', justifyContent: 'space-between' }}><span>SGST ({sgstPct}%)</span><span>₹{sgstAmt.toFixed(2)}</span></div>
       </div>
@@ -8129,365 +7738,17 @@ if (qrCheck === 'unverified') {
 </AnimatePresence>
 
       <AnimatePresence>
-
-{activeModel && (
-  <motion.div
-    initial={{ opacity: 0 }}
-    animate={{ opacity: 1 }}
-    exit={{ opacity: 0 }}
-    transition={{ duration: 0.22 }}
-    style={styles.modalOverlay}
-  >
- 
-    {/* ══════════ STICKY NAV BAR ══════════ */}
-    <div style={styles.modalNav}>
-      <div style={{ minWidth: 0, flex: 1 }}>
- 
-        <h2 style={{ ...styles.modalTitle, color: primaryColor }}>
-          {language === 'mr'
-            ? (activeModel.name_mr || activeModel.name)
-            : activeModel.name}
-        </h2>
- 
-        {/* Badges row */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '5px', marginTop: '5px', flexWrap: 'wrap' }}>
- 
-          {/* Veg / Non-veg */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: '4px', padding: '2px 7px', borderRadius: '5px', border: '1px solid rgba(211,191,162,0.15)', background: 'rgba(211,191,162,0.05)' }}>
-            <Leaf size={9} color="rgba(211,191,162,0.5)" strokeWidth={2} />
-            <span style={{ fontSize: '0.47rem', fontWeight: '800', color: 'rgba(211,191,162,0.62)', letterSpacing: '0.5px' }}>
-              {activeModel.isVeg !== false ? 'VEG' : 'NON-VEG'}
-            </span>
-          </div>
- 
-          {/* Bestseller */}
-          {(activeModel.isBestSeller || activeModel._eng?.quadrant === 'star') && (
-            <div style={{ display: 'flex', alignItems: 'center', gap: '4px', padding: '2px 7px', borderRadius: '5px', border: '1px solid rgba(211,191,162,0.2)', background: 'rgba(211,191,162,0.07)' }}>
-              <Tag size={9} color="#d3bfa2" strokeWidth={2} />
-              <span style={{ fontSize: '0.47rem', fontWeight: '900', color: '#d3bfa2', letterSpacing: '0.5px' }}>BESTSELLER</span>
-            </div>
-          )}
- 
-          {/* Chef Special */}
-          {activeModel.isChefSpecial && (
-            <div style={{ display: 'flex', alignItems: 'center', gap: '4px', padding: '2px 7px', borderRadius: '5px', border: '1px solid rgba(211,191,162,0.18)', background: 'rgba(211,191,162,0.06)' }}>
-              <Utensils size={9} color="#d3bfa2" strokeWidth={2} />
-              <span style={{ fontSize: '0.47rem', fontWeight: '900', color: '#d3bfa2', letterSpacing: '0.5px' }}>CHEF SPECIAL</span>
-            </div>
-          )}
- 
-          {/* Spice */}
-          {activeModel.spicylevel && (
-            <div style={{ display: 'flex', alignItems: 'center', gap: '3px', padding: '2px 6px', borderRadius: '5px', border: '1px solid rgba(255,255,255,0.07)', background: 'rgba(255,255,255,0.03)' }}>
-              <Flame size={9} color="rgba(255,255,255,0.3)" strokeWidth={2} />
-              <span style={{ fontSize: '0.47rem', fontWeight: '700', color: 'rgba(255,255,255,0.52)', textTransform: 'capitalize' }}>{activeModel.spicylevel}</span>
-            </div>
-          )}
- 
-          {/* Price */}
-          {activeModel.price > 0 && (
-            <span style={{ fontSize: '0.72rem', fontWeight: '900', color: 'rgba(211,191,162,0.7)', fontFamily: 'monospace', letterSpacing: '-0.5px', marginLeft: '2px' }}>
-              ₹{activeModel.priceFull || activeModel.price}
-            </span>
-          )}
-        </div>
-      </div>
- 
-      {/* Close */}
-      <button
-        type="button"
-        aria-label={language === 'mr' ? '३डी दृश्य बंद करा' : 'Close 3D dish view'}
-        onClick={() => { stopSpeech(); setSpokenText(''); setActiveModel(null); }}
-        style={{ width: '36px', height: '36px', borderRadius: '10px', border: '1px solid rgba(255,255,255,0.08)', background: 'rgba(255,255,255,0.04)', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', flexShrink: 0, marginLeft: '12px' }}
-      >
-        <X size={18} color="rgba(255,255,255,0.55)" strokeWidth={2} />
-      </button>
-    </div>
- 
-    {/* ══════════ SCROLLABLE CONTENT ══════════ */}
-    <div style={styles.modelContainer}>
- 
-      {/* ── 3D VIEWER (fixed height, allows scroll past it) ── */}
-      <div style={styles.dishModelWrapper}>
-        {/* bottom fade */}
-        <div style={{ position: 'absolute', bottom: 0, left: 0, right: 0, height: '70px', zIndex: 2, pointerEvents: 'none', background: 'linear-gradient(to top, #080808 0%, transparent 100%)' }} />
-        {/* top fade */}
-        <div style={{ position: 'absolute', top: 0, left: 0, right: 0, height: '30px', zIndex: 2, pointerEvents: 'none', background: 'linear-gradient(to bottom, rgba(5,5,5,0.4) 0%, transparent 100%)' }} />
- 
-        <model-viewer
-          src={activeModel.modelUrl}
-          ar ar-modes="webxr scene-viewer quick-look"
-          camera-controls auto-rotate
-          shadow-intensity="1.2"
-          exposure="0.9"
-          style={{ width: '100%', height: '100%' }}
-        />
- 
-        {/* Drag hint */}
-        <div style={{ position: 'absolute', bottom: '14px', left: '50%', transform: 'translateX(-50%)', zIndex: 5, pointerEvents: 'none', display: 'flex', alignItems: 'center', gap: '5px', padding: '4px 11px', borderRadius: '20px', background: 'rgba(0,0,0,0.55)', border: '1px solid rgba(255,255,255,0.07)', backdropFilter: 'blur(8px)' }}>
-          <CircleDot size={9} color="rgba(255,255,255,0.25)" strokeWidth={1.5} />
-          <span style={{ fontSize: '0.46rem', color: 'rgba(255,255,255,0.52)', fontWeight: '700', letterSpacing: '0.5px', whiteSpace: 'nowrap' }}>
-            {t[language].zoomRotate || 'Drag to rotate · Pinch to zoom'}
-          </span>
-        </div>
- 
-        {/* Chef bubble */}
-        {activeModel.isChefSpecial === true && (
-          <div style={styles.chefContainerAR}>
-            <div style={styles.chefFlexWrapper}>
-              <div style={styles.chefModelBox}>
-                <model-viewer
-                  src={activeModel.chefurl} autoplay
-                  style={{ width: '130px', height: '220px' }}
-                  camera-orbit="10deg 80deg 3m"
-                  camera-target="0m 0.8m 0m"
-                  interaction-prompt="none"
-                  shadow-intensity="0"
-                />
-              </div>
-              <div style={styles.chefBubbleRight}>
-                <MessageSquare size={10} style={{ position: 'absolute', top: '12px', left: '-7px', color: 'rgba(211,191,162,0.62)' }} />
-                "{activeModel.chefMessage || "My personal favourite — you'll love the flavours."}"
-              </div>
-            </div>
-          </div>
+        {activeModel && (
+          <DishViewer3D
+            key={activeModel._id}
+            item={activeModel}
+            language={language}
+            primaryColor={primaryColor}
+            restaurantName={restaurantData?.name}
+            getPairing={getRecommendedDish}
+            onClose={() => setActiveModel(null)}
+          />
         )}
-      </div>
- 
-      {/* ── SCROLL HINT — nudges user to scroll ── */}
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px', padding: '8px 0 4px', background: '#080808' }}>
-        <ChevronDown size={12} color="rgba(211,191,162,0.25)" strokeWidth={2} style={{ animation: 'bounceY 1.4s ease-in-out infinite' }} />
-        <span style={{ fontSize: '0.46rem', color: 'rgba(211,191,162,0.62)', fontWeight: '700', letterSpacing: '1.5px', textTransform: 'uppercase' }}>
-          {language === 'mr' ? 'तपशीलासाठी स्क्रोल करा' : 'Scroll for details'}
-        </span>
-        <ChevronDown size={12} color="rgba(211,191,162,0.25)" strokeWidth={2} style={{ animation: 'bounceY 1.4s ease-in-out 0.2s infinite' }} />
-      </div>
- 
-      {/* ══════════ DISH INFO CARD ══════════ */}
-      <div style={{ background: '#0c0c0c', borderTop: '1px solid rgba(255,255,255,0.04)' }}>
- 
-        {/* Description */}
-        {activeModel.description && (
-          <div style={{ padding: '14px 16px', borderBottom: '1px solid rgba(255,255,255,0.05)' }}>
-            <div style={{ fontSize: '0.5rem', fontWeight: '700', color: 'rgba(211,191,162,0.62)', letterSpacing: '2px', textTransform: 'uppercase', marginBottom: '7px' }}>ABOUT THIS DISH</div>
-            <p style={{ margin: 0, fontSize: '0.72rem', color: 'rgba(255,255,255,0.55)', lineHeight: 1.7, fontWeight: '400' }}>
-              {activeModel.description}
-            </p>
-          </div>
-        )}
- 
-        {/* Stats grid */}
-        <div style={{ display: 'flex', borderBottom: '1px solid rgba(255,255,255,0.05)', overflowX: 'auto', flexWrap: 'nowrap' }} className="no-scrollbar">
-          {[
-            activeModel.isVeg !== undefined && {
-              icon: <Leaf size={12} color="rgba(211,191,162,0.4)" strokeWidth={1.8} />,
-              label: 'Type',
-              value: activeModel.isVeg !== false ? 'Veg' : 'Non-Veg'
-            },
-            activeModel.servingSize && {
-              icon: <Users size={12} color="rgba(211,191,162,0.4)" strokeWidth={1.8} />,
-              label: 'Serves',
-              value: activeModel.servingSize
-            },
-            activeModel.spicylevel && {
-              icon: <Flame size={12} color="rgba(211,191,162,0.4)" strokeWidth={1.8} />,
-              label: 'Spice',
-              value: activeModel.spicylevel.charAt(0).toUpperCase() + activeModel.spicylevel.slice(1)
-            },
-            activeModel.priceHalf > 0 && {
-              icon: <Tag size={12} color="rgba(211,191,162,0.4)" strokeWidth={1.8} />,
-              label: 'Half',
-              value: `₹${activeModel.priceHalf}`
-            },
-            activeModel.priceFull > 0 && {
-              icon: <Tag size={12} color="rgba(211,191,162,0.4)" strokeWidth={1.8} />,
-              label: 'Full',
-              value: `₹${activeModel.priceFull}`
-            },
-          ].filter(Boolean).map((stat, i) => (
-            <div key={i} style={{ padding: '12px 18px', borderRight: '1px solid rgba(255,255,255,0.04)', textAlign: 'center', flexShrink: 0 }}>
-              <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '4px' }}>{stat.icon}</div>
-              <div style={{ fontSize: '0.78rem', fontWeight: '800', color: 'rgba(255,255,255,0.7)', marginBottom: '2px' }}>{stat.value}</div>
-              <div style={{ fontSize: '0.48rem', fontWeight: '700', color: 'rgba(255,255,255,0.52)', letterSpacing: '0.5px', textTransform: 'uppercase' }}>{stat.label}</div>
-            </div>
-          ))}
-        </div>
- 
-        {/* Ingredients */}
-        {activeModel.ingredients?.en?.length > 0 && (
-          <div style={{ padding: '12px 16px', borderBottom: '1px solid rgba(255,255,255,0.05)' }}>
-            <div style={{ fontSize: '0.5rem', fontWeight: '700', color: 'rgba(211,191,162,0.62)', letterSpacing: '2px', textTransform: 'uppercase', marginBottom: '8px' }}>
-              KEY INGREDIENTS
-            </div>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '5px' }}>
-              {(voiceLang === 'mr-IN' && activeModel.ingredients?.mr?.length > 0
-                ? activeModel.ingredients.mr
-                : activeModel.ingredients.en
-              ).slice(0, 6).map((ing, i) => (
-                <span key={i} style={{ padding: '3px 9px', borderRadius: '5px', fontSize: '0.6rem', fontWeight: '600', color: 'rgba(211,191,162,0.62)', background: 'rgba(211,191,162,0.05)', border: '1px solid rgba(211,191,162,0.1)' }}>
-                  {ing}
-                </span>
-              ))}
-            </div>
-          </div>
-        )}
- 
-        {/* ══════════ VOICE PANEL ══════════ */}
-        {typeof window !== 'undefined' && window.speechSynthesis && (
-          <div style={{ padding: '16px 16px 20px' }}>
- 
-            {/* Header row */}
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '14px' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <div style={{ width: '32px', height: '32px', borderRadius: '9px', background: speakingItemId === activeModel._id ? 'rgba(211,191,162,0.12)' : 'rgba(211,191,162,0.06)', border: `1px solid ${speakingItemId === activeModel._id ? 'rgba(211,191,162,0.3)' : 'rgba(211,191,162,0.15)'}`, display: 'flex', alignItems: 'center', justifyContent: 'center', transition: 'all 0.2s' }}>
-                  <Volume2 size={14} color="#d3bfa2" strokeWidth={1.8} />
-                </div>
-                <div>
-                  <div style={{ fontSize: '0.6rem', fontWeight: '900', color: '#d3bfa2', letterSpacing: '1.5px', textTransform: 'uppercase' }}>
-                    HEAR THIS DISH
-                  </div>
-                  <div style={{ fontSize: '0.48rem', color: 'rgba(255,255,255,0.52)', marginTop: '2px', fontWeight: '500' }}>
-                    {voiceLang === 'mr-IN'
-                      ? 'मराठीत वर्णन ऐका'
-                      : voiceLang === 'hi-IN'
-                      ? 'हिन्दी में विवरण सुनें'
-                      : 'Listen in Indian English'}
-                  </div>
-                </div>
-              </div>
- 
-              {/* Language selector */}
-              <div style={{ display: 'flex', gap: '2px', padding: '3px', borderRadius: '9px', background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.06)' }}>
-                {[
-                  { code: 'en-IN', label: 'EN', full: 'English' },
-                  { code: 'hi-IN', label: 'HI', full: 'हिन्दी' },
-                  { code: 'mr-IN', label: 'MR', full: 'मराठी' },
-                ].map(({ code, label, full }) => {
-                  const active = voiceLang === code;
-                  return (
-                    <button key={code} type="button"
-                      onClick={() => { if (voiceLang !== code) { stopSpeech(); setSpokenText(''); setVoiceLang(code); } }}
-                      style={{ height: '28px', minWidth: '34px', padding: '0 8px', borderRadius: '7px', cursor: 'pointer', outline: 'none', fontFamily: 'Poppins, sans-serif', fontSize: '0.5rem', fontWeight: '900', letterSpacing: '0.3px', border: active ? '1px solid rgba(211,191,162,0.4)' : '1px solid transparent', background: active ? 'rgba(211,191,162,0.14)' : 'transparent', color: active ? '#d3bfa2' : 'rgba(255,255,255,0.25)', transition: 'all 0.15s' }}
-                    >
-                      {label}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
- 
-            {/* ── LIVE TRANSCRIPT BOX ── */}
-            <div style={{ minHeight: '72px', marginBottom: '13px', padding: '11px 13px', background: speakingItemId === activeModel._id ? 'rgba(211,191,162,0.04)' : 'rgba(211,191,162,0.02)', border: `1px solid ${speakingItemId === activeModel._id ? 'rgba(211,191,162,0.12)' : 'rgba(211,191,162,0.07)'}`, borderRadius: '11px', transition: 'all 0.3s', position: 'relative', overflow: 'hidden' }}>
-              {/* Subtle shimmer when speaking */}
-              {speakingItemId === activeModel._id && (
-                <div style={{ position: 'absolute', top: 0, left: '-100%', width: '60%', height: '100%', background: 'linear-gradient(90deg, transparent, rgba(211,191,162,0.04), transparent)', animation: 'shimmer 2.5s ease-in-out infinite', pointerEvents: 'none' }} />
-              )}
-              {speakingItemId === activeModel._id && spokenText ? (
-                <p aria-live="polite" style={{ margin: 0, fontSize: '0.63rem', color: 'rgba(211,191,162,0.6)', lineHeight: 1.75, fontWeight: '400', fontStyle: 'normal', whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>
-                  {spokenText.split(/\s+/).map((word, i) => (
-                    <span key={i} style={{
-                      display: 'inline',
-                      color: i === currentSpeechWordIndex
-                        ? '#d3bfa2'
-                        : i < currentSpeechWordIndex
-                          ? 'rgba(211,191,162,0.35)'
-                          : 'rgba(211,191,162,0.55)',
-                      fontWeight: i === currentSpeechWordIndex ? '700' : '400',
-                      transition: 'color 0.15s, font-weight 0.15s',
-                    }}>
-                      {word}{' '}
-                    </span>
-                  ))}
-                </p>
-              ) : (
-                <p style={{ margin: 0, fontSize: '0.58rem', color: 'rgba(255,255,255,0.52)', lineHeight: 1.65, fontStyle: 'italic' }}>
-                  {voiceLang === 'mr-IN'
-                    ? 'खाली दाबा आणि या पदार्थाबद्दल ऐका...'
-                    : voiceLang === 'hi-IN'
-                    ? 'नीचे दबाएं और इस डिश के बारे में सुनें...'
-                    : 'Tap below to hear a full reel-style description...'}
-                </p>
-              )}
-            </div>
- 
-            {/* ── CONTROLS ── */}
-            <div style={{ display: 'flex', gap: '7px', alignItems: 'center' }}>
- 
-              {/* Main play/stop button */}
-              <button
-                type="button"
-                aria-label={speakingItemId === activeModel._id ? 'Stop' : 'Hear description'}
-                onClick={() => speakDish(activeModel)}
-                style={{ flex: 1, height: '48px', borderRadius: '13px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '9px', cursor: 'pointer', outline: 'none', fontFamily: 'Poppins, sans-serif', border: `1px solid ${speakingItemId === activeModel._id ? 'rgba(211,191,162,0.45)' : 'rgba(211,191,162,0.22)'}`, background: speakingItemId === activeModel._id ? 'rgba(211,191,162,0.14)' : 'rgba(211,191,162,0.08)', transition: 'all 0.2s' }}
-              >
-                {speakingItemId === activeModel._id ? (
-                  <>
-                    {/* Animated waveform */}
-                    <div style={{ display: 'flex', gap: '2.5px', alignItems: 'center', height: '18px' }}>
-                      {[5, 11, 7, 14, 6, 12, 4, 9, 13, 5].map((h, i) => (
-                        <div key={i} style={{ width: '2.5px', borderRadius: '2px', background: '#d3bfa2', height: `${h}px`, animation: `pulse ${0.55 + i * 0.07}s ease-in-out ${i * 0.08}s infinite` }} />
-                      ))}
-                    </div>
-                    <span style={{ fontSize: '0.58rem', fontWeight: '900', color: '#d3bfa2', letterSpacing: '0.8px' }}>
-                      {voicePaused ? 'PAUSED' : voiceLang === 'mr-IN' ? 'बोलत आहे...' : voiceLang === 'hi-IN' ? 'बोल रहा है...' : 'PLAYING...'}
-                    </span>
-                  </>
-                ) : (
-                  <>
-                    <Volume2 size={16} color="#d3bfa2" strokeWidth={1.8} />
-                    <span style={{ fontSize: '0.6rem', fontWeight: '900', color: '#d3bfa2', letterSpacing: '0.5px' }}>
-                      {voiceLang === 'mr-IN' ? 'वर्णन ऐका'
-                        : voiceLang === 'hi-IN' ? 'विवरण सुनें'
-                        : 'HEAR DESCRIPTION'}
-                    </span>
-                  </>
-                )}
-              </button>
- 
-              {/* Pause/Resume */}
-              {speakingItemId === activeModel._id && (
-                <button type="button"
-                  aria-label={voicePaused ? 'Resume' : 'Pause'}
-                  onClick={toggleVoicePause}
-                  style={{ width: '48px', height: '48px', borderRadius: '13px', flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(211,191,162,0.06)', border: '1px solid rgba(211,191,162,0.2)', cursor: 'pointer', outline: 'none' }}
-                >
-                  {voicePaused
-                    ? <Play  size={16} color="#d3bfa2" strokeWidth={2} />
-                    : <Pause size={16} color="#d3bfa2" strokeWidth={2} />}
-                </button>
-              )}
- 
-              {/* Stop */}
-              {speakingItemId === activeModel._id && (
-                <button type="button" aria-label={language === 'mr' ? 'थांबवा' : 'Stop'}
-                  onClick={() => { stopSpeech(); setSpokenText(''); }}
-                  style={{ width: '48px', height: '48px', borderRadius: '13px', flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.07)', cursor: 'pointer', outline: 'none' }}
-                >
-                  <X size={16} color="rgba(255,255,255,0.4)" strokeWidth={2} />
-                </button>
-              )}
-            </div>
- 
-            {/* Status line */}
-            {speakingItemId === activeModel._id && (
-              <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginTop: '10px' }}>
-                <div style={{ width: '5px', height: '5px', borderRadius: '50%', background: 'rgba(211,191,162,0.7)', flexShrink: 0, animation: 'pulse 0.9s ease-in-out infinite' }} />
-                <span style={{ fontSize: '0.48rem', fontWeight: '600', color: 'rgba(211,191,162,0.62)', letterSpacing: '0.2px' }}>
-                  {voicePaused
-                    ? (voiceLang === 'mr-IN' ? 'थांबवले — पुन्हा सुरू करण्यासाठी दाबा' : voiceLang === 'hi-IN' ? 'रुका हुआ — जारी रखने के लिए दबाएं' : 'Paused — tap play to continue')
-                    : (voiceLang === 'mr-IN' ? 'मराठीत बोलत आहे...' : voiceLang === 'hi-IN' ? 'हिन्दी में बोल रहा है...' : 'Speaking in Indian English...')
-                  }
-                </span>
-              </div>
-            )}
-          </div>
-        )}
- 
-      </div>{/* end dish info card */}
- 
-    </div>{/* end modelContainer / scroller */}
-  </motion.div>
-)}
       </AnimatePresence>
 <AnimatePresence>
   {welcomeCard && !welcomeDismissed && (
@@ -8974,7 +8235,7 @@ if (qrCheck === 'unverified') {
               try { localStorage.setItem(`pratyeksha_phone_${tenantId}`, phone); } catch { /* storage unavailable (private mode) — the button used to do nothing */ }
               setWelcomeLoading(true);
               try {
-                const res = await axios.get(`${BASE_URL}/customers/recognize/${tenantId}/${phone}`);
+                const res = await axios.get(`${BASE_URL}/customers/recognize/${tenantId}/${phone}`, { headers: guestHeaders(tenantId, phone) });
                 if (res.data?.found) {
                   setWelcomePhone(phone);
                   setWelcomeCard(res.data);

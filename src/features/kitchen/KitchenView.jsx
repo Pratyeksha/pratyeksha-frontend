@@ -141,7 +141,7 @@ const sameKeys = (a, b) => { const ka = Object.keys(a); return ka.length === Obj
 const isDishVisible = (item, { selectedCategory, dishToCategoryMap, dishToVegMap, tenantOnlyVeg, isNonVegMode }) => {
   if (!isKitchenItem(item)) return false;
   const catId = item.categoryId?.toLowerCase().trim() || dishToCategoryMap?.[item.name?.toLowerCase().trim()] || null;
-  if (selectedCategory !== 'ALL' && catId !== String(selectedCategory).toLowerCase().trim()) return false;
+  if (selectedCategory !== 'ALL' && !categoryMatches(selectedCategory, catId)) return false;
   const isVeg = item.isVeg !== undefined ? item.isVeg !== false : (dishToVegMap?.[item.name?.toLowerCase().trim()] !== false);
   return tenantOnlyVeg ? true : isNonVegMode ? !isVeg : isVeg;
 };
@@ -159,10 +159,62 @@ const fmtSpan = s => {
   return `${Math.floor(s / 60)}m ${s % 60}s`;
 };
 const createdMs = o => new Date(o?.createdAt).getTime() || 0;
+// A ticket that was taken back is aged from the recall (it is a fresh cook), not from when the guest ordered.
+const ageStartMs = o => Math.max(createdMs(o), new Date(o?.kdsRecalledAt).getTime() || 0);
 const pad2 = n => (n < 10 ? `0${n}` : String(n));
 
 const REASON_OPTIONS = ['Spoiled / Expired', 'Overcooked', 'Dropped / Spilled', 'Excess Prep', 'Customer Return', 'Other'];
 const UNIT_OPTIONS = ['kg', 'g', 'litre', 'ml', 'pcs', 'plate', 'portion'];
+// Ticket ages were measured against the tablet's own clock, so a tablet that is a few minutes off showed wrong ages and false "overdue" alerts.
+// The API stamps every answer with its clock (X-Server-Time); the difference is kept here and applied wherever an order's age is computed.
+let kdsClockSkewMs = 0;
+const kdsNow = () => Date.now() + kdsClockSkewMs;
+const updateClockSkew = (res) => {
+  const serverMs = Number(res?.headers?.['x-server-time']);
+  if (!Number.isFinite(serverMs) || serverMs <= 0) return;
+  const skew = serverMs - Date.now();
+  kdsClockSkewMs = Math.abs(skew) > 2000 ? skew : 0; // ignore normal network delay
+};
+// Print a kitchen slip (80 mm thermal paper or any printer): ticket number, table, time, dishes with quantity, portion, notes and allergen warnings.
+const printTicket = (order) => {
+  const esc = (v) => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const avoid = Array.isArray(order?.guestAvoidAllergens) ? order.guestAvoidAllergens : [];
+  const rows = (order?.items || []).filter(i => !i.isExtraItem).map(i => {
+    const hit = (Array.isArray(i.allergens) ? i.allergens : []).filter(a => avoid.map(x => String(x).toLowerCase()).includes(String(a).toLowerCase()));
+    return `<div class="it"><b>${esc(i.quantity)} x</b> ${esc(i.name)}${i.portion && i.portion !== 'Single' ? ` <i>(${esc(i.portion)})</i>` : ''}${i.notes ? `<div class="nt">${esc(i.notes)}</div>` : ''}${hit.length ? `<div class="al">!! GUEST AVOIDS ${esc(hit.join(', ').toUpperCase())}</div>` : ''}</div>`;
+  }).join('');
+  const when = new Date(order?.createdAt || Date.now()).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  const w = window.open('', '_blank', 'width=360,height=640');
+  if (!w) return false; // pop-up blocked
+  w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>Ticket</title><style>
+    @page{size:80mm auto;margin:4mm} body{font:13px/1.35 monospace;margin:0;color:#000}
+    h1{font-size:22px;margin:0 0 2px} .m{font-size:12px;margin-bottom:6px;border-bottom:1px dashed #000;padding-bottom:4px}
+    .it{margin:5px 0;font-size:14px} .nt{font-size:12px;padding-left:14px} .al{font-weight:bold;border:1px solid #000;padding:1px 4px;display:inline-block;margin-top:2px}
+  </style></head><body><h1>${order?.ticketNo ? '#' + esc(order.ticketNo) + ' ' : ''}${esc(String(order?.tableNumber || '').toUpperCase() === 'COUNTER' ? 'COUNTER' : 'TABLE ' + (order?.tableNumber ?? '-'))}</h1>
+    <div class="m">${esc(when)} &middot; ${esc(order?.source && order.source !== 'direct' ? order.source : 'dine-in')}</div>${rows}
+    <script>window.onload=function(){window.print();setTimeout(function(){window.close()},400)}<\/script></body></html>`);
+  w.document.close();
+  return true;
+};
+// Cooking stations (named groups of categories, from the restaurant's settings). A station is chosen like a section: selectedCategory 'station:<id>'.
+let kdsStations = [];
+const categoryMatches = (selected, catId, stations = kdsStations) => {
+  const sel = String(selected).toLowerCase().trim();
+  const cat = String(catId || '').toLowerCase().trim();
+  if (sel.startsWith('station:')) {
+    const st = (stations || []).find(s => `station:${s.id}`.toLowerCase() === sel);
+    return !!st && (st.categoryIds || []).some(c => String(c).toLowerCase().trim() === cat);
+  }
+  return cat === sel;
+};
+// A dish of course 2-4 is HELD until the cook fires that course.
+const itemHeld = (item) => (Number(item?.course) || 1) > 1 && !item?.firedAt;
+// A dish allergen set against what the guest said to avoid (case-insensitive).
+const allergenHits = (item, avoid) => {
+  const a = Array.isArray(item?.allergens) ? item.allergens.map(x => String(x).toLowerCase()) : [];
+  const g = Array.isArray(avoid) ? avoid.map(x => String(x).toLowerCase()) : [];
+  return a.filter(x => g.includes(x));
+};
 const STATIONS = [
   { val: 'ALL', lbl: 'ALL', Icon: Layers },
   { val: 'DINEIN', lbl: 'DINE-IN', Icon: UtensilsCrossed },
@@ -771,7 +823,7 @@ const KitchenViewInner = () => {
   const [totalProcessingTime, setTotalProcessingTime] = useState(0);
   const [showWastagePanel, setShowWastagePanel] = useState(false);
   const [wastageTab, setWastageTab] = useState('log');
-  const [wastageForm, setWastageForm] = useState({ itemName: '', inventoryId: null, quantity: '', unit: 'kg', reason: 'Spoiled / Expired', loggedBy: '', notes: '' });
+  const [wastageForm, setWastageForm] = useState({ itemName: '', inventoryId: null, orderId: '', quantity: '', unit: 'kg', reason: 'Spoiled / Expired', loggedBy: '', notes: '' });
   const [wastageSuggestions, setWastageSuggestions] = useState([]);
   const [showWastageSuggest, setShowWastageSuggest] = useState(false);
   const [wastageInventory, setWastageInventory] = useState([]);
@@ -813,6 +865,10 @@ const KitchenViewInner = () => {
   const socketRef = useRef(null);
   const ordersRef = useRef([]);
   const voicePrefsRef = useRef(voicePrefs);
+  const [stations, setStations] = useState([]);          // restaurant-defined cooking stations
+  const [stationsDraft, setStationsDraft] = useState([]);  // editable copy in the settings panel
+  const [stationsMsg, setStationsMsg] = useState('');
+  const dispatchStatusRef = useRef('served'); // 'served' (default) or 'ready', from the restaurant's kdsDispatchStatus setting
   const abortRef = useRef(null);            // cancels downloads when the screen closes
   const inflightRef = useRef(null);         // the download running right now
   const queuedRef = useRef(null);           // one follow-up download, merged from any requests that arrived meanwhile
@@ -988,6 +1044,7 @@ const KitchenViewInner = () => {
         full ? axios.get(`${BASE_URL}/tenant/${tenantId}`, { timeout: 8000, signal }).catch(() => ({ data: null })) : null,
       ]);
       lastFetchAtRef.current = Date.now();
+      updateClockSkew(ordersRes);
       const incoming = [...(ordersRes.data || [])]
         .filter(o => !dispatchedRef.current.has(String(o._id)))
         .sort((a, b) => createdMs(b) - createdMs(a));
@@ -1018,6 +1075,17 @@ const KitchenViewInner = () => {
       setModInfo(prev => { const live = new Set(nextOrders.map(o => String(o._id))); const dead = Object.keys(prev).filter(k => !live.has(k)); if (!dead.length) return prev; const n = { ...prev }; dead.forEach(k => delete n[k]); return n; });
       if (tenantRes?.data?.name) setTenantName(tenantRes.data.name);
       if (tenantRes?.data?.config?.onlyVeg !== undefined) setTenantOnlyVeg(tenantRes.data.config.onlyVeg);
+      // The restaurant's own "late" limit is the starting point for this screen. A limit the cook has picked on this device still wins.
+      { const st = Array.isArray(tenantRes?.data?.config?.stations) ? tenantRes.data.config.stations : []; kdsStations = st; setStations(st); setStationsDraft(d => (d.length ? d : st.map(x => ({ ...x, categoryIds: [...(x.categoryIds || [])] })))); }
+      dispatchStatusRef.current = tenantRes?.data?.config?.kdsDispatchStatus === 'ready' ? 'ready' : 'served'; // restaurant option: kitchen taps Ready, waiter marks Served
+      try {
+        const tl = Number(tenantRes?.data?.config?.kitchenLateMinutes) * 60;
+        if (tl > 0 && !localStorage.getItem(DISPLAY_KEY)) {
+          const late = LATE_OPTIONS.reduce((best, [, sec]) => (Math.abs(sec - tl) < Math.abs(best - tl) ? sec : best), LATE_OPTIONS[0][1]);
+          const warn = ([...WARN_OPTIONS].reverse().find(([, sec]) => sec < late) || WARN_OPTIONS[0])[1];
+          setDisplay(d => (d.lateSec === late && d.warnSec === warn ? d : { ...d, lateSec: late, warnSec: warn }));
+        }
+      } catch { /* display preference is optional */ }
 
       // Rehydrate the ticked dishes from the persisted server state, not only the old local flag.
       // Otherwise a reload/device switch makes completed dishes look unfinished.
@@ -1285,7 +1353,7 @@ const KitchenViewInner = () => {
     try {
       // The kitchen marks a ticket SERVED in one step. The server applies everything the old 'ready' step did (prep time, dish completion,
       // aggregator sync) plus the stock deduction, and the guest / operator / owner screens move to served together.
-      const readyRes = await axios.patch(`${BASE_URL}/admin/orders/${orderId}`, { status: 'served', tenantId });
+      const readyRes = await axios.patch(`${BASE_URL}/admin/orders/${orderId}`, { status: dispatchStatusRef.current, tenantId });
       later(() => dispatchedRef.current.delete(idKey), 90000);
       // a mis-tap is the most common KDS mistake: for a few seconds the call-out carries an UNDO button (the full list is under Recall)
       pushToast({ kind: 'done', title: `SERVED · ${shortLabel(order)}`, body: 'Mistake? Undo it.', action: { label: 'UNDO', id: idKey }, ttl: 8000 });
@@ -1469,7 +1537,7 @@ const KitchenViewInner = () => {
         const hasMatch = order.items?.some(item => {
           if (!isKitchenItem(item)) return false;
           const cId = item.categoryId?.toLowerCase().trim() || dishToCategoryMap[item.name?.toLowerCase().trim()] || '';
-          return cId === sel;
+          return categoryMatches(selectedCategory, cId);
         });
         if (!hasMatch) return false;
       }
@@ -1570,10 +1638,10 @@ const KitchenViewInner = () => {
     setWastageSaving(true); setWastageError('');
     try {
       await axios.post(`${BASE_URL}/wastage/${tenantId}`, {
-        itemName: itemName.trim(), inventoryId: wastageForm.inventoryId || undefined,
+        itemName: itemName.trim(), inventoryId: wastageForm.inventoryId || undefined, orderId: wastageForm.orderId || undefined, // optional: the ticket this loss belongs to (a remake, a returned dish)
         quantity: Number(quantity), unit, reason, loggedBy: loggedBy.trim(), notes: wastageForm.notes || '',
       });
-      setWastageForm(p => ({ itemName: '', inventoryId: null, quantity: '', unit: 'kg', reason: 'Spoiled / Expired', loggedBy: p.loggedBy, notes: '' }));
+      setWastageForm(p => ({ itemName: '', inventoryId: null, orderId: '', quantity: '', unit: 'kg', reason: 'Spoiled / Expired', loggedBy: p.loggedBy, notes: '' }));
       setWastageSuggestions([]); setShowWastageSuggest(false);
       fetchWastageLog(); fetchWastageInventory();
     } catch (err) { console.error(err.message); setWastageError(err?.response?.data?.error || 'Could not log wastage. Check the connection and try again.'); }
@@ -1606,7 +1674,7 @@ const KitchenViewInner = () => {
     lateSeededRef.current = false;
     const lateSec = display.lateSec;
     const check = () => {
-      const now = Date.now();
+      const now = kdsNow();
       const late = new Set();
       const fresh = [];
       const live = new Set();
@@ -1614,7 +1682,7 @@ const KitchenViewInner = () => {
         if (!(o.items || []).some(isKitchenItem)) return;
         const id = String(o._id);
         live.add(id);
-        const age = Math.max(0, (now - createdMs(o)) / 1000);
+        const age = Math.max(0, (now - ageStartMs(o)) / 1000);
         if (age >= lateSec) { late.add(id); if (!alertedLateRef.current.has(id)) { alertedLateRef.current.add(id); fresh.push(o); } }
       });
       alertedLateRef.current.forEach(id => { if (!live.has(id)) alertedLateRef.current.delete(id); });
@@ -1781,6 +1849,16 @@ const KitchenViewInner = () => {
               <span className="t"><Coffee size={14} /><span>ALL SECTIONS</span></span>
               <span className="r"><span className={`kx-ct${pendingCount > 0 ? ' hot' : ''}`}>{fmtCount(pendingCount)}</span></span>
             </button>
+            {stations.map(st => {
+              const key = `station:${st.id}`;
+              const sel = selectedCategory === key && !showMetricsDashboard;
+              return (
+                <button type="button" key={key} className={`kx-nav${sel ? ' on' : ''}`} aria-pressed={sel} onClick={() => { setSelectedCategory(key); setShowMetricsDashboard(false); closeIf(); }}>
+                  <span className="t"><Layers size={14} /><span style={{ textTransform: 'uppercase' }}>{st.name}</span></span>
+                  <span className="r"><span className="kx-ct">STATION</span></span>
+                </button>
+              );
+            })}
             {visibleCategories.map(cat => {
               const k = cat.categoryId?.toLowerCase().trim() || '';
               const count = categoryPendingCounts[k] || 0;
@@ -2278,13 +2356,21 @@ const KitchenViewInner = () => {
                       </div>
                       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
                         <div><label className="kx-lbl" htmlFor="kx-w-qty">Quantity *</label><input id="kx-w-qty" onKeyDown={wastageEnter} inputMode="decimal" className="kx-in" type="number" min="0.01" step="0.01" placeholder="0.00" value={wastageForm.quantity} onChange={e => setWastageForm(p => ({ ...p, quantity: e.target.value }))} /></div>
-                        <div><label className="kx-lbl" htmlFor="kx-w-unit">Unit</label><select id="kx-w-unit" className="kx-in" value={wastageForm.unit} onChange={e => setWastageForm(p => ({ ...p, unit: e.target.value }))}>{UNIT_OPTIONS.map(u => <option key={u} value={u}>{u}</option>)}</select></div>
+                        <div><label className="kx-lbl" htmlFor="kx-w-unit">Unit</label><select id="kx-w-unit" className="kx-in" value={wastageForm.unit} onChange={e => setWastageForm(p => ({ ...p, unit: e.target.value }))}>{[...(wastageForm.unit && !UNIT_OPTIONS.includes(wastageForm.unit) ? [wastageForm.unit] : []), ...UNIT_OPTIONS].map(u => <option key={u} value={u}>{u}</option>)}</select></div>
                       </div>
                       <div>
                         <label className="kx-lbl">Reason *</label>
                         <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>{REASON_OPTIONS.map(r => <button type="button" key={r} className={`kx-pill${wastageForm.reason === r ? ' on' : ''}`} onClick={() => setWastageForm(p => ({ ...p, reason: r }))}>{r}</button>)}</div>
                       </div>
                       <div><label className="kx-lbl" htmlFor="kx-w-by">Logged by *</label><input id="kx-w-by" onKeyDown={wastageEnter} autoComplete="name" className="kx-in" value={wastageForm.loggedBy} onChange={e => setWastageForm(p => ({ ...p, loggedBy: e.target.value }))} placeholder="Chef / Staff name" /></div>
+                      {/* Optional: tie this loss to a ticket (a remake or a returned dish) so it can be traced later. */}
+                      {orders.length > 0 && (
+                        <div><label className="kx-lbl" htmlFor="kx-w-ticket">Related ticket (optional)</label>
+                          <select id="kx-w-ticket" className="kx-in" value={wastageForm.orderId} onChange={e => setWastageForm(p => ({ ...p, orderId: e.target.value }))}>
+                            <option value="">None</option>
+                            {orders.slice(0, 40).map(o => <option key={o._id} value={o._id}>{`Table ${o.tableNumber ?? '-'} · ${new Date(o.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`}</option>)}
+                          </select></div>
+                      )}
                       <div><label className="kx-lbl" htmlFor="kx-w-notes">Notes (optional)</label><input id="kx-w-notes" onKeyDown={wastageEnter} className="kx-in" value={wastageForm.notes} onChange={e => setWastageForm(p => ({ ...p, notes: e.target.value }))} placeholder="Any context…" /></div>
                       {wastageError && <div className="kx-err">{wastageError}</div>}
                       <button type="button" className="kx-btn solid block" onClick={saveWastageEntry} disabled={wastageDisabled} style={{ minHeight: 48 }}>
@@ -2407,6 +2493,36 @@ const KitchenViewInner = () => {
                   {fullscreenSupported && (
                     <button type="button" className="kx-btn block" onClick={toggleFullscreen}>{isFullscreen ? <Minimize size={14} /> : <Maximize size={14} />} {isFullscreen ? 'Exit full screen' : 'Go full screen'}</button>
                   )}
+                  {/* Cooking stations: shared by every kitchen screen of this restaurant (saved to the restaurant, not this device). */}
+                  <div className="kx-row stack"><div>Cooking stations<small>Group sections into stations (grill, fry, bar). Shared by all kitchen screens.</small></div>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 8, width: '100%' }}>
+                      {stationsDraft.map((st, idx) => (
+                        <div key={st.id} style={{ border: '1px solid rgba(255,255,255,.1)', borderRadius: 10, padding: 8 }}>
+                          <div style={{ display: 'flex', gap: 6 }}>
+                            <input className="kx-in" aria-label="Station name" maxLength={24} value={st.name} onChange={e => setStationsDraft(d => d.map((x, k) => k === idx ? { ...x, name: e.target.value } : x))} />
+                            <button type="button" className="kx-ib" aria-label="Remove station" style={{ height: 40, minWidth: 40, padding: 0 }} onClick={() => setStationsDraft(d => d.filter((_, k) => k !== idx))}><X size={14} /></button>
+                          </div>
+                          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 6 }}>
+                            {visibleCategories.map(cat => {
+                              const ck = cat.categoryId?.toLowerCase().trim() || '';
+                              const on = (st.categoryIds || []).includes(ck);
+                              return <button type="button" key={cat._id} className={`kx-pill${on ? ' on' : ''}`} aria-pressed={on} onClick={() => setStationsDraft(d => d.map((x, k) => k === idx ? { ...x, categoryIds: on ? x.categoryIds.filter(c => c !== ck) : [...(x.categoryIds || []), ck] } : x))}>{cat.name}</button>;
+                            })}
+                          </div>
+                        </div>
+                      ))}
+                      <button type="button" className="kx-btn block" disabled={stationsDraft.length >= 8} onClick={() => setStationsDraft(d => [...d, { id: `s${Date.now().toString(36)}`, name: `Station ${d.length + 1}`, categoryIds: [] }])}>+ Add station</button>
+                      <button type="button" className="kx-btn block" onClick={async () => {
+                        try {
+                          const clean = stationsDraft.filter(s => s.name.trim()).map(s => ({ id: s.id, name: s.name.trim(), categoryIds: s.categoryIds || [] }));
+                          await axios.patch(`${BASE_URL}/tenant/profile/${tenantId}`, { 'config.stations': clean });
+                          kdsStations = clean; setStations(clean); setStationsMsg('Stations saved');
+                          setSelectedCategory(c => (String(c).startsWith('station:') && !clean.some(s => `station:${s.id}` === c) ? 'ALL' : c));
+                        } catch (e) { setStationsMsg(e?.response?.data?.error || 'Could not save stations'); }
+                      }}>Save stations</button>
+                      {stationsMsg && <small role="status" style={{ opacity: .8 }}>{stationsMsg}</small>}
+                    </div>
+                  </div>
                   <button type="button" className="kx-btn block" onClick={() => { updateDisplay({ ...DEFAULT_DISPLAY }); }} style={{ borderColor: 'rgba(211,191,162,.16)', background: 'transparent', color: '#9b978d' }}>Reset to defaults</button>
                 </div>
               </Motion.div>
@@ -2490,7 +2606,7 @@ const kxClock = {
   timer: null,
   subscribe(fn) {
     this.subs.add(fn);
-    if (!this.timer) this.timer = setInterval(() => { const now = Date.now(); this.subs.forEach(f => f(now)); }, 1000);
+    if (!this.timer) this.timer = setInterval(() => { const now = kdsNow(); this.subs.forEach(f => f(now)); }, 1000);
     return () => { this.subs.delete(fn); if (!this.subs.size) { clearInterval(this.timer); this.timer = null; } };
   },
 };
@@ -2499,7 +2615,7 @@ const RING_C = 2 * Math.PI * 19;
 
 // delayed / overdue state of a ticket: re-renders the ticket only at the moment the state CHANGES, not every second
 const useUrgency = (startMs, warnSec, lateSec) => useSyncExternalStore(subscribeClockStore, () => {
-  const s = (Date.now() - startMs) / 1000;
+  const s = (kdsNow() - startMs) / 1000;
   return s >= lateSec ? 'high' : s >= warnSec ? 'med' : 'low';
 });
 
@@ -2512,7 +2628,7 @@ const AgeRing = React.memo(function AgeRing({ startMs, lateSec, urgency, ringCol
       if (txt.current) { txt.current.textContent = fmt(s); txt.current.style.fontSize = s >= 3600 ? '.64rem' : ''; txt.current.style.letterSpacing = s >= 3600 ? '-.04em' : ''; }
       if (arc.current) arc.current.setAttribute('stroke-dasharray', `${Math.min(1, s / lateSec) * RING_C} ${RING_C}`);
     };
-    paint(Date.now());
+    paint(kdsNow());
     return kxClock.subscribe(paint);
   }, [startMs, lateSec]);
   return (
@@ -2527,20 +2643,22 @@ const AgeRing = React.memo(function AgeRing({ startMs, lateSec, urgency, ringCol
 });
 
 // the little "0:42" under a dish; turns into a SLOW warning after 5 minutes
-const ItemTimer = React.memo(function ItemTimer({ startMs }) {
+const ItemTimer = React.memo(function ItemTimer({ startMs, expectedSec }) {
   const root = useRef(null);
   const txt = useRef(null);
+  // A dish is slow against its OWN usual time (25% over, at least 90 s) when the kitchen has history for it; otherwise the old 5-minute rule.
+  const slowAt = expectedSec > 0 ? Math.max(90, Math.round(expectedSec * 1.25)) : 300;
   useLayoutEffect(() => {
     const paint = now => {
       const s = Math.max(0, Math.floor((now - startMs) / 1000));
       if (txt.current) txt.current.textContent = fmt(s);
-      if (root.current) root.current.classList.toggle('slow', s >= 300);
+      if (root.current) root.current.classList.toggle('slow', s >= slowAt);
     };
-    paint(Date.now());
+    paint(kdsNow());
     return kxClock.subscribe(paint);
-  }, [startMs]);
+  }, [startMs, slowAt]);
   return (
-    <span className="kx-tm" ref={root}>
+    <span className="kx-tm" ref={root} title={expectedSec > 0 ? `Usually about ${Math.max(1, Math.round(expectedSec / 60))} min` : undefined}>
       <Timer size={10} /><span ref={txt} />
     </span>
   );
@@ -2552,10 +2670,10 @@ const OldestWait = ({ ordersRef }) => {
   useLayoutEffect(() => {
     const paint = now => {
       let oldest = 0;
-      ordersRef.current.forEach(o => { if ((o.items || []).some(isKitchenItem)) { const a = (now - createdMs(o)) / 1000; if (a > oldest) oldest = a; } });
+      ordersRef.current.forEach(o => { if ((o.items || []).some(isKitchenItem)) { const a = (now - ageStartMs(o)) / 1000; if (a > oldest) oldest = a; } });
       if (ref.current) ref.current.textContent = oldest > 0 ? fmt(oldest) : '—';
     };
-    paint(Date.now());
+    paint(kdsNow());
     return kxClock.subscribe(paint);
   }, [ordersRef]);
   return <b className="sm" ref={ref} />;
@@ -2588,7 +2706,7 @@ const KDSOrderCard = React.memo(React.forwardRef(({
   const [localNote, setLocalNoteState] = useState(() => { try { return localStorage.getItem(`kds_note_${order._id}`) || ''; } catch { return ''; } });
   const setLocalNote = v => { setLocalNoteState(v); try { if (v) localStorage.setItem(noteKey, v); else localStorage.removeItem(noteKey); } catch { /* ignore */ } };
 
-  const createdAtMs = useMemo(() => new Date(order.createdAt).getTime() || Date.now(), [order.createdAt]); // NaN when createdAt is missing/invalid
+  const createdAtMs = useMemo(() => ageStartMs(order) || Date.now(), [order.createdAt, order.kdsRecalledAt]); // NaN when createdAt is missing/invalid; a recalled ticket counts from the recall
   const urgency = useUrgency(createdAtMs, warnSec, lateSec);
   const ringColor = urgency === 'high' ? '#e29a58' : urgency === 'med' ? '#d3bfa2' : '#8a704d';
 
@@ -2610,6 +2728,7 @@ const KDSOrderCard = React.memo(React.forwardRef(({
       const currentItem = order.items?.[idx] || {};
       const r = await axios.patch(`${BASE_URL}/admin/orders/${order._id}/kds-item`, {
         itemIndex: idx, completed: next, tenantId,
+        lineId: currentItem.lineId || undefined, // the dish's permanent id: the server uses it if the order was replaced and positions moved
         timingVersion: Number.isInteger(Number(currentItem.kdsTimingVersion)) ? Number(currentItem.kdsTimingVersion) : 0,
       });
       // the server's copy of the dish (timing version, prep seconds) replaces ours
@@ -2626,6 +2745,9 @@ const KDSOrderCard = React.memo(React.forwardRef(({
         setChecked(order._id, idx, !next);
         socketRef?.current?.emit('kds_item_cross_sync', { orderId: order._id, tenantId: order.tenantId, idx, newState: !next });
       }
+      // The guest replaced this order while the cook was tapping: the dish is not where the screen thought. Undo the tick; the updated
+      // ticket arrives through the order-changed event, so nothing else is crossed off by mistake.
+      if (err?.response?.data?.code === 'KDS_ITEM_CHANGED') { setChecked(order._id, idx, !next); }
       console.error('KDS item timing save failed:', err?.message || err);
     } finally { pendingToggles.delete(key); }
   };
@@ -2675,6 +2797,10 @@ const KDSOrderCard = React.memo(React.forwardRef(({
           </div>
         </div>
         <div>
+          {/* Ticket number (restarts each day) and a print button for a paper slip. */}
+          {order.ticketNo ? <span className="kx-tag mono" style={{ marginRight: 8, fontWeight: 800 }} title="Ticket number">#{order.ticketNo}</span> : null}
+          <button type="button" aria-label="Print ticket" title="Print kitchen slip" onClick={(e) => { e.stopPropagation(); if (!printTicket(order)) window.alert('Allow pop-ups to print the slip.'); }}
+            style={{ background: 'transparent', border: '1px solid rgba(255,255,255,0.18)', color: 'inherit', borderRadius: 8, padding: '3px 8px', fontSize: '0.7rem', cursor: 'pointer', marginRight: 8 }}>🖨</button>
           <AgeRing startMs={createdAtMs} lateSec={lateSec} urgency={urgency} ringColor={ringColor} />
           {urgency !== 'low' && <span className="kx-late">{urgency === 'high' ? 'OVERDUE' : 'DELAYED'}</span>}
         </div>
@@ -2705,19 +2831,36 @@ const KDSOrderCard = React.memo(React.forwardRef(({
         </div>
       )}
 
+      {/* Courses: held dishes wait here until the cook fires the next course. */}
+      {(() => {
+        const heldItems = (order.items || []).filter(itemHeld);
+        if (!heldItems.length) return null;
+        const next = Math.min(...heldItems.map(i => Number(i.course) || 2));
+        const n = heldItems.filter(i => (Number(i.course) || 2) === next).length;
+        return (
+          <div style={{ padding: '6px 12px 0' }}>
+            <button type="button" className="kx-btn block"
+              onClick={async (e) => { e.stopPropagation(); try { await axios.patch(`${BASE_URL}/admin/orders/${order._id}/fire-course`, { tenantId, course: next }); } catch (err) { window.alert(err?.response?.data?.error || 'Could not fire the course'); } }}>
+              FIRE COURSE {next} · {n} dish{n === 1 ? '' : 'es'}
+            </button>
+          </div>
+        );
+      })()}
+
       {/* ── DISHES ── */}
       <div className="kx-items no-scrollbar">
         {(order.items || []).map((item, idx) => {
           if (!isKitchenItem(item)) return null;
 
           const catId = item.categoryId?.toLowerCase().trim() || dishToCategoryMap[item.name?.toLowerCase().trim()] || null;
-          if (selectedCategory !== 'ALL' && catId !== selectedCategory.toLowerCase().trim()) return null;
+          if (selectedCategory !== 'ALL' && !categoryMatches(selectedCategory, catId)) return null;
 
           const isVeg = item.isVeg !== undefined ? item.isVeg !== false : (dishToVegMap?.[item.name?.toLowerCase().trim()] !== false);
           const modeMatch = tenantOnlyVeg ? true : (isNonVegMode ? !isVeg : isVeg);
           if (!modeMatch) return null;
 
           const crossed = isChecked(idx);
+          const held = !crossed && itemHeld(item); // waiting for its course to be fired
           // every dish is timed from when the kitchen got the order (or the server's own start time for that dish)
           const itemStartMs = new Date(item.kdsStartedAt || order.kdsStartedAt || order.createdAt).getTime() || createdAtMs;
           const portionTxt = item.portion?.toUpperCase() || 'STANDARD';
@@ -2728,8 +2871,10 @@ const KDSOrderCard = React.memo(React.forwardRef(({
               key={idx}
               role="button" tabIndex={0} aria-pressed={crossed}
               className={`kx-it${crossed ? ' done' : mod ? ' mod' : ' run'}`}
-              onClick={() => toggleItemCrossed(idx)}
-              onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleItemCrossed(idx); } }}
+              style={held ? { opacity: 0.45 } : undefined}
+              aria-disabled={held || undefined}
+              onClick={() => { if (!held) toggleItemCrossed(idx); }}
+              onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); if (!held) toggleItemCrossed(idx); } }}
             >
               <div className="kx-qty">{fmtQty(item.quantity)}</div>
               <div className="kx-it-b">
@@ -2738,12 +2883,20 @@ const KDSOrderCard = React.memo(React.forwardRef(({
                   <span className={item.isChefSpecial && !crossed ? 'sp' : undefined} style={item.isChefSpecial && !crossed ? undefined : { display: 'contents' }}>
                     {item.isChefSpecial && !crossed && <Sparkles size={12} />}{String(item.name || '').trim() || 'Unnamed dish'}
                   </span>
+                  {held && <span className="kx-tag amber">HELD · COURSE {item.course}</span>}
                   {mod && <span className="kx-tag amber">{mod.kind === 'new' ? 'ADDED' : `QTY ${mod.from ?? '?'}→${mod.to ?? fmtQty(item.quantity)}`}</span>}
+                  {/* Allergen safety: the guest's "avoid" list and each dish's allergens now travel with the order. A match is shown in red on the ticket. */}
+                  {!crossed && allergenHits(item, order.guestAvoidAllergens).length > 0 && (
+                    <span className="kx-tag" role="alert" style={{ background: '#b3261e', color: '#fff', fontWeight: 700 }}>⚠ GUEST AVOIDS {allergenHits(item, order.guestAvoidAllergens).join(', ').toUpperCase()}</span>
+                  )}
+                  {!crossed && Array.isArray(item.allergens) && item.allergens.length > 0 && allergenHits(item, order.guestAvoidAllergens).length === 0 && (
+                    <span className="kx-tag" style={{ opacity: 0.75 }}>contains {item.allergens.join(', ')}</span>
+                  )}
                 </div>
                 {!crossed && (
                   <div className="kx-sub">
                     <span className={item.portion?.toLowerCase() === 'half' ? 'half' : undefined}>{portionTxt}</span>
-                    <ItemTimer startMs={itemStartMs} />
+                    {held ? null : <ItemTimer startMs={itemStartMs} expectedSec={item.kdsExpectedSec} />}
                   </div>
                 )}
                 {crossed && item.kdsPrepTimeSeconds != null && <div className="kx-sub"><span className="kx-tm" style={{ color: '#9b978d' }}><Timer size={10} /> Done {fmtSpan(item.kdsPrepTimeSeconds)}</span></div>}
