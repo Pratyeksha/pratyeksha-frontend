@@ -1,0 +1,53 @@
+/* Menu app refresh: readability floor, tray bar, touch comfort. Loaded by App.jsx. */
+
+/* 1. Readability floor. The menu cards and search results carry many inline font sizes of 0.5rem to 0.68rem
+      (8 to 11 px), which is hard to read on a phone. Nothing in these areas renders smaller than 0.74rem (about 12 px). */
+.px-dish [style*="font-size: 0.5"],
+.px-dish [style*="font-size: 0.6"],
+.px-dish [style*="font-size:0.5"],
+.px-dish [style*="font-size:0.6"],
+.px-search-panel [style*="font-size: 0.5"],
+.px-search-panel [style*="font-size: 0.6"] { font-size: 0.74rem !important; }
+
+/* badges and chips breathe a little with the bigger text */
+.px-dish span[style*="border-radius: 4px"] { padding: 3px 9px !important; border-radius: 8px !important; }
+
+/* 2. Cards: calmer press feedback, comfortable tap targets for heart and share */
+.px-dish { transition: transform .15s ease, border-color .2s ease; }
+.px-dish:active { transform: scale(0.992); }
+.px-dish .px-heart { min-width: 40px; min-height: 40px; }
+.px-dish .px-heart svg { width: 18px; height: 18px; }
+
+/* the stepper and add buttons give a tactile response */
+.px-dish button:active { transform: scale(0.94); }
+
+/* 3. Category tabs: edge fade hints that the row scrolls sideways */
+.no-scrollbar { scrollbar-width: none; }
+.no-scrollbar::-webkit-scrollbar { display: none; }
+
+/* 4. Sticky tray bar */
+.px-traybar {
+  position: fixed; left: 14px; right: 94px; z-index: 1001;
+  display: flex; align-items: center; gap: 14px;
+  min-height: 60px; padding: 8px 10px 8px 16px;
+  border: 1px solid rgba(255, 255, 255, 0.35); border-radius: 20px; cursor: pointer;
+  color: #14110c; font-family: inherit; text-align: left;
+  background: linear-gradient(135deg, #f0e2c8 0%, #d3bfa2 55%, #b99f78 100%);
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.55), 0 0 0 4px rgba(211, 191, 162, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.6);
+  -webkit-tap-highlight-color: transparent;
+}
+.px-traybar:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+.px-tb-count { display: inline-flex; align-items: center; gap: 7px; flex-shrink: 0; }
+.px-tb-count b { min-width: 24px; height: 24px; padding: 0 6px; border-radius: 99px; background: #14110c; color: #ecdcbf; font-size: 0.8rem; font-weight: 900; display: inline-flex; align-items: center; justify-content: center; }
+.px-tb-mid { display: flex; flex-direction: column; line-height: 1.15; min-width: 0; flex: 1; }
+.px-tb-mid small { font-size: 0.7rem; font-weight: 700; opacity: 0.7; letter-spacing: 0.4px; text-transform: uppercase; }
+.px-tb-mid strong { font-size: 1.15rem; font-weight: 900; font-variant-numeric: tabular-nums; }
+.px-tb-go { display: inline-flex; align-items: center; gap: 2px; flex-shrink: 0; height: 44px; padding: 0 10px 0 16px; border-radius: 14px; background: #14110c; color: #ecdcbf; font-size: 0.86rem; font-weight: 800; }
+
+@media (max-width: 360px) { .px-tb-go { padding: 0 8px 0 12px; font-size: 0.8rem; } .px-traybar { gap: 10px; padding-left: 12px; } }
+@media (prefers-reduced-motion: reduce) { .px-dish, .px-dish button { transition: none !important; } .px-dish:active, .px-dish button:active { transform: none; } }
+
+/* 5. Tray drawer: running total above the place-order button */
+.px-drawer-total { display: flex; align-items: baseline; justify-content: space-between; padding: 4px 4px 14px; color: rgba(247, 243, 235, 0.8); font-size: 0.95rem; font-weight: 700; }
+.px-drawer-total small { font-size: 0.78rem; font-weight: 600; opacity: 0.6; }
+.px-drawer-total strong { font-size: 1.5rem; font-weight: 900; color: #ecdcbf; font-variant-numeric: tabular-nums; }

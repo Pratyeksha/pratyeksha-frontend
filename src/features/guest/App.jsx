@@ -7,6 +7,7 @@ import axios from 'axios';
 import { motion, AnimatePresence } from 'framer-motion';
 import { RingGauge } from '../../shared/ui/chartKit.jsx';
 import '../../shared/ui/premium-polish.css';
+import './menuRefresh.css';
 import { useParams } from 'react-router-dom';
 import PwaInstallButton from '../../shared/ui/PwaInstallButton.jsx';
 import { AmbientBackdrop, BrandLoader } from '../../shared/ui/PremiumUI.jsx';
@@ -6086,8 +6087,8 @@ if (qrCheck === 'unverified') {
       {/* CATEGORY NAV */}
       <div style={{...styles.navContainer, backgroundColor: 'rgba(11,11,12,0.8)', backdropFilter: 'blur(16px)', WebkitBackdropFilter: 'blur(16px)'}}>
         <nav ref={navRef} style={styles.navScroll} className="no-scrollbar">
-          <button type="button" ref={selectedCategoryId === 'all' ? activeTabRef : null} onClick={() => setSelectedCategoryId('all')} style={{...styles.navItem, color: selectedCategoryId === 'all' ? primaryColor : '#888'}}>
-            {t[language].all} {selectedCategoryId === 'all' && <motion.div layoutId="underline" style={styles.activeUnderline} />}
+          <button type="button" ref={selectedCategoryId === 'all' ? activeTabRef : null} onClick={() => setSelectedCategoryId('all')} aria-pressed={selectedCategoryId === 'all'} style={{...styles.navItem, color: '#d9d2c4', ...(selectedCategoryId === 'all' ? styles.navItemActive : null)}}>
+            {t[language].all}
           </button>
 {categoryList
 .filter(cat =>
@@ -6099,8 +6100,8 @@ if (qrCheck === 'unverified') {
     )
   )
 .map(cat => (
-    <button type="button" key={cat.categoryId} ref={selectedCategoryId === cat.categoryId ? activeTabRef : null} onClick={() => setSelectedCategoryId(cat.categoryId)} style={{...styles.navItem, color: selectedCategoryId === cat.categoryId ? primaryColor : '#888'}}>
-      {(language === 'mr' ? (cat.name_mr || cat.name || '') : (cat.name || '')).toUpperCase()} {selectedCategoryId === cat.categoryId && <motion.div layoutId="underline" style={styles.activeUnderline} />}
+    <button type="button" key={cat.categoryId} ref={selectedCategoryId === cat.categoryId ? activeTabRef : null} onClick={() => setSelectedCategoryId(cat.categoryId)} aria-pressed={selectedCategoryId === cat.categoryId} style={{...styles.navItem, color: '#d9d2c4', ...(selectedCategoryId === cat.categoryId ? styles.navItemActive : null)}}>
+      {language === 'mr' ? (cat.name_mr || cat.name || '') : (cat.name || '')}
     </button>
   ))
 }
@@ -6314,7 +6315,7 @@ if (qrCheck === 'unverified') {
 </div>
 <div style={styles.itemContentLeft}>
 <div style={{
-  fontSize: '1.05rem', fontWeight: '700', color: '#fff',
+  fontSize: '1.12rem', fontWeight: '700', color: '#fff', lineHeight: 1.3,
   display: 'flex', alignItems: 'center', gap: '6px',
   flexWrap: 'wrap', margin: '0 0 6px'
 }}>
@@ -6452,13 +6453,13 @@ if (qrCheck === 'unverified') {
   <div style={styles.priceContainer}>
     {!item.priceHalf ? (
       <div style={styles.priceRow}>
-        <div style={{ fontSize: '1.1rem', fontWeight: '800', color: primaryColor }}>
+        <div style={{ fontSize: '1.2rem', fontWeight: '800', color: primaryColor }}>
           ₹{item.priceFull || item.price}
         </div>
         {cart[item._id] ? (
           <div style={styles.counterRowSmall}>
             <button type="button" onClick={() => removeFromCart(item._id)} style={styles.qtyBtnSmall}>-</button>
-            <span style={{ fontSize: '0.8rem' }}>{cart[item._id]}</span>
+            <span style={{ fontSize: '1rem', fontWeight: 800, minWidth: 24, textAlign: 'center' }}>{cart[item._id]}</span>
             <button type="button" onClick={() => addToCart(item, 'Single')} style={styles.qtyBtnSmall}>+</button>
           </div>
         ) : (
@@ -6476,7 +6477,7 @@ if (qrCheck === 'unverified') {
           {cart[`${item._id}-Half`] ? (
             <div style={styles.counterRowSmall}>
               <button type="button" onClick={() => removeFromCart(`${item._id}-Half`)} style={styles.qtyBtnSmall}>-</button>
-              <span>{cart[`${item._id}-Half`]}</span>
+              <span style={{ fontSize: '1rem', fontWeight: 800, minWidth: 24, textAlign: 'center' }}>{cart[`${item._id}-Half`]}</span>
               <button type="button" onClick={() => addToCart(item, 'Half')} style={styles.qtyBtnSmall}>+</button>
             </div>
           ) : (
@@ -6492,7 +6493,7 @@ if (qrCheck === 'unverified') {
           {cart[`${item._id}-Full`] ? (
             <div style={styles.counterRowSmall}>
               <button type="button" onClick={() => removeFromCart(`${item._id}-Full`)} style={styles.qtyBtnSmall}>-</button>
-              <span>{cart[`${item._id}-Full`]}</span>
+              <span style={{ fontSize: '1rem', fontWeight: 800, minWidth: 24, textAlign: 'center' }}>{cart[`${item._id}-Full`]}</span>
               <button type="button" onClick={() => addToCart(item, 'Full')} style={styles.qtyBtnSmall}>+</button>
             </div>
           ) : (
@@ -6503,12 +6504,12 @@ if (qrCheck === 'unverified') {
     )}
   </div>
                </div>
-                <button type="button" style={{...styles.view3dBtn, background: primaryColor}} onClick={() => { ensureModelViewer(); setActiveModel(item); }} onPointerEnter={ensureModelViewer} onFocus={ensureModelViewer}>{t[language].view3d}</button>
+                <button type="button" style={{...styles.view3dBtn, background: primaryColor}} onClick={() => { ensureModelViewer(); setActiveModel(item); }} onPointerEnter={ensureModelViewer} onFocus={ensureModelViewer} aria-label={`${t[language].view3d} — ${item.name}`}><Box size={19} strokeWidth={2.2} />{t[language].view3d}</button>
               </div>
             ))}
       {/* End of the list: a friendly full stop instead of the page just stopping. */}
       {!isLoading && filteredMenuItems.length > 0 && !searchQuery.trim() && (
-  <div style={{ textAlign: 'center', margin: '26px 84px 6px 24px', fontSize: '0.72rem', lineHeight: 1.6, color: 'rgba(247,243,235,0.45)' }}>
+  <div style={{ textAlign: 'center', margin: '26px 84px 140px 24px', fontSize: '0.8rem', lineHeight: 1.6, color: 'rgba(247,243,235,0.5)' }}>
     {language === 'mr' ? 'मेनू इथे संपला. अजून काही हवे असेल तर वेटरला आजचे स्पेशल विचारा.' : 'That’s the whole menu. Still deciding? Ask your server for today’s special.'}
   </div>
 )}
@@ -6854,8 +6855,22 @@ if (qrCheck === 'unverified') {
     </>
   );
 })()}
+{/* ── STICKY TRAY BAR: item count + running total + one tap to review ── */}
+{totalItemsInCart > 0 && !isDrawerOpen && (() => {
+  const bannerShown = hasPlacedInitialOrder && !isCounterScan && Object.keys(liveOrderStatuses).length > 0;
+  return (
+    <motion.button type="button" className="px-traybar" data-fx="open" aria-label={language === 'mr' ? `ट्रे पहा, ${totalItemsInCart} पदार्थ` : `View tray, ${totalItemsInCart} items`}
+      initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} whileTap={{ scale: 0.98 }}
+      onClick={() => setIsDrawerOpen(true)}
+      style={{ bottom: `calc(${bannerShown ? 112 : 30}px + env(safe-area-inset-bottom, 0px))` }}>
+      <span className="px-tb-count"><ShoppingBag size={18} strokeWidth={2.2} /><b key={totalItemsInCart} className="fx-pop">{convertToMrNumber(totalItemsInCart)}</b></span>
+      <span className="px-tb-mid"><small>{language === 'mr' ? 'एकूण' : 'Total'}</small><strong>₹{convertToMrNumber(getCartTotal())}</strong></span>
+      <span className="px-tb-go">{language === 'mr' ? 'ट्रे पहा' : 'View tray'}<ChevronRight size={18} strokeWidth={2.6} /></span>
+    </motion.button>
+  );
+})()}
+
       {/* FABs RIGHT SIDE */}
-{/* FABs RIGHT SIDE */}
 <div style={styles.rightFabContainer}>
   <motion.div data-fx="open" initial={{ scale: 0 }} animate={{ scale: 1 }} whileTap={{ scale: 0.92 }} style={{...styles.fabBase, background: 'linear-gradient(160deg, rgba(40,36,28,0.92), rgba(18,17,15,0.94))', border: '1px solid rgba(211,191,162,0.4)', backdropFilter: 'blur(12px)', boxShadow: '0 12px 28px rgba(0,0,0,0.5), 0 0 0 4px rgba(211,191,162,0.06), inset 0 1px 0 rgba(255,255,255,0.08)'}} onClick={() => setIsWaiterModalOpen(true)}>
     <SpoonForkIcon size={24} color="#d3bfa2" strokeWidth={1.8} />
@@ -7463,7 +7478,7 @@ if (qrCheck === 'unverified') {
                 {/* ── NAME + PORTION + REMOVE ── */}
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '10px' }}>
                   <div style={{ textAlign: 'left', flex: 1, minWidth: 0 }}>
-                    <p style={{ margin: 0, fontWeight: '600', color: '#fff', fontSize: '0.88rem', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                    <p style={{ margin: 0, fontWeight: '600', color: '#fff', fontSize: '1rem', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                       {language === 'mr' ? (item?.name_mr || item?.name) : item?.name}
                     </p>
                     {portion && (
@@ -7472,6 +7487,12 @@ if (qrCheck === 'unverified') {
                       </small>
                     )}
                   </div>
+
+                  {/* Line price */}
+                  {(() => {
+                    const unit = Number(portion === 'Half' ? item.priceHalf : (item.priceFull || item.price)) || 0;
+                    return unit > 0 ? <span style={{ fontWeight: 800, fontSize: '0.98rem', color: '#e6d6b8', marginLeft: 10, flexShrink: 0, fontVariantNumeric: 'tabular-nums' }}>₹{convertToMrNumber(unit * qty)}</span> : null;
+                  })()}
 
                   {/* Remove button — X icon, gold dim */}
                   <button type="button"
@@ -7589,6 +7610,12 @@ if (qrCheck === 'unverified') {
       </div>
 
       <div style={styles.drawerFooter}>
+{totalItemsInCart > 0 && (
+  <div className="px-drawer-total" aria-live="polite">
+    <span>{language === 'mr' ? 'एकूण' : 'Total'} <small>({convertToMrNumber(totalItemsInCart)} {language === 'mr' ? 'पदार्थ' : (totalItemsInCart === 1 ? 'item' : 'items')})</small></span>
+    <strong>₹{convertToMrNumber(getCartTotal())}</strong>
+  </div>
+)}
 {showComboStrip && comboSuggestions.length > 0 && (
   <motion.div
     initial={{ opacity:0, height:0 }} animate={{ opacity:1, height:'auto' }}
@@ -8677,29 +8704,30 @@ body: {
 contentWrapper: { 
   touchAction: 'pan-y',       // keep existing
   overflowY: 'visible',       // ← ADD THIS — don't clip children
-},  header: { padding: '68px 20px 10px', textAlign: 'center' },
+},  header: { padding: '26px 20px 6px', textAlign: 'center' },
   searchWrapper: { padding: '0 20px 15px' },
   searchContainer: { display: 'flex', alignItems: 'center', background: 'linear-gradient(160deg, rgba(255,255,255,0.07), rgba(255,255,255,0.025))', border: '1px solid rgba(211, 191, 162, 0.22)', borderRadius: '20px', padding: '13px 17px', gap: '11px', boxShadow: '0 10px 28px rgba(0,0,0,0.28), inset 0 1px 0 rgba(255,255,255,0.05)' },
   searchInput: { background: 'none', border: 'none', color: '#fff', outline: 'none', width: '100%', fontSize: '0.9rem' },
   langToggleBox: { position: 'absolute', top: '15px', right: '15px' },
   langBtn: { background: 'rgba(211, 191, 162, 0.05)', border: '1px solid', padding: '6px 12px', borderRadius: '20px', fontSize: '0.65rem', fontWeight: '800', display: 'flex', alignItems: 'center' },
   cafeName: { fontSize: '2rem', fontFamily: 'Playfair Display, serif', fontWeight: '800', letterSpacing: '-0.5px', lineHeight: 1.1, margin: '0 0 2px' },
-  poweredBy: { fontSize: '0.6rem', letterSpacing: '3px', marginTop: '5px', opacity: 0.5 },
+  poweredBy: { fontSize: '0.72rem', letterSpacing: '2px', marginTop: '5px', opacity: 0.7 },
   navContainer: { position: 'sticky', top: '0', zIndex: 999, borderBottom: '1px solid rgba(211, 191, 162, 0.15)' },
-  navScroll: { display: 'flex', overflowX: 'auto', padding: '16px 10px', gap: '20px', whiteSpace: 'nowrap' },
-  navItem: { background: 'none', border: 'none', fontWeight: '800', fontSize: '0.72rem', flexShrink: 0, padding: '6px 5px', position: 'relative', outline: 'none' },
-  activeUnderline: { position: 'absolute', bottom: '-8px', left: '0', right: '0', height: '3px', background: 'linear-gradient(90deg, #b99f78, #f0e3c8, #b99f78)', borderRadius: '10px', boxShadow: '0 0 12px rgba(211,191,162,0.6)' },
+  navItemActive: { background: 'linear-gradient(135deg, #ecdcbf, #cdb58c)', borderColor: 'transparent', color: '#14110c', boxShadow: '0 6px 18px rgba(211,191,162,0.28)' },
+  navScroll: { display: 'flex', overflowX: 'auto', padding: '12px 16px', gap: '8px', whiteSpace: 'nowrap', scrollSnapType: 'x proximity' },
+  navItem: { background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.09)', fontWeight: '700', fontSize: '0.86rem', flexShrink: 0, padding: '10px 18px', borderRadius: '999px', position: 'relative', outline: 'none', minHeight: '42px', cursor: 'pointer', scrollSnapAlign: 'center', transition: 'background .2s, color .2s, border-color .2s' },
+  activeUnderline: { display: 'none' },
   menuContainer: { padding: '10px 15px 120px', maxWidth: '600px', margin: '0 auto' },
-  menuCard: { borderRadius: '28px', padding: '18px', marginBottom: '16px', display: 'flex', alignItems: 'center', border: '1px solid', position: 'relative', boxShadow: '0 18px 40px rgba(0,0,0,0.34), inset 0 1px 0 rgba(255,255,255,0.06)' },
+  menuCard: { borderRadius: '24px', padding: '16px', marginBottom: '14px', display: 'flex', alignItems: 'center', gap: '12px', border: '1px solid', position: 'relative', boxShadow: '0 14px 34px rgba(0,0,0,0.34), inset 0 1px 0 rgba(255,255,255,0.06)' },
   itemContentLeft: { flex: 1, paddingRight: '12px', textAlign: 'left' },
-  itemDesc: { fontSize: '0.6rem', color: '#888', lineHeight: '1.4' },
+  itemDesc: { fontSize: '0.82rem', color: 'rgba(247,243,235,0.62)', lineHeight: '1.55' },
   priceContainer: { display: 'flex', flexDirection: 'column', gap: '8px', marginTop: '12px' },
   priceRow: { display: 'flex', justifyContent: 'space-between', alignItems: 'center' },
-  priceLabel: { fontSize: '0.75rem', fontWeight: '600' },
-  counterRowSmall: { display: 'flex', alignItems: 'center', gap: '12px', padding: '6px 10px', borderRadius: '10px', background: 'rgba(211, 191, 162, 0.12)', border: '1px solid rgba(211,191,162,0.25)' },
-  qtyBtnSmall: { background: 'rgba(211,191,162,0.14)', border: 'none', color: '#d3bfa2', fontWeight: '900', width: '22px', height: '22px', borderRadius: '6px', fontSize: '0.85rem', lineHeight: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', transition: 'background 0.15s' },
-  addBtnSmall: { background: 'linear-gradient(135deg, #e6d6b8 0%, #d3bfa2 50%, #b99f78 100%)', border: 'none', fontSize: '0.66rem', fontWeight: '900', padding: '9px 20px', borderRadius: '13px', color: '#14110c', letterSpacing: '0.6px', cursor: 'pointer', boxShadow: '0 8px 20px rgba(211,191,162,0.25), inset 0 1px 0 rgba(255,255,255,0.5)' },
-  view3dBtn: { color: '#1a1a1a', width: '40px', height: '40px', borderRadius: '50%', border: 'none', fontSize: '0.6rem', fontWeight: '900' },
+  priceLabel: { fontSize: '0.88rem', fontWeight: '600' },
+  counterRowSmall: { display: 'flex', alignItems: 'center', gap: '4px', padding: '4px', borderRadius: '16px', background: 'rgba(211, 191, 162, 0.12)', border: '1px solid rgba(211,191,162,0.3)' },
+  qtyBtnSmall: { background: 'rgba(211,191,162,0.18)', border: 'none', color: '#e6d6b8', fontWeight: '900', width: '40px', height: '40px', borderRadius: '12px', fontSize: '1.2rem', lineHeight: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', transition: 'background 0.15s, transform 0.1s' },
+  addBtnSmall: { background: 'linear-gradient(135deg, #e6d6b8 0%, #d3bfa2 50%, #b99f78 100%)', border: 'none', fontSize: '0.84rem', fontWeight: '900', padding: '0 22px', minHeight: '44px', borderRadius: '14px', color: '#14110c', letterSpacing: '0.4px', cursor: 'pointer', boxShadow: '0 8px 20px rgba(211,191,162,0.25), inset 0 1px 0 rgba(255,255,255,0.5)' },
+  view3dBtn: { color: '#14110c', width: '52px', height: '52px', borderRadius: '16px', border: 'none', fontSize: '0.74rem', fontWeight: '900', flexShrink: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: '2px', cursor: 'pointer', boxShadow: '0 8px 20px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.45)' },
   rightFabContainer: { position: 'fixed', bottom: '30px', right: '25px', display: 'flex', flexDirection: 'column', gap: '15px', zIndex: 1000 },
   fabBase: { width: '60px', height: '60px', cursor: 'pointer', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', position: 'relative', boxShadow: '0 5px 15px rgba(0,0,0,0.3)' },
   fabBadge: { position: 'absolute', top: '2px', right: '2px', background: '#fff', color: '#000', width: '20px', height: '20px', borderRadius: '50%', fontSize: '0.65rem', fontWeight: '900', display: 'flex', alignItems: 'center', justifyContent: 'center' },
