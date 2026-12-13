@@ -1,0 +1,89 @@
+/* Customer Home refresh: calmer hierarchy, one filter system, fewer repeated blocks. Loaded after home-v3 so it wins on equal specificity. */
+:root .pxh-sticky{padding-top:calc(8px + env(safe-area-inset-top,0px));padding-bottom:8px;gap:8px!important}
+:root .pxh-sticky img{width:112px!important}
+:root .pxh-sticky>div:first-child{padding:4px 8px!important;border-radius:11px!important}
+:root .pxh-sticky button{min-height:42px;min-width:42px}
+
+/* hero: one headline, one search; no rotating bar, no glow clutter */
+:root .pxh-hero{padding:18px 0 6px}
+:root .pxh-hero::before{opacity:.55}
+:root .pxh-orb{display:none}
+:root .pxh-bar{display:none}
+:root .pxh-hero .pxg-panel{display:none}
+:root .pxh-eyebrow{font-size:11.5px;min-height:20px}
+:root h1.pxh-hl{font-size:clamp(30px,8.2vw,46px);line-height:1.08;max-width:14ch;min-height:0;margin:8px 0 0}
+:root .pxh-hero .fx-greet{font-size:12.5px;opacity:.85}
+:root .pxs{margin-top:18px;gap:8px}
+:root .pxs-box{height:56px;border-radius:18px}
+:root .pxs-sur{width:56px;height:56px;border-radius:18px}
+
+/* search suggestions grouped in one panel instead of three stacked rows */
+.pxh-qs{margin-top:10px;padding:12px 12px 10px;border:1px solid rgba(211,191,162,.16);border-radius:18px;background:rgba(255,255,255,.035);display:grid;gap:10px}
+.pxh-qs .pxh-areas{margin:0;padding:0 26px 0 0}
+.pxh-qs .pxh-qrow>span:first-child{min-width:78px;font-size:10.5px!important}
+:root .pxh-area{padding:9px 13px;font-size:12.5px;border-radius:999px;min-height:38px}
+
+/* welcome back: one slim line */
+:root .pxh-welcome{margin:14px 0 4px;padding:9px 8px 9px 10px;border-radius:16px}
+:root .pxh-welcome-ico{width:34px;height:34px}
+:root .pxh-welcome-txt b{font-size:14.5px}
+
+/* filters: bigger tap targets, quieter secondary rows */
+:root .pxh-chips{margin-top:14px;gap:8px}
+:root .pxh-chip{min-height:40px;padding:0 15px;font-size:13px;border-radius:999px}
+:root .pxg-hl{margin-top:8px}
+:root .pxg-hl button{min-height:36px;font-size:12.5px}
+:root .pxh-areas[aria-label="Areas"]{margin-top:2px}
+:root .pxh-areas[aria-label="Areas"] .pxh-area{border-color:transparent;background:rgba(255,255,255,.045);color:rgba(255,255,255,.72)}
+:root .pxh-areas[aria-label="Areas"] .pxh-area.on{background:rgba(211,191,162,.16);border-color:rgba(211,191,162,.5);color:#f7f3eb}
+
+/* section headings: one consistent rhythm */
+:root .pxg-sec{margin-top:26px}
+:root .pxg-sec-head{margin-bottom:12px}
+:root .pxg-sec-head h2{font-size:clamp(19px,5vw,24px);margin-top:6px}
+:root .pxh-sec{font-size:19px;margin:0 0 12px}
+:root .pxg-deal{border-radius:20px}
+:root .pxg-claim{min-height:44px}
+:root .pxg-ghost{min-width:44px;min-height:44px}
+:root .pxg-tn-text{font-size:12.5px}
+
+/* jump back in: small avatars, readable names */
+:root .pxh-bubble{width:68px}
+:root .pxh-bubble span:last-child{font-size:11.5px!important;width:68px!important;color:rgba(255,255,255,.78)}
+
+/* list header: count left, controls right, no wrapping chaos */
+:root #pxg-places{margin-top:22px!important}
+:root #pxg-places>div:first-child{font-size:13px}
+:root .pxh-sort,:root .pxh-seg button{min-height:38px}
+:root .pxh-sort select{font-size:12.5px}
+:root .pxh-seg button{font-size:12.5px}
+
+/* tiles: drop the repeated service icon row and ribbon clutter; name, area, status, offer */
+:root .pxh-tsvc{display:none}
+:root .pxh-tname{font-size:16px;line-height:1.2}
+:root .pxh-tmeta{font-size:12px}
+:root .pxh-status{font-size:12px}
+:root .pxh-card.tile{border-radius:22px}
+:root .pxh-heart{width:38px;height:38px}
+:root .pxh-nav{width:38px;height:38px}
+:root .pxh-toffer{font-size:12px}
+@media(max-width:380px){:root .pxh-grid{grid-template-columns:1fr}}
+
+/* how it works + footer */
+:root .pxh-how{border-radius:20px}
+:root .pxh-foot{margin-top:28px}
+:root .pxh-joinbtn{min-height:44px}
+
+@media(prefers-reduced-motion:reduce){:root .pxh-live{animation:none}}
+
+@media(max-width:560px){
+  :root .pxh-seg button{padding:0 11px;font-size:0;gap:0;min-height:34px}
+  :root .pxh-seg button svg{width:17px;height:17px}
+  :root .pxh-sort{margin-right:6px;padding-left:8px}
+  :root .pxh-sort>svg{display:none}
+  :root .pxh-sort select{padding-left:6px}
+  :root .pxh-welcome-ico{display:none}
+  :root .pxh-welcome{gap:8px;padding-left:14px}
+}
+:root .pxh-tname,:root .pxh-tmeta{padding-right:40px}
+:root .pxh-how-x{font-family:inherit;font-size:12.5px;min-height:36px}

@@ -13,13 +13,14 @@ import { fx, PrefsMenu, CustomerExtras, TimeGreeting, useBackClose } from './cus
 import SpoonForkIcon from '../../shared/ui/SpoonForkIcon.jsx';
 import OffersExplorer from './OffersExplorer.jsx';
 import { CupArt, PlateArt } from './chat/chatArt.jsx';
-import { AnimatedNumber, Reveal } from '../../shared/ui/motionKit.jsx';
+import { AnimatedNumber } from '../../shared/ui/motionKit.jsx';
 import { SPRING_SNAPPY } from '../../shared/ui/motionTokens.js';
 import { DonutRing, RingGauge, ChartLegend, TimelineStrip } from '../../shared/ui/chartKit.jsx';
 import '../../shared/ui/premium-polish.css';
+import './homeRefresh.css';
 import ChatLauncher from './chat/ChatLauncher.jsx';
 import { useStorefronts, usePlatformStats } from './homeData.js';
-import { TileExtras, DealsSection, TonightSection, HeroPanel, DetailExtras, HighlightFilter, JoinSheet } from './HomeGrowth.jsx';
+import { TileExtras, DealsSection, TonightSection, DetailExtras, HighlightFilter, JoinSheet } from './HomeGrowth.jsx';
 
 import API_BASE_URL from '../../shared/lib/apiBase.js';
 import { ensureModelViewer } from './modelViewer.js';
@@ -395,10 +396,6 @@ const todaySegments = (hours, nowMs = Date.now()) => {
   if (y && y.o > y.c) add(0, y.c);
   return { segs, now: ist.getUTCHours() * 60 + ist.getUTCMinutes() };
 };
-const PULSE = {
-  en: { title: 'Around you right now', open: (n, k) => `${n} of ${k} open now`, mix: 'Café vs dine-in', openLbl: 'open' },
-  mr: { title: 'सध्याची स्थिती', open: (n, k) => `${k} पैकी ${n} आता सुरू`, mix: 'कॅफे / डाइन-इन', openLbl: 'सुरू' },
-};
 /* Today's hours in plain words for the Concierge: {day, today (day index), range, off (closed weekday names), temp}. Null when there is nothing to say. */
 const todayHours = (hours, nowMs = Date.now(), lang = 'en') => {
   if (!hours || typeof hours !== 'object') return null;
@@ -559,7 +556,7 @@ const HERO_MR = [
   'आजचा दिवस करा चविष्ट!',
 ];
 const HERO_LAST_KEY = 'pxh_hero_last';
-const HERO_EVERY_MS = 4600;
+const HERO_EVERY_MS = 9000;
 const nextHeroIndex = (avoid, n) => {
   if (n < 2) return 0;
   let i;
@@ -1091,31 +1088,6 @@ function MapStage({ places, sel, onSelect, pos, tr, lang, onOrder }) {
 }
 
 /* Teaser on the home list: stylised city map with live pins; tapping opens the map explorer */
-function MapTeaser({ places, pos, lang, onOpen }) {
-  const mr = lang === 'mr';
-  const pins = places.slice(0, 7).map((t) => { const h = tileHash(t.tenantId || t.name); return { id: t.tenantId, x: 10 + (h % 78), y: 16 + ((h >> 7) % 58), d: (h % 5) * -0.5 }; });
-  const near = pos ? places.map((t) => distanceKm(pos, t)).filter((v) => v != null).sort((a, b) => a - b)[0] : null;
-  return (
-    <button type="button" className="pxh-teaser" onClick={onOpen} aria-label={mr ? 'नकाशावर पहा' : 'Explore on map'}>
-      <svg className="pxh-tmap" viewBox="0 0 100 60" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-        <defs><pattern id="pxhg" width="6" height="6" patternUnits="userSpaceOnUse"><path d="M6 0H0V6" fill="none" stroke="rgba(211,191,162,.07)" strokeWidth=".3" /></pattern></defs>
-        <rect width="100" height="60" fill="url(#pxhg)" />
-        <path d="M-5 44 C 20 38, 30 52, 52 40 S 90 30, 108 36" fill="none" stroke="rgba(120,160,175,.22)" strokeWidth="5" strokeLinecap="round" />
-        <path d="M0 18 L38 26 L62 8 L100 20" fill="none" stroke="rgba(211,191,162,.28)" strokeWidth=".8" />
-        <path d="M22 0 L30 60 M70 0 L58 60 M0 52 L100 48" fill="none" stroke="rgba(211,191,162,.16)" strokeWidth=".6" />
-        <path d="M0 30 L100 33" fill="none" stroke="rgba(211,191,162,.2)" strokeWidth=".5" strokeDasharray="1.5 1.5" />
-      </svg>
-      {pins.map((p) => <span key={p.id} className="pxh-pin" style={{ left: `${p.x}%`, top: `${p.y}%`, animationDelay: `${p.d}s` }}><i /></span>)}
-      <span className="pxh-teaser-shade" aria-hidden="true" />
-      <span className="pxh-teaser-copy">
-        <small>{mr ? 'तुमच्या जवळ' : 'Around you'}</small>
-        <strong>{mr ? 'नकाशावर शोधा' : 'Explore on the map'}</strong>
-        <em>{places.length} {places.length === 1 && !mr ? 'place' : mr ? 'ठिकाणे' : 'places'}{near != null ? ` · ${mr ? 'सर्वात जवळ' : 'nearest'} ${fmtKm(near)}` : ''}</em>
-      </span>
-      <span className="pxh-teaser-go"><MapIcon size={16} /> {mr ? 'उघडा' : 'Open map'}</span>
-    </button>
-  );
-}
 
 function PlaceDetail({ t, pos, onOrder, onService, tr, noMap = false, sf = { stores: {}, highlights: {} } }) {
   const [note, setNote] = useState('');
@@ -1992,7 +1964,6 @@ export default function CustomerHome() {
           </div>
           {!guestName && <div style={{ margin: '2px 0 6px' }}><TimeGreeting lang={lang} /></div>}
           <HeroLine lang={lang} />
-          {!loading && tenants.length > 0 && <HeroPanel deals={dealCards.length} stores={sf.stores} tenants={tenants} />}
           {init.audit && !loading && tenants.length > 0 && (
             <div role="region" aria-label="Listing audit" style={{ marginTop: 12, padding: '10px 12px', border: '1px solid rgba(211,191,162,.4)', background: 'rgba(211,191,162,.08)', borderRadius: 14, display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10, fontSize: 11.5, color: 'rgba(255,255,255,.8)' }}>
               <b style={{ color: '#d3bfa2' }}>Audit mode</b>
@@ -2063,8 +2034,10 @@ export default function CustomerHome() {
           </div>
         )}
 
+        {searchOpen && !query && (searches.length > 0 || trending.length > 0 || menuLookup?.top.length > 0) && (
+          <div className="pxh-qs">
         {searchOpen && !query && searches.length > 0 && (
-          <div className="pxh-areas" role="list" aria-label="Recent searches" style={{ marginTop: 10 }}>
+          <div className="pxh-areas pxh-qrow" role="list" aria-label="Recent searches">
             <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 10, fontWeight: 800, letterSpacing: 1.4, color: 'rgba(255,255,255,.4)', textTransform: 'uppercase', flex: '0 0 auto' }}><History size={12} /> {tr.recent}</span>
             {searches.map((t) => (
               <button type="button" key={t} role="listitem" className="pxh-area" onMouseDown={(e) => e.preventDefault()} onClick={() => { setQuery(t); setSearchOpen(false); }}>{t}</button>
@@ -2074,20 +2047,23 @@ export default function CustomerHome() {
         )}
 
         {searchOpen && !query && trending.length > 0 && (
-          <div className="pxh-areas" role="list" aria-label={tr.trending} style={{ marginTop: 10 }}>
+          <div className="pxh-areas pxh-qrow" role="list" aria-label={tr.trending}>
             <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 10, fontWeight: 800, letterSpacing: 1.4, color: 'rgba(255,255,255,.4)', textTransform: 'uppercase', flex: '0 0 auto' }}><TrendingUp size={12} /> {tr.trending}</span>
-            {trending.map((t) => (
+            {trending.slice(0, 8).map((t) => (
               <button type="button" key={t} role="listitem" className="pxh-area" onMouseDown={(e) => e.preventDefault()} onClick={() => { setQuery(t); setSearchOpen(false); }}>{t}</button>
             ))}
           </div>
         )}
 
         {searchOpen && !query && menuLookup?.top.length > 0 && (
-          <div className="pxh-areas" role="list" aria-label={tr.browseMenu} style={{ marginTop: 10 }}>
+          <div className="pxh-areas pxh-qrow" role="list" aria-label={tr.browseMenu}>
             <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 10, fontWeight: 800, letterSpacing: 1.4, color: 'rgba(255,255,255,.4)', textTransform: 'uppercase', flex: '0 0 auto' }}><LayoutGrid size={12} /> {tr.browseMenu}</span>
             {menuLookup.top.map((c) => (
               <button type="button" key={c.label} role="listitem" className="pxh-area" onMouseDown={(e) => e.preventDefault()} onClick={() => { setQuery(c.label); setSearchOpen(false); }}>{c.label} <span style={{ opacity: .55 }}>{c.n}</span></button>
             ))}
+          </div>
+        )}
+
           </div>
         )}
 
@@ -2132,29 +2108,6 @@ export default function CustomerHome() {
             </div>
             {geoMsg && <div role="status" style={{ marginTop: 6, fontSize: 11, color: 'rgba(211,191,162,.75)' }}>{tr[geoMsg] || ''}</div>}
           </div>
-        )}
-
-        {/* ── City pulse: real counts from the live directory (open now · café vs dine-in) ── */}
-        {!loading && tenants.length >= 3 && !query.trim() && (() => {
-          const pl = PULSE[lang === 'mr' ? 'mr' : 'en'];
-          const known = tenants.filter((t) => openStatus(t.hours, minuteKey * 60000)).length;
-          const cafes = tenants.filter(isCafe).length;
-          const dine = tenants.length - cafes;
-          return (
-            <Reveal y={10} duration={0.5}>
-              <section className="pxh-ticker" aria-label={pl.title}>
-                {anyHours && known > 0 && <span className="pxh-tk"><i className="pxh-live" /><b><AnimatedNumber value={openCount} /></b> {pl.openLbl}</span>}
-                <span className="pxh-tk"><b>{tenants.length}</b> {tenants.length === 1 && lang !== 'mr' ? 'place' : tr.places}</span>
-                {totalOffers > 0 && <span className="pxh-tk"><b>{totalOffers}</b> {tr.statOffers}</span>}
-                {cafes > 0 && dine > 0 && <span className="pxh-tk"><b>{cafes}</b> {tr.cafe}<em>·</em><b>{dine}</b> {tr.dine}</span>}
-              </section>
-            </Reveal>
-          );
-        })()}
-
-        {/* ── Map teaser: one tap into the map explorer ── */}
-        {!loading && view === 'list' && !query.trim() && tenants.some(hasPlace) && (
-          <Reveal y={12} duration={0.55}><MapTeaser places={tenants.filter(hasPlace)} pos={pos} lang={lang} onOpen={() => { setView('map'); try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch { /* noop */ } }} /></Reveal>
         )}
 
         {/* ── Featured placements ── */}

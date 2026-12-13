@@ -64,17 +64,7 @@ Rule applied tab by tab: when a graph already shows a figure, the tile or list r
 * Insights: "at a glance" strip, the Loyalty tile, and the hourly and weekday charts removed (Peak hour and Weekly performance below carry the same data with more detail); Payment mode and Repeat vs new cards now use a donut instead of a bar plus value tiles; the donut that repeated the P&L statement removed.
 * Day close: payment donut with legend replaces the donut plus three bars. Inventory, Extras, Reservations: KPI rows removed. Recipes: one coverage gauge replaces three coverage visuals. Management: Role and Hours columns dropped from the attendance table (role donut and hours bars show them; CSV export unchanged). Live orders: floor rings and queue bars removed (the floor map and live strip already show them), the order-pipeline donut stays.
 
-## Menu app: 3D dish screen rebuilt (viewer + voice)
-* New `src/features/guest/DishViewer3D.jsx` replaces the inline modal in `App.jsx`. Loading state with progress, a clear error with "Try again" (the old screen went blank), a real "View on your table" AR button (`slot="ar-button"`, appears only on AR-capable phones), auto-rotate toggle, reset view, readable type, and vertical swipes over the dish now scroll the page (`touch-action: pan-y`).
-* `modelViewer.js`: loader now times out, tries a second Google-hosted build, never caches a failure, and resolves true/false. All hosts stay inside the existing CSP.
-* Retry on a failed model uses a `#retryN` URL suffix because model-viewer never re-requests a URL that failed once.
-* New `src/features/guest/dishVoice.js` (English / Hindi / Marathi). Hindi and Marathi sentences are split by script: Devanagari goes to the Hindi/Marathi voice, English words (dish names, ingredients) to the English voice, so nothing is read by a voice that cannot pronounce it. The English description is no longer read inside a Hindi/Marathi script. Voices are ranked (natural/neural female first, eSpeak last), `hi_IN` underscore codes from Android are matched, speech is chunked per sentence (Chrome stops long utterances), Marathi falls back to a Hindi voice when the device has none (the UI says so), and pause = stop and resume from the current sentence.
-
-## Menu app: full screen redesign (readability, finding, ordering)
-No prices or totals are shown in the tray bar or the cart drawer (the bill comes later).
-* Header: one control bar (diet toggle, language, preferences, allergies, perks) above the restaurant name instead of buttons floating over it; legal links moved to the foot of the menu (`GuestLegalLinks`, still one tap away).
-* Category tabs are 42px pills (active = gold); quick-filter chips and the search box are larger.
-* Dish cards: bigger name and badges, ingredients as up to 4 small chips (+N), portions in an inset row with a 44px ADD button or a 40px stepper, a labelled 3D button. `menuRefresh.css` lifts every inline 8-11px size in cards, the top bar, the drawer and the order banner to about 12px.
-* Sticky tray bar (`.px-traybar`): "Your tray, N items, View tray". It sits above the order-status banner when an order is live.
-* Cart drawer: each item is a card with finger-sized stepper buttons and a larger title.
-* Floating buttons are 54px with accessible names.
+## Customer Home redesign (frontend only)
+Files: `CustomerHome.jsx`, new `homeRefresh.css`.
+Removed as repeated/unnecessary: city-pulse ticker (counts already in hero, chips and list header), "Explore on the map" teaser (List/Map switch already exists), desktop "Today on Pratyeksha" hero panel (duplicated Deals/Happening), the per-card service icon row, the fast-rotating headline bar (headline now rotates every 9s).
+Reworked: compact top bar; single hero (greeting + headline + search); recent/trending/browse chips merged into one search panel; slimmer welcome-back card; 40px filter chips with quieter area row; consistent section headings; mobile list header (icon-only List/Map); larger tap targets on tiles. Search, filters, offers, deals, map, QR scan, install, language and audit mode are unchanged.
