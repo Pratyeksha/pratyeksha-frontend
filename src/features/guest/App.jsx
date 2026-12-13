@@ -5404,7 +5404,7 @@ if (qrCheck === 'unverified') {
       </AnimatePresence>
 {/* Counter mode context banner */}
 {isCounterScan && registrationStep === 'menu' && (
-  <div style={{
+  <div className="px-floor px-topbar" style={{
     position: 'sticky', top: 0, zIndex: 1000,
     background: 'rgba(14,14,14,0.97)',
     backdropFilter: 'blur(12px)',
@@ -5518,20 +5518,21 @@ if (qrCheck === 'unverified') {
   </div>
 )}
 
-      <header style={styles.header}>
+      <header style={styles.header} className="px-head">
         
-        <div style={{...styles.langToggleBox, display: 'flex', alignItems: 'center', gap: 8}}>
+        <div className="px-head-bar">
+{hasNonVegInView && (
+  <div className="px-head-l">
+    <DietToggle vegOnly={filterVegOnly} counts={dietCounts} onChange={(v) => { setFilterVegOnly(v); fx.toast(v ? (language === 'mr' ? 'फक्त शाकाहारी पदार्थ दाखवत आहे' : 'Showing vegetarian dishes only') : (language === 'mr' ? 'पूर्ण मेनू दाखवत आहे' : 'Showing the full menu')); try { if (tenantId) localStorage.setItem(`px_menu_diet_${tenantId}`, v ? 'veg' : 'all'); } catch { /* blocked */ } }} language={language} />
+  </div>
+)}
+<div className="px-head-r">
           <button type="button" style={{...styles.langBtn, color: primaryColor, borderColor: borderColor}} onClick={() => setLanguage(language === 'en' ? 'mr' : 'en')}>
             <Globe2 size={12} style={{marginRight: '6px'}} /> {language === 'en' ? 'मराठी' : 'English'}
           </button>
           <PrefsMenu lang={language} /><AllergenFilter avoid={avoidAllergens} onChange={setAvoidAllergens} lang={language} color={primaryColor} /><PerksButton tenantId={tenantId} lang={language} color={primaryColor} phone={customerPhone} avoid={avoidAllergens} /><CustomerExtras lang={language} banner={false} />
         </div>
-        
-{hasNonVegInView && (
-  <div style={{ position: 'absolute', top: '15px', left: '15px', zIndex: 5 }}>
-    <DietToggle vegOnly={filterVegOnly} counts={dietCounts} onChange={(v) => { setFilterVegOnly(v); fx.toast(v ? (language === 'mr' ? 'फक्त शाकाहारी पदार्थ दाखवत आहे' : 'Showing vegetarian dishes only') : (language === 'mr' ? 'पूर्ण मेनू दाखवत आहे' : 'Showing the full menu')); try { if (tenantId) localStorage.setItem(`px_menu_diet_${tenantId}`, v ? 'veg' : 'all'); } catch { /* blocked */ } }} language={language} />
-  </div>
-)}
+        </div>
         <h1 onClick={() => { window.scrollTo({ top: 0, behavior: 'smooth' }); }} style={{ cursor: 'pointer', ...styles.cafeName, background: 'linear-gradient(180deg,#f6ecd7,#d3bfa2 65%,#b99f78)', WebkitBackgroundClip: 'text', backgroundClip: 'text', color: 'transparent'}}>{restaurantData?.name || 'Restaurant'}</h1>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10, margin: '10px 0 4px' }} aria-hidden="true">
           <span style={{ width: 40, height: 1, background: 'linear-gradient(90deg, transparent, rgba(211,191,162,0.6))' }} />
@@ -5539,7 +5540,6 @@ if (qrCheck === 'unverified') {
           <span style={{ width: 40, height: 1, background: 'linear-gradient(90deg, rgba(211,191,162,0.6), transparent)' }} />
         </div>
         <div style={language === 'mr' ? { ...styles.poweredBy, letterSpacing: 0, fontSize: '0.7rem' } : styles.poweredBy}>{t[language].poweredBy} <img src={PRATYEKSHAA_LOGO} alt="Pratyeksha" style={{ width:86, height:'auto', verticalAlign:'middle', background:'#f7f3eb', borderRadius:5, padding:'2px 4px', margin:'0 3px' }} /> • {t[language].table} {convertToMrNumber(tableNumber)}</div>
-        <GuestLegalLinks language={language} onOpen={openLegal} style={{ marginTop: 8 }} />
         <div style={{ display:'flex', justifyContent:'center', alignItems:'center', flexWrap: 'wrap', gap: 10, marginTop: 8 }}><PwaInstallButton kind="customer" compact /><SeatedTimer language={language} /></div>
       </header>
 {activeAnnouncement && !announcementDismissed && (() => {
@@ -6435,22 +6435,14 @@ if (qrCheck === 'unverified') {
     const ingList = ((language === 'mr' && item.ingredients?.mr?.length) ? item.ingredients.mr : item.ingredients?.en) || [];
     if (!Array.isArray(ingList) || ingList.length === 0) return null;
     return (
-      <div style={{ marginTop: '6px', display: 'flex', flexDirection: 'column', gap: '4px' }}>
-        <span style={{ fontSize: '0.6rem', color: '#555', fontWeight: '800', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
-          {t[language].ingredients}
-        </span>
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px', marginTop: '2px' }}>
-          {ingList.map((ing, idx) => (
-            <span key={idx} style={{ fontSize: '0.62rem', padding: '3px 8px', background: 'rgba(255,255,255,0.03)', border: '1px solid #222', borderRadius: '4px', color: '#aaa', fontWeight: '500' }}>
-              {ing}
-            </span>
-          ))}
-        </div>
+      <div className="px-ing">
+        {ingList.slice(0, 4).map((ing, idx) => <span key={idx}>{ing}</span>)}
+        {ingList.length > 4 && <span className="more">+{ingList.length - 4}</span>}
       </div>
     );
   })()}
 
-  <div style={styles.priceContainer}>
+  <div style={styles.priceContainer} className="px-portions">
     {!item.priceHalf ? (
       <div style={styles.priceRow}>
         <div style={{ fontSize: '1.2rem', fontWeight: '800', color: primaryColor }}>
@@ -6509,10 +6501,11 @@ if (qrCheck === 'unverified') {
             ))}
       {/* End of the list: a friendly full stop instead of the page just stopping. */}
       {!isLoading && filteredMenuItems.length > 0 && !searchQuery.trim() && (
-  <div style={{ textAlign: 'center', margin: '26px 84px 140px 24px', fontSize: '0.8rem', lineHeight: 1.6, color: 'rgba(247,243,235,0.5)' }}>
+  <div style={{ textAlign: 'center', margin: '26px 84px 10px 24px', fontSize: '0.8rem', lineHeight: 1.6, color: 'rgba(247,243,235,0.5)' }}>
     {language === 'mr' ? 'मेनू इथे संपला. अजून काही हवे असेल तर वेटरला आजचे स्पेशल विचारा.' : 'That’s the whole menu. Still deciding? Ask your server for today’s special.'}
   </div>
 )}
+      {!isLoading && <div className="px-menu-foot"><GuestLegalLinks language={language} onOpen={openLegal} /></div>}
 
           </motion.div>
         </AnimatePresence>
@@ -6540,6 +6533,7 @@ if (qrCheck === 'unverified') {
       {modifyOrderStrip}
       {/* STICKY BANNER */}
       <motion.div
+        className="px-floor"
         onClick={() => setOrderTrackingPanelOpen(true)}
         initial={{ opacity: 0, y: 24 }}
         animate={{ opacity: 1, y: 0 }}
@@ -6863,8 +6857,8 @@ if (qrCheck === 'unverified') {
       initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} whileTap={{ scale: 0.98 }}
       onClick={() => setIsDrawerOpen(true)}
       style={{ bottom: `calc(${bannerShown ? 112 : 30}px + env(safe-area-inset-bottom, 0px))` }}>
-      <span className="px-tb-count"><ShoppingBag size={18} strokeWidth={2.2} /><b key={totalItemsInCart} className="fx-pop">{convertToMrNumber(totalItemsInCart)}</b></span>
-      <span className="px-tb-mid"><small>{language === 'mr' ? 'एकूण' : 'Total'}</small><strong>₹{convertToMrNumber(getCartTotal())}</strong></span>
+      <span className="px-tb-count"><ShoppingBag size={22} strokeWidth={2.2} /></span>
+      <span className="px-tb-mid"><small>{language === 'mr' ? 'तुमची ट्रे' : 'Your tray'}</small><strong>{convertToMrNumber(totalItemsInCart)} {language === 'mr' ? 'पदार्थ' : (totalItemsInCart === 1 ? 'item' : 'items')}</strong></span>
       <span className="px-tb-go">{language === 'mr' ? 'ट्रे पहा' : 'View tray'}<ChevronRight size={18} strokeWidth={2.6} /></span>
     </motion.button>
   );
@@ -6872,7 +6866,7 @@ if (qrCheck === 'unverified') {
 
       {/* FABs RIGHT SIDE */}
 <div style={styles.rightFabContainer}>
-  <motion.div data-fx="open" initial={{ scale: 0 }} animate={{ scale: 1 }} whileTap={{ scale: 0.92 }} style={{...styles.fabBase, background: 'linear-gradient(160deg, rgba(40,36,28,0.92), rgba(18,17,15,0.94))', border: '1px solid rgba(211,191,162,0.4)', backdropFilter: 'blur(12px)', boxShadow: '0 12px 28px rgba(0,0,0,0.5), 0 0 0 4px rgba(211,191,162,0.06), inset 0 1px 0 rgba(255,255,255,0.08)'}} onClick={() => setIsWaiterModalOpen(true)}>
+  <motion.div data-fx="open" initial={{ scale: 0 }} animate={{ scale: 1 }} whileTap={{ scale: 0.92 }} style={{...styles.fabBase, background: 'linear-gradient(160deg, rgba(40,36,28,0.92), rgba(18,17,15,0.94))', border: '1px solid rgba(211,191,162,0.4)', backdropFilter: 'blur(12px)', boxShadow: '0 12px 28px rgba(0,0,0,0.5), 0 0 0 4px rgba(211,191,162,0.06), inset 0 1px 0 rgba(255,255,255,0.08)'}} onClick={() => setIsWaiterModalOpen(true)} role="button" tabIndex={0} aria-label={t[language].callWaiter} title={t[language].callWaiter}>
     <SpoonForkIcon size={24} color="#d3bfa2" strokeWidth={1.8} />
   </motion.div>
 
@@ -6889,7 +6883,7 @@ if (qrCheck === 'unverified') {
   )}
 
   {(totalItemsInCart > 0 || hasPlacedInitialOrder) && (
-    <motion.div data-fx="select" data-fx-cart="1" className={totalItemsInCart > 0 ? 'fx-cart-halo' : undefined} initial={{ scale: 0 }} animate={{ scale: 1 }} whileTap={{ scale: 0.92 }} style={{...styles.fabBase, background: PX.gold, boxShadow: '0 14px 32px rgba(211,191,162,0.38), 0 0 0 4px rgba(211,191,162,0.12), inset 0 1px 0 rgba(255,255,255,0.55)'}} onClick={() => setIsDrawerOpen(true)}>
+    <motion.div data-fx="select" data-fx-cart="1" role="button" tabIndex={0} aria-label={language === 'mr' ? 'तुमची ट्रे उघडा' : 'Open your tray'} title={language === 'mr' ? 'तुमची ट्रे' : 'Your tray'} className={totalItemsInCart > 0 ? 'fx-cart-halo' : undefined} initial={{ scale: 0 }} animate={{ scale: 1 }} whileTap={{ scale: 0.92 }} style={{...styles.fabBase, background: PX.gold, boxShadow: '0 14px 32px rgba(211,191,162,0.38), 0 0 0 4px rgba(211,191,162,0.12), inset 0 1px 0 rgba(255,255,255,0.55)'}} onClick={() => setIsDrawerOpen(true)}>
       <Utensils size={24} color="#14110c" strokeWidth={2.2} />
       {totalItemsInCart > 0 && <span key={totalItemsInCart} className="fx-pop" style={styles.fabBadge}>{convertToMrNumber(totalItemsInCart)}</span>}
     </motion.div>
@@ -7436,7 +7430,7 @@ if (qrCheck === 'unverified') {
       {/* CART DRAWER */}
 <AnimatePresence>
   {isDrawerOpen && ( 
-    <motion.div initial={{ x: '100%' }} animate={{ x: 0 }} exit={{ x: '100%' }} style={styles.sideDrawer}>
+    <motion.div initial={{ x: '100%' }} animate={{ x: 0 }} exit={{ x: '100%' }} style={styles.sideDrawer} className="px-drawer px-floor">
       <div style={styles.drawerHeader}>
         <h2 style={{color: primaryColor}}>{t[language].roundOrder}</h2>
         <X size={30} color={primaryColor} onClick={() => setIsDrawerOpen(false)} />
@@ -7469,7 +7463,7 @@ if (qrCheck === 'unverified') {
             const isNowUnavailable = item.isAvailable === false;
 
             return (
-              <div key={key} style={{...styles.drawerItemBlock, borderBottom: `1px solid ${borderColor}`, ...(isNowUnavailable ? { background: 'rgba(186,117,23,0.05)', borderRadius: '10px', border: '1px solid rgba(186,117,23,0.2)', padding: '8px' } : {})}}>
+              <div key={key} className="px-line" style={{...styles.drawerItemBlock, borderBottom: `1px solid ${borderColor}`, ...(isNowUnavailable ? { background: 'rgba(186,117,23,0.05)', borderRadius: '10px', border: '1px solid rgba(186,117,23,0.2)', padding: '8px' } : {})}}>
                 {isNowUnavailable && (
                   <div style={{ display: 'flex', alignItems: 'center', gap: '5px', fontSize: '0.56rem', fontWeight: '800', color: '#BA7517', marginBottom: '6px', textTransform: 'uppercase', letterSpacing: '0.4px' }}>
                     <AlertCircle size={11} /> {language === 'mr' ? 'उपलब्ध नाही' : 'Out of stock'}
@@ -7487,12 +7481,6 @@ if (qrCheck === 'unverified') {
                       </small>
                     )}
                   </div>
-
-                  {/* Line price */}
-                  {(() => {
-                    const unit = Number(portion === 'Half' ? item.priceHalf : (item.priceFull || item.price)) || 0;
-                    return unit > 0 ? <span style={{ fontWeight: 800, fontSize: '0.98rem', color: '#e6d6b8', marginLeft: 10, flexShrink: 0, fontVariantNumeric: 'tabular-nums' }}>₹{convertToMrNumber(unit * qty)}</span> : null;
-                  })()}
 
                   {/* Remove button — X icon, gold dim */}
                   <button type="button"
@@ -7610,12 +7598,6 @@ if (qrCheck === 'unverified') {
       </div>
 
       <div style={styles.drawerFooter}>
-{totalItemsInCart > 0 && (
-  <div className="px-drawer-total" aria-live="polite">
-    <span>{language === 'mr' ? 'एकूण' : 'Total'} <small>({convertToMrNumber(totalItemsInCart)} {language === 'mr' ? 'पदार्थ' : (totalItemsInCart === 1 ? 'item' : 'items')})</small></span>
-    <strong>₹{convertToMrNumber(getCartTotal())}</strong>
-  </div>
-)}
 {showComboStrip && comboSuggestions.length > 0 && (
   <motion.div
     initial={{ opacity:0, height:0 }} animate={{ opacity:1, height:'auto' }}
@@ -8707,9 +8689,9 @@ contentWrapper: {
 },  header: { padding: '26px 20px 6px', textAlign: 'center' },
   searchWrapper: { padding: '0 20px 15px' },
   searchContainer: { display: 'flex', alignItems: 'center', background: 'linear-gradient(160deg, rgba(255,255,255,0.07), rgba(255,255,255,0.025))', border: '1px solid rgba(211, 191, 162, 0.22)', borderRadius: '20px', padding: '13px 17px', gap: '11px', boxShadow: '0 10px 28px rgba(0,0,0,0.28), inset 0 1px 0 rgba(255,255,255,0.05)' },
-  searchInput: { background: 'none', border: 'none', color: '#fff', outline: 'none', width: '100%', fontSize: '0.9rem' },
+  searchInput: { background: 'none', border: 'none', color: '#fff', outline: 'none', width: '100%', fontSize: '1rem' },
   langToggleBox: { position: 'absolute', top: '15px', right: '15px' },
-  langBtn: { background: 'rgba(211, 191, 162, 0.05)', border: '1px solid', padding: '6px 12px', borderRadius: '20px', fontSize: '0.65rem', fontWeight: '800', display: 'flex', alignItems: 'center' },
+  langBtn: { background: 'rgba(211, 191, 162, 0.08)', border: '1px solid', padding: '9px 14px', minHeight: '40px', borderRadius: '20px', fontSize: '0.8rem', fontWeight: '800', display: 'flex', alignItems: 'center', cursor: 'pointer' },
   cafeName: { fontSize: '2rem', fontFamily: 'Playfair Display, serif', fontWeight: '800', letterSpacing: '-0.5px', lineHeight: 1.1, margin: '0 0 2px' },
   poweredBy: { fontSize: '0.72rem', letterSpacing: '2px', marginTop: '5px', opacity: 0.7 },
   navContainer: { position: 'sticky', top: '0', zIndex: 999, borderBottom: '1px solid rgba(211, 191, 162, 0.15)' },
@@ -8721,15 +8703,15 @@ contentWrapper: {
   menuCard: { borderRadius: '24px', padding: '16px', marginBottom: '14px', display: 'flex', alignItems: 'center', gap: '12px', border: '1px solid', position: 'relative', boxShadow: '0 14px 34px rgba(0,0,0,0.34), inset 0 1px 0 rgba(255,255,255,0.06)' },
   itemContentLeft: { flex: 1, paddingRight: '12px', textAlign: 'left' },
   itemDesc: { fontSize: '0.82rem', color: 'rgba(247,243,235,0.62)', lineHeight: '1.55' },
-  priceContainer: { display: 'flex', flexDirection: 'column', gap: '8px', marginTop: '12px' },
-  priceRow: { display: 'flex', justifyContent: 'space-between', alignItems: 'center' },
+  priceContainer: { display: 'flex', flexDirection: 'column', gap: '8px', marginTop: '12px', paddingTop: '12px', borderTop: '1px solid rgba(211,191,162,0.12)' },
+  priceRow: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px', padding: '6px 6px 6px 14px', borderRadius: '16px', background: 'rgba(255,255,255,0.035)', border: '1px solid rgba(255,255,255,0.05)' },
   priceLabel: { fontSize: '0.88rem', fontWeight: '600' },
   counterRowSmall: { display: 'flex', alignItems: 'center', gap: '4px', padding: '4px', borderRadius: '16px', background: 'rgba(211, 191, 162, 0.12)', border: '1px solid rgba(211,191,162,0.3)' },
   qtyBtnSmall: { background: 'rgba(211,191,162,0.18)', border: 'none', color: '#e6d6b8', fontWeight: '900', width: '40px', height: '40px', borderRadius: '12px', fontSize: '1.2rem', lineHeight: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', transition: 'background 0.15s, transform 0.1s' },
   addBtnSmall: { background: 'linear-gradient(135deg, #e6d6b8 0%, #d3bfa2 50%, #b99f78 100%)', border: 'none', fontSize: '0.84rem', fontWeight: '900', padding: '0 22px', minHeight: '44px', borderRadius: '14px', color: '#14110c', letterSpacing: '0.4px', cursor: 'pointer', boxShadow: '0 8px 20px rgba(211,191,162,0.25), inset 0 1px 0 rgba(255,255,255,0.5)' },
   view3dBtn: { color: '#14110c', width: '52px', height: '52px', borderRadius: '16px', border: 'none', fontSize: '0.74rem', fontWeight: '900', flexShrink: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: '2px', cursor: 'pointer', boxShadow: '0 8px 20px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.45)' },
   rightFabContainer: { position: 'fixed', bottom: '30px', right: '25px', display: 'flex', flexDirection: 'column', gap: '15px', zIndex: 1000 },
-  fabBase: { width: '60px', height: '60px', cursor: 'pointer', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', position: 'relative', boxShadow: '0 5px 15px rgba(0,0,0,0.3)' },
+  fabBase: { width: '54px', height: '54px', cursor: 'pointer', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', position: 'relative', boxShadow: '0 8px 22px rgba(0,0,0,0.4)' },
   fabBadge: { position: 'absolute', top: '2px', right: '2px', background: '#fff', color: '#000', width: '20px', height: '20px', borderRadius: '50%', fontSize: '0.65rem', fontWeight: '900', display: 'flex', alignItems: 'center', justifyContent: 'center' },
   fullscreenModal: { position: 'fixed', top: 0, left: 0, width: '100%', height: '100%', background: '#0b0b0c', zIndex: 5000, display: 'flex', flexDirection: 'column' },
   modalHeader: { padding: '24px 22px 18px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid rgba(211,191,162,0.14)', background: 'rgba(11,11,12,0.7)', backdropFilter: 'blur(14px)', WebkitBackdropFilter: 'blur(14px)', fontFamily: "'Playfair Display', Georgia, serif" },
@@ -8766,9 +8748,9 @@ contentWrapper: {
   chefTag: { background: 'linear-gradient(135deg, #d3bfa2, #b09c7a)', color: '#1a1a1a', padding: '4px 10px', borderRadius: '15px', fontSize: '0.55rem', fontWeight: '900', display: 'flex', alignItems: 'center' },
   loader: { height: '100vh', display: 'flex', justifyContent: 'center', alignItems: 'center', background: '#1a1a1a', fontWeight: 'bold' },
   sideDrawer: { position: 'fixed', top: 0, right: 0, width: '88%', maxWidth: 440, height: '100%', background: 'linear-gradient(180deg, #15120d 0%, #0b0b0c 38%)', borderLeft: '1px solid rgba(211,191,162,0.16)', zIndex: 5500, display: 'flex', flexDirection: 'column', boxShadow: '-18px 0 50px rgba(0,0,0,0.6)' },
-  drawerHeader: { padding: '22px 20px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid rgba(211,191,162,0.14)', fontFamily: "'Playfair Display', Georgia, serif" },
+  drawerHeader: { padding: '20px 20px 16px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid rgba(211,191,162,0.14)', fontFamily: "'Playfair Display', Georgia, serif" },
   drawerContent: { flex: 1, overflowY: 'auto', padding: '20px' },
-  drawerItemBlock: { padding: '15px 0' },
+  drawerItemBlock: { padding: '16px', marginBottom: '12px', borderRadius: '20px' },
   drawerRow: { display: 'flex', justifyContent: 'space-between', marginBottom: '8px' },
   drawerFooter: { padding: '20px', paddingBottom: '40px' },
   billLinkBtn: { background: 'none', border: 'none', color: '#888', marginTop: '15px', width: '100%', fontSize: '0.8rem', textDecoration: 'underline' },

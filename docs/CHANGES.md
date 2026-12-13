@@ -70,8 +70,11 @@ Rule applied tab by tab: when a graph already shows a figure, the tile or list r
 * Retry on a failed model uses a `#retryN` URL suffix because model-viewer never re-requests a URL that failed once.
 * New `src/features/guest/dishVoice.js` (English / Hindi / Marathi). Hindi and Marathi sentences are split by script: Devanagari goes to the Hindi/Marathi voice, English words (dish names, ingredients) to the English voice, so nothing is read by a voice that cannot pronounce it. The English description is no longer read inside a Hindi/Marathi script. Voices are ranked (natural/neural female first, eSpeak last), `hi_IN` underscore codes from Android are matched, speech is chunked per sentence (Chrome stops long utterances), Marathi falls back to a Hindi voice when the device has none (the UI says so), and pause = stop and resume from the current sentence.
 
-## Menu app: browsing screens refresh (readability, finding, ordering)
-* Category tabs are now 42px pills (active = gold) in normal case instead of tiny uppercase text with an underline.
-* Dish cards: larger name, description and badges (a CSS floor in `menuRefresh.css` lifts every inline 8-11px size to at least ~12px inside cards), 40px stepper buttons and a 44px ADD button, a labelled 3D button with an icon.
-* New sticky tray bar (`.px-traybar`): item count, running total and "View tray", one tap to the cart. It sits above the order-status banner when an order is already live.
-* Cart drawer shows each line's price and a total above "Place order". Header spacing tightened so the search box and menu start higher on the screen.
+## Menu app: full screen redesign (readability, finding, ordering)
+No prices or totals are shown in the tray bar or the cart drawer (the bill comes later).
+* Header: one control bar (diet toggle, language, preferences, allergies, perks) above the restaurant name instead of buttons floating over it; legal links moved to the foot of the menu (`GuestLegalLinks`, still one tap away).
+* Category tabs are 42px pills (active = gold); quick-filter chips and the search box are larger.
+* Dish cards: bigger name and badges, ingredients as up to 4 small chips (+N), portions in an inset row with a 44px ADD button or a 40px stepper, a labelled 3D button. `menuRefresh.css` lifts every inline 8-11px size in cards, the top bar, the drawer and the order banner to about 12px.
+* Sticky tray bar (`.px-traybar`): "Your tray, N items, View tray". It sits above the order-status banner when an order is live.
+* Cart drawer: each item is a card with finger-sized stepper buttons and a larger title.
+* Floating buttons are 54px with accessible names.

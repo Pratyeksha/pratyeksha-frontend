@@ -6,6 +6,8 @@
 .px-dish [style*="font-size: 0.6"],
 .px-dish [style*="font-size:0.5"],
 .px-dish [style*="font-size:0.6"],
+.px-floor [style*="font-size: 0.5"],
+.px-floor [style*="font-size: 0.6"],
 .px-search-panel [style*="font-size: 0.5"],
 .px-search-panel [style*="font-size: 0.6"] { font-size: 0.74rem !important; }
 
@@ -40,14 +42,34 @@
 .px-tb-count { display: inline-flex; align-items: center; gap: 7px; flex-shrink: 0; }
 .px-tb-count b { min-width: 24px; height: 24px; padding: 0 6px; border-radius: 99px; background: #14110c; color: #ecdcbf; font-size: 0.8rem; font-weight: 900; display: inline-flex; align-items: center; justify-content: center; }
 .px-tb-mid { display: flex; flex-direction: column; line-height: 1.15; min-width: 0; flex: 1; }
-.px-tb-mid small { font-size: 0.7rem; font-weight: 700; opacity: 0.7; letter-spacing: 0.4px; text-transform: uppercase; }
-.px-tb-mid strong { font-size: 1.15rem; font-weight: 900; font-variant-numeric: tabular-nums; }
+.px-tb-mid small { white-space: nowrap; font-size: 0.7rem; font-weight: 700; opacity: 0.7; letter-spacing: 0.4px; text-transform: uppercase; }
+.px-tb-mid strong { font-size: 1.05rem; font-weight: 900; font-variant-numeric: tabular-nums; }
 .px-tb-go { display: inline-flex; align-items: center; gap: 2px; flex-shrink: 0; height: 44px; padding: 0 10px 0 16px; border-radius: 14px; background: #14110c; color: #ecdcbf; font-size: 0.86rem; font-weight: 800; }
 
 @media (max-width: 360px) { .px-tb-go { padding: 0 8px 0 12px; font-size: 0.8rem; } .px-traybar { gap: 10px; padding-left: 12px; } }
 @media (prefers-reduced-motion: reduce) { .px-dish, .px-dish button { transition: none !important; } .px-dish:active, .px-dish button:active { transform: none; } }
 
-/* 5. Tray drawer: running total above the place-order button */
-.px-drawer-total { display: flex; align-items: baseline; justify-content: space-between; padding: 4px 4px 14px; color: rgba(247, 243, 235, 0.8); font-size: 0.95rem; font-weight: 700; }
-.px-drawer-total small { font-size: 0.78rem; font-weight: 600; opacity: 0.6; }
-.px-drawer-total strong { font-size: 1.5rem; font-weight: 900; color: #ecdcbf; font-variant-numeric: tabular-nums; }
+/* 5. Header: one tidy control bar instead of buttons floating over the title */
+.px-head-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0 0 18px; min-height: 44px; }
+.px-head-l { flex-shrink: 0; }
+.px-head-r { display: flex; align-items: center; gap: 8px; margin-left: auto; flex-wrap: wrap; justify-content: flex-end; }
+
+/* 6. Dish card: calmer hierarchy */
+.px-dish { background: linear-gradient(160deg, rgba(255, 255, 255, 0.065), rgba(255, 255, 255, 0.018)) !important; }
+.px-ing { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.px-ing span { font-size: 0.76rem; font-weight: 600; padding: 4px 10px; border-radius: 99px; background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.08); color: rgba(247, 243, 235, 0.72); }
+.px-ing .more { color: #d3bfa2; border-color: rgba(211, 191, 162, 0.3); }
+.px-portions > div > span:first-child { font-size: 1rem; font-weight: 800; letter-spacing: 0.2px; }
+
+/* 7. Filter chips under the tabs */
+.qf-row .qf-chip { font-size: 0.82rem; padding: 10px 16px; min-height: 42px; }
+
+/* 8. Cart drawer: each item is a card, controls are finger-sized */
+.px-drawer h2 { font-size: 1.55rem !important; }
+.px-line { background: linear-gradient(160deg, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0.02)) !important; border: 1px solid rgba(211, 191, 162, 0.16) !important; }
+.px-drawer button[style*="width: 34px"] { width: 46px !important; height: 46px !important; }
+.px-drawer [style*="line-height: 34px"] { line-height: 46px !important; height: 46px !important; min-width: 44px !important; font-size: 1.1rem !important; }
+.px-drawer input[type="text"] { font-size: 0.95rem; }
+
+/* 9. Footer of the menu: legal links moved here from the header */
+.px-menu-foot { padding: 4px 20px calc(130px + env(safe-area-inset-bottom)); text-align: center; }
