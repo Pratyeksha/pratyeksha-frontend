@@ -40,7 +40,7 @@ const SPICE_MR = { high: 'जास्त', medium: 'मध्यम', low: 'क
 const cap = (s) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s);
 
 const CSS = `
-.pxv-root{position:fixed;inset:0;z-index:7000;display:flex;flex-direction:column;background:#070707;color:#f3ece1;font-family:Poppins,system-ui,sans-serif;overflow:hidden;overscroll-behavior:contain;-webkit-tap-highlight-color:transparent}
+.pxv-root{position:fixed;inset:0;z-index:7000;display:flex;flex-direction:column;background:#070707;color:#f3ece1;font-family:-apple-system,BlinkMacSystemFont,Inter,system-ui,sans-serif;overflow:hidden;overscroll-behavior:contain;-webkit-tap-highlight-color:transparent}
 .pxv-root *{box-sizing:border-box}
 .pxv-root button{font-family:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .pxv-root button:focus-visible,.pxv-root [role=radio]:focus-visible{outline:2px solid ${GOLD};outline-offset:2px}
@@ -48,7 +48,7 @@ const CSS = `
 /* header */
 .pxv-top{flex-shrink:0;display:flex;align-items:center;gap:12px;padding:calc(10px + env(safe-area-inset-top)) 14px 10px 18px;background:linear-gradient(180deg,rgba(7,7,7,.98),rgba(7,7,7,.86));border-bottom:1px solid rgba(211,191,162,.1);z-index:12}
 .pxv-titlebox{min-width:0;flex:1}
-.pxv-title{margin:0;font-family:'Playfair Display',Georgia,serif;font-weight:800;font-size:1.3rem;line-height:1.2;color:var(--pxv-accent,${GOLD});overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.pxv-title{margin:0;font-family:-apple-system,BlinkMacSystemFont,Inter,system-ui,sans-serif;font-weight:800;font-size:1.3rem;line-height:1.2;color:var(--pxv-accent,${GOLD});overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 .pxv-tags{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:6px}
 .pxv-tag{display:inline-flex;align-items:center;gap:5px;height:22px;padding:0 9px;border-radius:99px;font-size:.68rem;font-weight:700;letter-spacing:.2px;color:rgba(243,236,225,.78);background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.08)}
 .pxv-tag.gold{color:#1b1610;background:linear-gradient(135deg,#e6d5b8,#c2a77c);border-color:transparent}

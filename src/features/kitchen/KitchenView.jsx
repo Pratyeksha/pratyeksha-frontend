@@ -20,6 +20,7 @@ import axios from 'axios';
 import { useParams } from 'react-router-dom';
 import API_BASE_URL, { SOCKET_BASE_URL } from '../../shared/lib/apiBase.js';
 import { OPERATOR_AUTH_EVENT, setKitchenToken, getOperatorToken } from '../auth/operatorAuth.js';
+import { LIVE_SOCKET_OPTS, onWake, keepAlive } from '../../shared/lib/realtime.js';
 import { playAlertSound } from '../../shared/lib/alertSounds.js';
 import PwaInstallButton from '../../shared/ui/PwaInstallButton.jsx';
 import { motion as Motion, AnimatePresence, MotionConfig } from 'framer-motion';
@@ -1167,7 +1168,7 @@ const KitchenViewInner = () => {
     window.addEventListener('online', onOnline);
     window.addEventListener('offline', onOffline);
 
-    const socket = io(SOCKET_BASE_URL, { transports: ['polling', 'websocket'], reconnection: true });
+    const socket = io(SOCKET_BASE_URL, LIVE_SOCKET_OPTS);
     socketRef.current = socket;
     const joinRestaurant = () => socket.emit('join_restaurant', tenantId, getOperatorToken()); // staff room needs the token
     socket.on('connect', joinRestaurant);
@@ -1181,7 +1182,7 @@ const KitchenViewInner = () => {
     // The socket payload shows the ticket instantly; a moment later the server copy replaces it (timings, versions, customer details).
     const scheduleReconcile = () => {
       clearTimeout(reconcileRef.current);
-      reconcileRef.current = setTimeout(() => fetchActiveOrders({ ordersOnly: true }), 1500);
+      reconcileRef.current = setTimeout(() => fetchActiveOrders({ ordersOnly: true }), 700);
     };
 
     socket.on('new_order', newOrder => {
@@ -1296,16 +1297,17 @@ const KitchenViewInner = () => {
     // A tablet that slept / lost Wi-Fi can have a socket that is dead without ever firing "disconnect", so tickets sent in
     // the meantime never appeared. Resync when the screen wakes up, and keep a safety net while it is visible:
     // every 10 s while the socket is down, otherwise only when nothing has been fetched for 45 s.
-    const onVisible = () => { if (document.visibilityState === 'visible') fetchActiveOrders({ ordersOnly: metaLoadedRef.current }); };
-    document.addEventListener('visibilitychange', onVisible);
+    const stopWake = onWake(() => { if (!socket.connected) socket.connect(); fetchActiveOrders({ ordersOnly: metaLoadedRef.current }); });
+    const stopKeepAlive = keepAlive(socket, 3000);
+    // Safety net: socket down -> fetch every ~3 s; socket up -> a quiet 12 s check in case an event was lost on a half-dead connection.
     const safetyPoll = setInterval(() => {
       if (document.visibilityState !== 'visible' || !navigator.onLine) return;
       const age = Date.now() - lastFetchAtRef.current;
-      if ((!socket.connected && age > 9000) || age > 45000) fetchActiveOrders({ ordersOnly: metaLoadedRef.current });
-    }, 10000);
+      if ((!socket.connected && age > 3000) || age > 12000) fetchActiveOrders({ ordersOnly: metaLoadedRef.current });
+    }, 3000);
 
     return () => {
-      document.removeEventListener('visibilitychange', onVisible);
+      stopWake(); stopKeepAlive();
       clearInterval(safetyPoll);
       clearTimeout(reconcileRef.current);
       abortRef.current?.abort(); // stop downloads that nobody is waiting for any more

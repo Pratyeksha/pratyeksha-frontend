@@ -18,6 +18,7 @@ import { SPRING_SNAPPY } from '../../shared/ui/motionTokens.js';
 import { DonutRing, RingGauge, ChartLegend, TimelineStrip } from '../../shared/ui/chartKit.jsx';
 import '../../shared/ui/premium-polish.css';
 import './homeRefresh.css';
+import './appleTheme.css';
 import ChatLauncher from './chat/ChatLauncher.jsx';
 import { useStorefronts, usePlatformStats } from './homeData.js';
 import { TileExtras, DealsSection, TonightSection, DetailExtras, HighlightFilter, JoinSheet } from './HomeGrowth.jsx';
@@ -694,7 +695,7 @@ html::-webkit-scrollbar,body::-webkit-scrollbar,*::-webkit-scrollbar{width:0;hei
 .pxh-eyebrow.en{letter-spacing:.14em;text-transform:uppercase}
 .pxh-live{width:7px;height:7px;border-radius:50%;background:#7bd88f;flex:0 0 auto;animation:pxhLive 1.8s ease-out infinite}
 @keyframes pxhLive{0%{box-shadow:0 0 0 0 rgba(123,216,143,.6)}70%,100%{box-shadow:0 0 0 7px rgba(123,216,143,0)}}
-.pxh-hl{margin:10px 0 0;min-height:2.3em;color:#f7f3eb;text-align:left;font-family:Georgia,serif;font-weight:500;font-size:clamp(28px,7.4vw,44px);line-height:1.14;letter-spacing:-.01em;max-width:18em}
+.pxh-hl{margin:10px 0 0;min-height:2.3em;color:#f7f3eb;text-align:left;font-family:-apple-system,BlinkMacSystemFont,Inter,system-ui,sans-serif;font-weight:500;font-size:clamp(28px,7.4vw,44px);line-height:1.14;letter-spacing:-.01em;max-width:18em}
 .pxh-hl:lang(mr){letter-spacing:0;line-height:1.3}
 .pxh-w{display:inline-block;animation:pxhWord .55s cubic-bezier(.2,.8,.3,1) both}
 @keyframes pxhWord{from{opacity:0;transform:translateY(14px);filter:blur(5px)}to{opacity:1;transform:none;filter:none}}
@@ -782,12 +783,12 @@ html::-webkit-scrollbar,body::-webkit-scrollbar,*::-webkit-scrollbar{width:0;hei
 .pxh-hero input[role=combobox]{height:54px!important;border-radius:18px!important;background:linear-gradient(180deg,rgba(255,255,255,.07),rgba(255,255,255,.035))!important;border:1px solid rgba(211,191,162,.2)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 18px 36px -22px rgba(0,0,0,.9)!important;font-size:14.5px!important;transition:border-color .25s,box-shadow .25s!important}
 .pxh-hero input[role=combobox]:focus{border-color:rgba(211,191,162,.6)!important;box-shadow:0 0 0 4px rgba(211,191,162,.1),0 18px 40px -20px rgba(211,191,162,.35)!important}
 /* section labels: serif title + hairline */
-.pxh-sec{font-family:Georgia,'Playfair Display',serif;font-size:21px;font-weight:400;font-style:italic;letter-spacing:-.01em;text-transform:none;color:#f7f3eb;margin:0 0 12px;gap:10px}
+.pxh-sec{font-family:-apple-system,BlinkMacSystemFont,Inter,system-ui,sans-serif;font-size:21px;font-weight:400;font-style:italic;letter-spacing:-.01em;text-transform:none;color:#f7f3eb;margin:0 0 12px;gap:10px}
 .pxh-sec svg{color:#d3bfa2;width:13px;height:13px}
 .pxh-sec::after{content:'';flex:1;height:1px;background:linear-gradient(90deg,rgba(211,191,162,.35),transparent);margin-left:4px}
 /* city pulse -> one quiet line */
 .pxh-ticker{display:flex;flex-wrap:wrap;align-items:center;gap:6px 18px;margin-top:18px;padding:12px 0;border-top:1px solid rgba(211,191,162,.14);border-bottom:1px solid rgba(211,191,162,.14);font-size:11.5px;color:rgba(247,243,235,.52);letter-spacing:.02em}
-.pxh-tk{display:inline-flex;align-items:center;gap:6px}.pxh-tk b{font-family:Georgia,serif;font-size:17px;font-weight:400;color:#ecdcb9;letter-spacing:-.01em}.pxh-tk em{font-style:normal;opacity:.4;margin:0 2px}
+.pxh-tk{display:inline-flex;align-items:center;gap:6px}.pxh-tk b{font-family:-apple-system,BlinkMacSystemFont,Inter,system-ui,sans-serif;font-size:17px;font-weight:400;color:#ecdcb9;letter-spacing:-.01em}.pxh-tk em{font-style:normal;opacity:.4;margin:0 2px}
 /* featured: poster cards */
 .pxh-rail{gap:12px;padding-bottom:10px}
 .pxh-feat.poster{position:relative;overflow:hidden;width:min(286px,80vw);height:196px;padding:0;border:0;border-radius:24px;background:#120f0a;box-shadow:0 22px 40px -22px rgba(0,0,0,.9),inset 0 0 0 1px rgba(211,191,162,.22);scroll-snap-align:start}
@@ -796,7 +797,7 @@ html::-webkit-scrollbar,body::-webkit-scrollbar,*::-webkit-scrollbar{width:0;hei
 .pxh-rail:has(.poster){scroll-snap-type:x mandatory}
 .pxh-pshade{position:absolute;inset:0;background:linear-gradient(180deg,transparent 28%,rgba(8,6,3,.55) 62%,rgba(8,6,3,.92))}
 .pxh-pbody{position:absolute;left:16px;right:16px;bottom:14px;display:flex;flex-direction:column;align-items:flex-start;gap:3px;text-align:left}
-.pxh-pbody strong{font-family:Georgia,serif;font-weight:400;font-size:24px;line-height:1.1;letter-spacing:-.02em;color:#fff8ea}
+.pxh-pbody strong{font-family:-apple-system,BlinkMacSystemFont,Inter,system-ui,sans-serif;font-weight:400;font-size:24px;line-height:1.1;letter-spacing:-.02em;color:#fff8ea}
 .pxh-pbody small{font-size:11px;color:rgba(255,248,234,.62)}
 .pxh-ppill{display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:99px;background:rgba(236,220,185,.92);color:#1a140a;font-size:9.5px;font-weight:900;letter-spacing:.06em;text-transform:uppercase;margin-bottom:4px}
 .pxh-pcta{margin-top:8px;display:inline-flex;align-items:center;gap:2px;font-size:11px;font-weight:800;letter-spacing:.04em;color:#ecdcb9;border-bottom:1px solid rgba(236,220,185,.4);padding-bottom:1px;transition:gap .25s}
@@ -808,19 +809,19 @@ html::-webkit-scrollbar,body::-webkit-scrollbar,*::-webkit-scrollbar{width:0;hei
 .pxh-how-x{border:0;background:none;color:rgba(255,255,255,.38);font:700 10.5px inherit;font-family:inherit;display:inline-flex;align-items:center;gap:3px;cursor:pointer;letter-spacing:.06em}
 .pxh-how-list{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
 .pxh-how-list li{display:flex;flex-direction:column;gap:6px;padding-top:12px;border-top:1px solid rgba(211,191,162,.22)}
-.pxh-how-list .n{font-family:Georgia,serif;font-size:26px;line-height:1;color:rgba(211,191,162,.5);font-style:italic}
+.pxh-how-list .n{font-family:-apple-system,BlinkMacSystemFont,Inter,system-ui,sans-serif;font-size:26px;line-height:1;color:rgba(211,191,162,.5);font-style:italic}
 .pxh-how-list b{font-size:12.5px;color:#f7f3eb}.pxh-how-list p{margin:3px 0 0;font-size:10.5px;line-height:1.5;color:rgba(255,255,255,.5)}
 /* offers: ticket stubs */
 .pxh-oc{position:relative;border:0!important;border-radius:14px!important;background:linear-gradient(135deg,#e6d6b8,#c9aa88)!important;color:#1a140a!important;padding:12px 14px 12px 16px!important;-webkit-mask:radial-gradient(circle 7px at 0 50%,transparent 98%,#000) left/51% 100% no-repeat,radial-gradient(circle 7px at 100% 50%,transparent 98%,#000) right/51% 100% no-repeat;mask:radial-gradient(circle 7px at 0 50%,transparent 98%,#000) left/51% 100% no-repeat,radial-gradient(circle 7px at 100% 50%,transparent 98%,#000) right/51% 100% no-repeat;transition:transform .25s}
 .pxh-oc:hover{transform:translateY(-3px) rotate(-.6deg)}
-.pxh-oc div,.pxh-oc div div{color:#1a140a!important}.pxh-oc div>div:first-child{font-family:Georgia,serif;font-size:17px!important;font-weight:400!important;letter-spacing:-.01em!important}
+.pxh-oc div,.pxh-oc div div{color:#1a140a!important}.pxh-oc div>div:first-child{font-family:-apple-system,BlinkMacSystemFont,Inter,system-ui,sans-serif;font-size:17px!important;font-weight:400!important;letter-spacing:-.01em!important}
 .pxh-oc svg{color:#1a140a!important;stroke:#1a140a!important}
 /* filter chips: quieter, editorial */
 .pxh-chip{border-color:transparent;background:rgba(255,255,255,.045);padding:9px 15px;font-weight:700;letter-spacing:.02em}
 .pxh-chip.on{background:#ecdcb9;box-shadow:0 10px 24px -12px rgba(236,220,185,.6)}
 .pxh-area{border-radius:99px;border-color:rgba(211,191,162,.1)}
 /* tiles: tighter, serif names */
-.pxh-tname{font-family:Georgia,serif;font-weight:400;font-size:16px;letter-spacing:-.015em}
+.pxh-tname{font-family:-apple-system,BlinkMacSystemFont,Inter,system-ui,sans-serif;font-weight:400;font-size:16px;letter-spacing:-.015em}
 .pxh-grid.tiles>.pxh-card.tile{border:0;box-shadow:inset 0 0 0 1px rgba(211,191,162,.12),0 22px 36px -26px rgba(0,0,0,.95)}
 .pxh-grid.tiles>.pxh-card.tile:hover{box-shadow:inset 0 0 0 1px rgba(211,191,162,.4),0 26px 44px -24px rgba(0,0,0,.95)}
 .pxh-grid.tiles{gap:14px}
@@ -831,7 +832,7 @@ html::-webkit-scrollbar,body::-webkit-scrollbar,*::-webkit-scrollbar{width:0;hei
 .pxh-foot-rule{display:block;width:100%;height:1px;background:linear-gradient(90deg,transparent,rgba(211,191,162,.35),transparent);position:relative;margin-bottom:30px}
 .pxh-foot-rule i{position:absolute;left:50%;top:50%;width:9px;height:9px;transform:translate(-50%,-50%) rotate(45deg);background:#0e0e0e;border:1px solid rgba(211,191,162,.6);animation:pxhSpinD 8s linear infinite}
 @keyframes pxhSpinD{to{transform:translate(-50%,-50%) rotate(405deg)}}
-.pxh-foot-hl{margin:0;font-family:Georgia,'Playfair Display',serif;font-weight:400;font-size:clamp(30px,8.5vw,40px);line-height:1.08;letter-spacing:-.025em;color:#f7f3eb}
+.pxh-foot-hl{margin:0;font-family:-apple-system,BlinkMacSystemFont,Inter,system-ui,sans-serif;font-weight:400;font-size:clamp(30px,8.5vw,40px);line-height:1.08;letter-spacing:-.025em;color:#f7f3eb}
 .pxh-foot-hl em{font-style:italic;background:linear-gradient(100deg,#f1e3c6,#c9aa88 60%,#e6d6b8,#c9aa88);background-size:220% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:pxhGild 6s ease-in-out infinite}
 @keyframes pxhGild{0%,100%{background-position:0 0}50%{background-position:100% 0}}
 .pxh-foot-sub{margin:16px 0 0;font-size:11.5px;letter-spacing:.04em;color:rgba(247,243,235,.45);max-width:260px;line-height:1.6}
@@ -855,7 +856,7 @@ html::-webkit-scrollbar,body::-webkit-scrollbar,*::-webkit-scrollbar{width:0;hei
 .pxh-stage-card{position:absolute;left:12px;right:12px;bottom:12px;display:flex;align-items:center;gap:12px;padding:12px 12px 12px 12px;border-radius:20px;background:rgba(14,12,9,.88);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid rgba(211,191,162,.3);box-shadow:0 20px 40px -20px #000;animation:pxhCardIn .5s cubic-bezier(.2,.8,.2,1) both}
 @keyframes pxhCardIn{from{opacity:0;transform:translateY(16px) scale(.97)}to{opacity:1;transform:none}}
 .pxh-stage-card .inf{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
-.pxh-stage-card strong{font-family:Georgia,serif;font-weight:400;font-size:18px;letter-spacing:-.015em;color:#fff8ea;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pxh-stage-card strong{font-family:-apple-system,BlinkMacSystemFont,Inter,system-ui,sans-serif;font-weight:400;font-size:18px;letter-spacing:-.015em;color:#fff8ea;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pxh-stage-card small{font-size:11px;color:rgba(255,248,234,.55)}
 .pxh-stage-card .go{width:40px;height:40px;border-radius:14px;border:0;cursor:pointer;display:grid;place-items:center;background:linear-gradient(135deg,#e6d6b8,#c9aa88);color:#1a140a}
 .pxh-stage-card .off{position:absolute;right:14px;top:-11px;display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:99px;background:#ecdcb9;color:#1a140a;font-size:9.5px;font-weight:900;letter-spacing:.06em;text-transform:uppercase}
@@ -879,7 +880,7 @@ html::-webkit-scrollbar,body::-webkit-scrollbar,*::-webkit-scrollbar{width:0;hei
 .pxh-teaser-shade{position:absolute;inset:0;background:linear-gradient(90deg,rgba(10,9,7,.92) 8%,rgba(10,9,7,.35) 58%,transparent)}
 .pxh-teaser-copy{position:absolute;left:18px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:3px}
 .pxh-teaser-copy small{font-size:9.5px;font-weight:800;letter-spacing:.22em;text-transform:uppercase;color:#c9aa88}
-.pxh-teaser-copy strong{font-family:Georgia,serif;font-weight:400;font-size:24px;letter-spacing:-.02em;line-height:1.1}
+.pxh-teaser-copy strong{font-family:-apple-system,BlinkMacSystemFont,Inter,system-ui,sans-serif;font-weight:400;font-size:24px;letter-spacing:-.02em;line-height:1.1}
 .pxh-teaser-copy em{font-style:normal;font-size:11.5px;color:rgba(255,255,255,.55)}
 .pxh-teaser-go{position:absolute;right:14px;bottom:14px;display:inline-flex;align-items:center;gap:6px;padding:9px 14px;border-radius:99px;background:linear-gradient(135deg,#e6d6b8,#c9aa88);color:#1a140a;font-size:11.5px;font-weight:900}
 .pxh-pin{position:absolute;width:14px;height:14px;margin:-7px 0 0 -7px}
@@ -987,7 +988,7 @@ function DishShare({ tenant, item, loading, lang, onClose, onMenu, onPlace, othe
           <div style={{ padding: '14px 20px 0' }}>
             <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10 }}>
               <span aria-label={item.isVeg ? L.veg : L.nonveg} style={{ marginTop: 5, width: 14, height: 14, flexShrink: 0, border: `1.5px solid ${item.isVeg ? '#3fae5a' : '#d0463c'}`, borderRadius: 3, display: 'grid', placeItems: 'center' }}><i style={{ width: 6, height: 6, borderRadius: item.isVeg ? '50%' : 0, background: item.isVeg ? '#3fae5a' : '#d0463c', clipPath: item.isVeg ? undefined : 'polygon(50% 0,100% 100%,0 100%)' }} /></span>
-              <h2 style={{ margin: 0, fontSize: 21, lineHeight: 1.2, color: '#f7f3eb', fontFamily: mr ? 'inherit' : "'Playfair Display', serif" }}>{name}</h2>
+              <h2 style={{ margin: 0, fontSize: 21, lineHeight: 1.2, color: '#f7f3eb', fontFamily: mr ? 'inherit' : "'-apple-system,BlinkMacSystemFont,Inter,system-ui,sans-serif', serif" }}>{name}</h2>
             </div>
             <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap', marginTop: 8, color: GOLD, fontWeight: 800, fontSize: 15 }}>{prices.map(([l, p]) => <span key={l + p}>{l ? `${l} ` : ''}₹{p}</span>)}</div>
             {ings.length > 0 && <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 10 }}>{ings.map((x, i) => <motion.span key={x} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: .15 + i * .05 }} style={{ fontSize: 11, padding: '4px 10px', borderRadius: 99, border: '1px solid rgba(211,191,162,.2)', color: 'rgba(247,243,235,.75)' }}>{x}</motion.span>)}</div>}
@@ -1128,10 +1129,10 @@ function PlaceDetail({ t, pos, onOrder, onService, tr, noMap = false, sf = { sto
         {km != null && <span style={{ position: 'absolute', left: 12, top: 12, padding: '5px 10px', borderRadius: 10, background: 'rgba(12,12,12,.82)', border: '1px solid rgba(211,191,162,.3)', color: GOLD, fontSize: 11, fontWeight: 900, backdropFilter: 'blur(6px)' }}>{fmtKm(km)} {tr.away}</span>}
       </div>}
       <div style={{ padding: '16px 16px 18px' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+        <div className="pxh-dhead" style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
           <Avatar t={t} size={46} radius={14} />
           <div style={{ minWidth: 0, flex: 1 }}>
-            <div style={{ fontSize: 16, fontWeight: 800, color: '#f7f3eb', fontFamily: 'Georgia, serif' }}>{t.name}</div>
+            <div style={{ fontSize: 16, fontWeight: 800, color: '#f7f3eb', fontFamily: '-apple-system,BlinkMacSystemFont,Inter,system-ui,sans-serif' }}>{t.name}</div>
             {areaOf(t) && <div style={{ fontSize: 11, color: 'rgba(211,191,162,.8)', fontWeight: 700, marginTop: 2 }}>{areaOf(t)}</div>}
           </div>
         </div>
@@ -1901,9 +1902,16 @@ export default function CustomerHome() {
   const offersRef = useRef(null);
   useFocusTrap(!!sheetTenant, sheetRef);
   useFocusTrap(showAllOffers, offersRef);
+  // Keep the page from scrolling behind an open sheet.
+  useEffect(() => {
+    if (!sheetTenant && !showAllOffers) return undefined;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => { document.body.style.overflow = prev; };
+  }, [sheetTenant, showAllOffers]);
 
   return (
-    <main style={{ minHeight: '100dvh', background: 'radial-gradient(900px 420px at 50% -10%, rgba(211,191,162,.10), transparent 60%), #0e0e0e', color: '#fff', fontFamily: 'Poppins, sans-serif', textAlign: 'left', boxShadow: '0 0 0 100vmax #0e0e0e', clipPath: 'inset(0 -100vmax)' }}>
+    <main style={{ minHeight: '100dvh', background: 'radial-gradient(900px 420px at 50% -10%, rgba(211,191,162,.10), transparent 60%), #0e0e0e', color: '#fff', fontFamily: '-apple-system,BlinkMacSystemFont,Inter,system-ui,sans-serif', textAlign: 'left', boxShadow: '0 0 0 100vmax #0e0e0e', clipPath: 'inset(0 -100vmax)' }}>
       <style>{css}</style>
       {(pull > 0 || refreshing) && (
         <div aria-hidden="true" style={{ position: 'fixed', top: 'calc(env(safe-area-inset-top, 0px) + 10px)', left: '50%', zIndex: 1200, pointerEvents: 'none', transform: `translate(-50%, ${refreshing ? 0 : Math.round(pull * 22) - 22}px)`, opacity: refreshing ? 1 : pull, display: 'inline-flex', alignItems: 'center', gap: 7, padding: '8px 14px', borderRadius: 20, background: 'rgba(20,20,20,.94)', border: '1px solid rgba(211,191,162,.3)', color: GOLD, fontSize: 11, fontWeight: 800 }}>
@@ -2341,7 +2349,7 @@ export default function CustomerHome() {
         )}
       </AnimatePresence>
       {/* ── Map & directions sheet ── */}
-      <AnimatePresence>
+      {createPortal(<AnimatePresence>
         {sheetTenant && (
           <motion.div role="dialog" aria-modal="true" aria-label={`Map of ${sheetTenant.name}`} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setSheetTenant(null)} style={{ position: 'fixed', inset: 0, zIndex: 1000, background: 'rgba(5,5,5,.82)', backdropFilter: 'blur(12px)', display: 'flex', alignItems: 'flex-end', justifyContent: 'center' }}>
             <motion.div initial={{ y: 40 }} animate={{ y: 0 }} exit={{ y: 40 }} ref={sheetRef} tabIndex={-1} onClick={(e) => e.stopPropagation()} style={{ outline: 'none', width: 'min(560px,100%)', maxHeight: '92dvh', overflowY: 'auto', borderRadius: '24px 24px 0 0', position: 'relative' }}>
@@ -2350,10 +2358,10 @@ export default function CustomerHome() {
             </motion.div>
           </motion.div>
         )}
-      </AnimatePresence>
+      </AnimatePresence>, document.body)}
 
       {/* ── All offers ── */}
-      <AnimatePresence>
+      {createPortal(<AnimatePresence>
         {showAllOffers && (
           <motion.div role="dialog" aria-modal="true" aria-label="All offers" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setShowAllOffers(false)} style={{ position: 'fixed', inset: 0, zIndex: 1000, background: 'rgba(5,5,5,.82)', backdropFilter: 'blur(12px)', display: 'flex', alignItems: 'flex-end', justifyContent: 'center' }}>
             <motion.div initial={{ y: 40 }} animate={{ y: 0 }} exit={{ y: 40 }} ref={offersRef} tabIndex={-1} onClick={(e) => e.stopPropagation()} style={{ outline: 'none', width: 'min(900px,100%)', maxHeight: '86dvh', overflow: 'hidden', border: '1px solid rgba(211,191,162,.18)', borderBottom: 0, borderRadius: '24px 24px 0 0', background: 'linear-gradient(160deg,#181818,#0d0d0d)', display: 'flex', flexDirection: 'column' }}>
@@ -2375,7 +2383,7 @@ export default function CustomerHome() {
             </motion.div>
           </motion.div>
         )}
-      </AnimatePresence>
+      </AnimatePresence>, document.body)}
 
       {scanning && <QrScanner onClose={() => setScanning(false)} onPath={(path) => { setScanning(false); try { if (/[?&]table=/.test(path)) sessionStorage.setItem('pratyeksha_fresh_scan', '1'); } catch { /* ignore */ } navigate(path); }} />}
       {joinOpen && createPortal(<JoinSheet stats={platformStats} href={`${window.location.origin}/landing/demo`} onClose={() => setJoinOpen(false)} />, document.body)}
@@ -2396,6 +2404,14 @@ export default function CustomerHome() {
           </Suspense>
         )}
       </AnimatePresence>, document.body)}
+      {!loading && !loadError && filtered.length > 0 && tenants.some(hasPlace) && !chatOpen && !sheetTenant && !showAllOffers && !scanning && createPortal(
+        <button type="button" className="pxh-viewfab" aria-label={view === 'map' ? tr.list : tr.map}
+          onClick={() => { setView(view === 'map' ? 'list' : 'map'); try { document.getElementById('pxg-places')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch { /* noop */ } }}>
+          {view === 'map' ? <ListIcon size={18} /> : <MapIcon size={18} />} <span>{view === 'map' ? tr.list : tr.map}</span>
+        </button>
+        ,
+        document.body
+      )}
       {showTop && (
         <button type="button" className="pxh-top" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })} aria-label={tr.backToTop}><ArrowUp size={18} /></button>
       )}

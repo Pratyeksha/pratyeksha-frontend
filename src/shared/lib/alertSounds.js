@@ -17,6 +17,8 @@ const getCtx = () => {
   } catch { return null; }
 };
 
+export const getAudioCtx = getCtx;
+
 // Browsers only allow sound after a user gesture: unlock the audio engine on the first tap / key press.
 if (typeof window !== 'undefined') {
   const unlock = () => {

@@ -69,3 +69,28 @@ Files: `CustomerHome.jsx`, new `homeRefresh.css`.
 Removed as repeated/unnecessary: city-pulse ticker (counts already in hero, chips and list header), "Explore on the map" teaser (List/Map switch already exists), desktop "Today on Pratyeksha" hero panel (duplicated Deals/Happening), the per-card service icon row, the fast-rotating headline bar (headline now rotates every 9s).
 Reworked: compact top bar; single hero (greeting + headline + search); recent/trending/browse chips merged into one search panel; slimmer welcome-back card; 40px filter chips with quieter area row; consistent section headings; mobile list header (icon-only List/Map); larger tap targets on tiles. Search, filters, offers, deals, map, QR scan, install, language and audit mode are unchanged.
 Restaurant list (follow-up): tenant cards are now one large card per row on phones (16:9 cover, 21px name, 13.5px meta, offer as a floating pill, 42-46px heart and directions buttons) and 310px+ wide cards on larger screens, replacing the cramped 2-column tiles. CSS only, in `homeRefresh.css`.
+Map (follow-up): a floating List/Map pill (bottom centre, portalled so it stays fixed) now switches views from anywhere on the page and scrolls to the places section; map stage is taller with larger place cards, 48px open button and bigger place chips; the detail panel no longer repeats the place name already shown on the map card.
+Offers sheet and scrollbars (follow-up): the All-offers and map/directions sheets are now portalled to the document body, so they open over the screen no matter how far the page is scrolled (they were being positioned inside a transformed container and ended up at the bottom of the page); page scroll is locked while they are open; all visible scrollbars on the customer home and its dialogs are hidden. Files: `CustomerHome.jsx`, `homeRefresh.css`.
+
+## Apple-style design pass (menu app + Customer Home)
+Files: new `appleTheme.css` (loaded last by `App.jsx` and `CustomerHome.jsx`), `App.jsx` style tokens, font stack changes in the guest files.
+- Type: Playfair/Georgia/Poppins replaced by the system stack (`-apple-system` = SF on iPhone/Mac, Inter/system elsewhere); large bold titles with tight tracking, no italic serif.
+- Surfaces: true-black canvas, grouped #1c1c1e cards with no outlines or gloss, hairline separators.
+- Controls: iOS-style filled pills and segmented List/Map control, search field in the system fill, selected chips in white, pill ADD button and round stepper, frosted bars (top bar, category tabs, tray bar, map pill), sheet grabbers, spring easing.
+- Gold remains the single accent. Behaviour and data flow are unchanged.
+Scrollbars: all scrollbars are hidden on customer-facing screens (home, menu, drawers, sheets) via `:root[data-customer]` in `appleTheme.css`; scrolling is unchanged. Staff panels keep their dark gold scrollbars.
+
+## Operator portal sound effects
+New: `src/shared/lib/uiSounds.js` (engine), `src/shared/ui/UiSoundHost.jsx` (mounted once in `OperatorPortal.jsx`); `alertSounds.js` exports `getAudioCtx`.
+- Synthesised with Web Audio (no audio files), on the same audio engine as the order alerts, so existing bells are unchanged.
+- Sounds: tap (any button or link), nav (tabs, sidebar, selects), confirm (Save, Submit, Add, Pay, Generate and similar), danger (Delete, Cancel, Remove, Reject and similar), on/off (checkboxes, radios, switches), open (dialogs), plus success and error tones for the result of every save/update/delete request (POST, PUT, PATCH, DELETE; polling, tracking and session calls are ignored).
+- Mute and volume: speaker button at the bottom-left of the portal, saved per device. `data-nosound` on any element silences it; `data-sound="confirm"` (or another kind) forces one.
+
+## Realtime speed-up (kitchen board + operator portal)
+New `src/shared/lib/realtime.js`; used by `KitchenView.jsx` and `OperatorPortal.jsx`.
+- Sockets now connect over WebSocket first (they started on HTTP long-polling and upgraded later, which delayed the first tickets and let proxies buffer events). Polling stays as the fallback.
+- Faster, endless reconnect (250 ms to 3 s back-off); a keep-alive nudges a dropped socket every 3 s.
+- Instant resync when the tab is shown again, the device comes back online or the page is restored.
+- KDS: safety refresh every 3 s while the socket is down and a quiet 12 s check while up (was 10 s / 45 s); the follow-up server refresh after a ticket arrives runs after 0.7 s (was 1.5 s).
+- Operator portal: same wake/reconnect resync plus a light 20 s refresh (5 s when disconnected) for orders and the counter queue; tenant-wide `tenant_data_changed` still refreshes every tab.
+- Owner app and guest app already used WebSocket-first sockets; unchanged.

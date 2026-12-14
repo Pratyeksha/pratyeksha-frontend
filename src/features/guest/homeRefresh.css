@@ -109,3 +109,30 @@
 :root .pxh-status i{width:8px;height:8px}
 :root .pxh-grid.tiles .pxh-nav{width:46px;height:46px;right:14px;bottom:16px;border-radius:15px;background:rgba(211,191,162,.14)}
 :root .pxh-why{font-size:12.5px}
+
+/* ── Map: always one tap away ── */
+.pxh-viewfab{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom,0px));z-index:70;display:inline-flex;align-items:center;gap:9px;min-height:50px;padding:0 24px;border-radius:999px;border:1px solid rgba(211,191,162,.45);background:rgba(16,14,10,.92);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);color:#ecdcb9;font:800 14.5px/1 -apple-system,BlinkMacSystemFont,Inter,system-ui,sans-serif;letter-spacing:.02em;box-shadow:0 18px 40px -12px rgba(0,0,0,.85),0 0 0 4px rgba(211,191,162,.06);cursor:pointer}
+.pxh-viewfab:active{transform:translateX(-50%) scale(.97)}
+@media(max-width:560px){.pxh-viewfab{bottom:calc(22px + env(safe-area-inset-bottom,0px))}}
+
+/* map view: taller stage, bigger place cards, easier taps */
+:root .pxh-stage{border-radius:28px}
+:root .pxh-stage-map{height:clamp(380px,66vh,560px)}
+:root .pxh-stage-pill{font-size:13px;padding:10px 15px;min-height:40px}
+:root .pxh-stage-card{padding:14px;border-radius:22px;gap:14px}
+:root .pxh-stage-card strong{font-size:20px}
+:root .pxh-stage-card small{font-size:13px}
+:root .pxh-stage-card .go{width:48px;height:48px;border-radius:16px}
+:root .pxh-stage-card .off{font-size:11px;padding:4px 11px}
+:root .pxh-stage-rail{gap:10px;padding:14px;scroll-padding:14px}
+:root .pxh-chipcard{min-height:56px;padding:10px 16px 10px 10px;border-radius:18px}
+:root .pxh-chipcard .tx b{font-size:14px}
+:root .pxh-chipcard .tx i{font-size:12px}
+:root .pxh-chipcard .pin{width:34px;height:34px}
+:root .pxh-place{padding:13px 14px;border-radius:18px;min-height:64px}
+/* the map stage card already names the place; don't repeat it in the detail panel below */
+:root .pxh-mapside .pxh-dhead{display:none}
+
+/* ── No visible (white) scrollbars anywhere on the customer home, overlays included ── */
+html,body,#root,.pxh-root,[role="dialog"],[role="dialog"] *{scrollbar-width:none!important;-ms-overflow-style:none!important}
+html::-webkit-scrollbar,body::-webkit-scrollbar,#root::-webkit-scrollbar,[role="dialog"]::-webkit-scrollbar,[role="dialog"] *::-webkit-scrollbar,.pxh-root *::-webkit-scrollbar{width:0!important;height:0!important;display:none!important;background:transparent!important}

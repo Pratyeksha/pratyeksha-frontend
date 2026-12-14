@@ -41,7 +41,7 @@ export default function OfferSheet({ offer, lang = 'en', onClose, onView }) {
         style={{ width: '100%', maxWidth: 520, maxHeight: '88dvh', overflowY: 'auto', outline: 'none', background: 'linear-gradient(180deg,#1b1813,#0e0e0f)', border: '1px solid rgba(211,191,162,.28)', borderBottom: 'none', borderRadius: '24px 24px 0 0', padding: '22px 22px calc(22px + env(safe-area-inset-bottom,0px))', color: '#f4efe6', boxShadow: '0 -20px 60px rgba(0,0,0,.6)' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12 }}>
           <div>
-            <div style={{ fontFamily: 'Georgia, serif', fontSize: 32, fontWeight: 600, color: GOLD, letterSpacing: .5, lineHeight: 1.1 }}>{offerHeadline(offer, lang)}</div>
+            <div style={{ fontFamily: '-apple-system,BlinkMacSystemFont,Inter,system-ui,sans-serif', fontSize: 32, fontWeight: 600, color: GOLD, letterSpacing: .5, lineHeight: 1.1 }}>{offerHeadline(offer, lang)}</div>
             <div style={{ marginTop: 6, fontSize: 14, color: 'rgba(244,239,230,.75)' }}>{offer.title ? `${offer.title} · ` : ''}{tenant.name}{tenant.address?.area ? ` · ${tenant.address.area}` : ''}</div>
           </div>
           <button type="button" onClick={onClose} aria-label={t.close} style={{ background: 'rgba(255,255,255,.06)', border: 'none', color: '#fff', width: 34, height: 34, borderRadius: 10, cursor: 'pointer', flexShrink: 0 }}><X size={16} /></button>

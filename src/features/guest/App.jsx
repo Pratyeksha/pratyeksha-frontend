@@ -8,6 +8,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { RingGauge } from '../../shared/ui/chartKit.jsx';
 import '../../shared/ui/premium-polish.css';
 import './menuRefresh.css';
+import './appleTheme.css';
 import { useParams } from 'react-router-dom';
 import PwaInstallButton from '../../shared/ui/PwaInstallButton.jsx';
 import { AmbientBackdrop, BrandLoader } from '../../shared/ui/PremiumUI.jsx';
@@ -175,7 +176,7 @@ const PX = {
   line: 'rgba(211,191,162,0.16)',
   glassBar: 'rgba(11,11,12,0.74)',
   shadow: '0 18px 44px rgba(0,0,0,0.38), inset 0 1px 0 rgba(255,255,255,0.06)',
-  serif: "'Playfair Display', Georgia, serif",
+  serif: '-apple-system,BlinkMacSystemFont,Inter,system-ui,sans-serif',
 };
 
 // Stable shell component. Keeping this outside the parent render prevents React
@@ -186,7 +187,7 @@ const maskGuestPhone = (p) => (p && p.length >= 4 ? `+91 ••••••${p.s
 const GuestIdentityBlock = ({ language, info, onName, onPhone, locked, onForget }) => {
   const mr = language === 'mr';
   const label = { fontSize: '0.54rem', color: 'rgba(211,191,162,0.72)', fontWeight: 800, letterSpacing: '2px', display: 'block', marginBottom: 10, textTransform: 'uppercase', textAlign: 'left' };
-  const field = { width: '100%', boxSizing: 'border-box', padding: '16px 16px 16px 50px', background: PX.card, border: '1px solid rgba(211,191,162,0.22)', color: '#f7f3eb', borderRadius: 18, fontSize: '1rem', outline: 'none', fontFamily: 'Poppins, sans-serif', transition: 'border-color .2s, box-shadow .2s', boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.05)' };
+  const field = { width: '100%', boxSizing: 'border-box', padding: '16px 16px 16px 50px', background: PX.card, border: '1px solid rgba(211,191,162,0.22)', color: '#f7f3eb', borderRadius: 18, fontSize: '1rem', outline: 'none', fontFamily: '-apple-system,BlinkMacSystemFont,Inter,system-ui,sans-serif', transition: 'border-color .2s, box-shadow .2s', boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.05)' };
   const focus = e => { e.target.style.borderColor = 'rgba(211,191,162,0.6)'; e.target.style.boxShadow = '0 0 0 4px rgba(211,191,162,0.1)'; };
   const blur = e => { e.target.style.borderColor = 'rgba(211,191,162,0.22)'; e.target.style.boxShadow = 'inset 0 1px 0 rgba(255,255,255,0.05)'; };
   const icon = { position: 'absolute', left: 16, top: '50%', transform: 'translateY(-50%)', pointerEvents: 'none' };
@@ -202,7 +203,7 @@ const GuestIdentityBlock = ({ language, info, onName, onPhone, locked, onForget 
           <div style={{ fontFamily: PX.serif, fontSize: '1.15rem', fontWeight: 700, color: '#f7f3eb', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{info.name}</div>
           <div style={{ fontSize: '0.64rem', color: 'rgba(247,243,235,0.5)', marginTop: 2, letterSpacing: 1 }}>{maskGuestPhone(info.phone)}</div>
         </div>
-        <button type="button" onClick={onForget} style={{ background: 'none', border: '1px solid rgba(211,191,162,0.25)', color: '#d3bfa2', borderRadius: 12, padding: '8px 11px', fontSize: '0.58rem', fontWeight: 800, cursor: 'pointer', fontFamily: 'Poppins, sans-serif', whiteSpace: 'nowrap' }}>
+        <button type="button" onClick={onForget} style={{ background: 'none', border: '1px solid rgba(211,191,162,0.25)', color: '#d3bfa2', borderRadius: 12, padding: '8px 11px', fontSize: '0.58rem', fontWeight: 800, cursor: 'pointer', fontFamily: '-apple-system,BlinkMacSystemFont,Inter,system-ui,sans-serif', whiteSpace: 'nowrap' }}>
           {mr ? 'तुम्ही नाही?' : 'Not you?'}
         </button>
       </motion.div>
@@ -253,7 +254,7 @@ const WaitTip = ({ language }) => {
 
 const GuestLegalLinks = ({ language, onOpen, style }) => {
   const mr = language === 'mr';
-  const btn = { background: 'none', border: 0, padding: '10px 6px', cursor: 'pointer', color: 'rgba(211,191,162,0.62)', fontSize: '0.6rem', fontWeight: 700, fontFamily: 'Poppins, sans-serif', letterSpacing: '0.3px' };
+  const btn = { background: 'none', border: 0, padding: '10px 6px', cursor: 'pointer', color: 'rgba(211,191,162,0.62)', fontSize: '0.6rem', fontWeight: 700, fontFamily: '-apple-system,BlinkMacSystemFont,Inter,system-ui,sans-serif', letterSpacing: '0.3px' };
   return (
     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, flexWrap: 'wrap', ...style }}>
       <ShieldCheck size={11} color="rgba(211,191,162,0.55)" />
@@ -269,7 +270,7 @@ const GuestLegalLinks = ({ language, onOpen, style }) => {
 const CustomerShell = ({ children, centered = true, scrollRef }) => (
   <div ref={scrollRef} style={{
     position: 'relative', minHeight: '100vh', height: '100vh', overflowY: 'auto', overflowX: 'hidden', WebkitOverflowScrolling: 'touch',
-    background: '#0b0b0c', color: '#fff', fontFamily: 'Poppins, sans-serif',
+    background: '#0b0b0c', color: '#fff', fontFamily: '-apple-system,BlinkMacSystemFont,Inter,system-ui,sans-serif',
     display: 'flex', flexDirection: 'column', boxSizing: 'border-box'
   }}>
     <AmbientBackdrop />
@@ -1174,7 +1175,7 @@ const isReservation = notificationBanner.type === 'reservation_confirmed';
       display: 'flex', flexDirection: 'column',
       alignItems: 'center', justifyContent: 'center',
       zIndex: 9999, padding: '40px 24px', textAlign: 'center',
-      fontFamily: 'Poppins, sans-serif',
+      fontFamily: '-apple-system,BlinkMacSystemFont,Inter,system-ui,sans-serif',
       overflow: 'hidden'
     }}>
 
@@ -2006,7 +2007,7 @@ const tenantContactLine = (rd) => {
 const SHARED_CSS = `
   * { margin: 0; padding: 0; box-sizing: border-box; }
   body {
-    font-family: Georgia, 'Times New Roman', serif;
+    font-family:-apple-system,BlinkMacSystemFont,Inter,system-ui,sans-serif;
     background: #ffffff;
     color: #111111;
     -webkit-print-color-adjust: exact;
@@ -2105,7 +2106,7 @@ const SHARED_CSS = `
   .hero-main {
     font-size: 72px; font-weight: 900; color: #e8d9a8;
     line-height: 1; letter-spacing: -4px; margin-bottom: 4px;
-    font-family: Georgia, serif;
+    font-family:-apple-system,BlinkMacSystemFont,Inter,system-ui,sans-serif;
   }
   .hero-main.time   { font-size: 54px; letter-spacing: -2px; font-family: 'Courier New', monospace; }
   .hero-main.token-big { font-size: 38px; letter-spacing: 7px; font-family: 'Courier New', monospace; }
@@ -2203,7 +2204,7 @@ const SHARED_CSS = `
     padding: 11px 7px 0; border-top: 2px solid #111; margin-top: 2px;
   }
   .order-total-key { font-size:9px; font-weight:bold; letter-spacing:2px; text-transform:uppercase; color:#999; }
-  .order-total-val { font-size:24px; font-weight:900; color:#7a5a20; font-family:Georgia,serif; }
+  .order-total-val { font-size:24px; font-weight:900; color:#7a5a20; font-family:-apple-system,BlinkMacSystemFont,Inter,system-ui,sans-serif; }
 
   /* ── TABLE-ONLY ── */
   .table-only {
@@ -2226,9 +2227,9 @@ const SHARED_CSS = `
   }
   .footer-brand {
     font-size:12px; font-weight:900; color:#c9a84c;
-    font-family:Georgia,serif; letter-spacing:1px; display:flex; align-items:center; gap:6px;
+    font-family:-apple-system,BlinkMacSystemFont,Inter,system-ui,sans-serif; letter-spacing:1px; display:flex; align-items:center; gap:6px;
   }
-  .footer-brand-sub { font-size:8px; color:#ccc; letter-spacing:2px; text-transform:uppercase; font-weight:bold; font-family:Georgia,serif; }
+  .footer-brand-sub { font-size:8px; color:#ccc; letter-spacing:2px; text-transform:uppercase; font-weight:bold; font-family:-apple-system,BlinkMacSystemFont,Inter,system-ui,sans-serif; }
   .footer-date { font-size:9px; color:#ccc; font-family:'Courier New',monospace; }
 
   @media print {
@@ -4020,7 +4021,7 @@ if (sessionBlocked && isCounterScan) {
     <CustomerShell>
       <div style={{ marginTop: '18vh', maxWidth: '340px' }}>
         <AlertCircle size={34} color="#d3bfa2" />
-        <h2 style={{ margin: '16px 0 8px', fontFamily: 'Georgia, serif', fontWeight: 500, color: '#f7f3eb', fontSize: '1.35rem' }}>
+        <h2 style={{ margin: '16px 0 8px', fontFamily: '-apple-system,BlinkMacSystemFont,Inter,system-ui,sans-serif', fontWeight: 500, color: '#f7f3eb', fontSize: '1.35rem' }}>
           {language === 'mr' ? 'हे रेस्टॉरंट सापडले नाही' : "We couldn't find this restaurant"}
         </h2>
         <p style={{ margin: 0, color: 'rgba(255,255,255,0.6)', fontSize: '0.85rem', lineHeight: 1.6 }}>
@@ -4649,7 +4650,7 @@ if (registrationStep === 'confirm' && waitlistEntry) {
           borderRadius: '16px', fontSize: '0.9rem',
           outline: 'none', cursor: 'pointer',
           appearance: 'none', boxSizing: 'border-box',
-          fontFamily: 'Poppins, sans-serif'
+          fontFamily: '-apple-system,BlinkMacSystemFont,Inter,system-ui,sans-serif'
         }}
       >
         <option value="">
@@ -4689,7 +4690,7 @@ if (registrationStep === 'confirm' && waitlistEntry) {
           background: PX.card, border: '1px solid rgba(211,191,162,0.18)',
           color: '#fff', borderRadius: '16px', fontSize: '0.9rem',
           outline: 'none', boxSizing: 'border-box', colorScheme: 'dark',
-          fontFamily: 'Poppins, sans-serif', cursor: 'pointer'
+          fontFamily: '-apple-system,BlinkMacSystemFont,Inter,system-ui,sans-serif', cursor: 'pointer'
         }}
       />
     </div>
@@ -4861,7 +4862,7 @@ if (registrationStep === 'confirm' && waitlistEntry) {
           background: PX.card, border: '1px solid rgba(211,191,162,0.18)',
           color: '#fff', borderRadius: '16px', fontSize: '0.9rem',
           outline: 'none', boxSizing: 'border-box',
-          fontFamily: 'Poppins, sans-serif', transition: 'border-color 0.2s'
+          fontFamily: '-apple-system,BlinkMacSystemFont,Inter,system-ui,sans-serif', transition: 'border-color 0.2s'
         }}
       />
     </div>
@@ -5008,7 +5009,7 @@ if (registrationStep === 'confirm' && waitlistEntry) {
                     display: 'flex', alignItems: 'center',
                     justifyContent: 'center', gap: '10px',
                     boxShadow: allOk ? '0 8px 24px rgba(211,191,162,0.15)' : 'none',
-                    fontFamily: 'Poppins, sans-serif'
+                    fontFamily: '-apple-system,BlinkMacSystemFont,Inter,system-ui,sans-serif'
                   }}
                 >
                   {counterMode === 'dine-in'
@@ -6085,7 +6086,7 @@ if (qrCheck === 'unverified') {
 </div>
 
       {/* CATEGORY NAV */}
-      <div style={{...styles.navContainer, backgroundColor: 'rgba(11,11,12,0.8)', backdropFilter: 'blur(16px)', WebkitBackdropFilter: 'blur(16px)'}}>
+      <div style={{...styles.navContainer, backgroundColor: 'rgba(0,0,0,0.72)', backdropFilter: 'saturate(180%) blur(22px)', WebkitBackdropFilter: 'saturate(180%) blur(22px)'}}>
         <nav ref={navRef} style={styles.navScroll} className="no-scrollbar">
           <button type="button" ref={selectedCategoryId === 'all' ? activeTabRef : null} onClick={() => setSelectedCategoryId('all')} aria-pressed={selectedCategoryId === 'all'} style={{...styles.navItem, color: '#d9d2c4', ...(selectedCategoryId === 'all' ? styles.navItemActive : null)}}>
             {t[language].all}
@@ -6637,7 +6638,7 @@ if (qrCheck === 'unverified') {
               background: 'rgba(0,0,0,0.88)',
               display: 'flex', alignItems: 'flex-end',
               justifyContent: 'center', padding: '0 0 20px',
-              fontFamily: 'Poppins, sans-serif'
+              fontFamily: '-apple-system,BlinkMacSystemFont,Inter,system-ui,sans-serif'
             }}
             onClick={() => setOrderTrackingPanelOpen(false)}
           >
@@ -6948,7 +6949,7 @@ if (qrCheck === 'unverified') {
                   <span style={{ flex: 1, textAlign: 'left' }}>{t[language].other}</span>
                   <ChevronRight size={16} color="rgba(211,191,162,0.5)" />
                 </button>
-                <button type="button" className="px-gold" style={{ ...styles.kitchenBtn, marginTop: 14, borderRadius: 20, fontSize: '0.86rem', letterSpacing: '0.6px', textTransform: 'uppercase', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10, fontFamily: 'Poppins, sans-serif' }} onClick={() => notifyWaiter("Custom")}>
+                <button type="button" className="px-gold" style={{ ...styles.kitchenBtn, marginTop: 14, borderRadius: 20, fontSize: '0.86rem', letterSpacing: '0.6px', textTransform: 'uppercase', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10, fontFamily: '-apple-system,BlinkMacSystemFont,Inter,system-ui,sans-serif' }} onClick={() => notifyWaiter("Custom")}>
                   <SpoonForkIcon size={16} strokeWidth={2.2} /> {t[language].sendRequest}
                 </button>
               </div>
@@ -7037,7 +7038,7 @@ if (qrCheck === 'unverified') {
       const ready = customerInfo.name.trim() && customerInfo.phone.length === 10 && guestConsent;
       return (
         <button type="button" className="px-gold" disabled={!ready || billSending} onClick={requestFinalBill}
-          style={{ width: '100%', padding: '18px', borderRadius: 20, fontWeight: 900, fontSize: '0.88rem', letterSpacing: '0.6px', textTransform: 'uppercase', cursor: ready ? 'pointer' : 'not-allowed', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10, fontFamily: 'Poppins, sans-serif' }}>
+          style={{ width: '100%', padding: '18px', borderRadius: 20, fontWeight: 900, fontSize: '0.88rem', letterSpacing: '0.6px', textTransform: 'uppercase', cursor: ready ? 'pointer' : 'not-allowed', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10, fontFamily: '-apple-system,BlinkMacSystemFont,Inter,system-ui,sans-serif' }}>
           <ReceiptText size={17} strokeWidth={2.2} />
           {billSending ? (language === 'mr' ? 'पाठवत आहे…' : 'Sending…') : t[language].generateBill}
           <ChevronRight size={16} />
@@ -7636,7 +7637,7 @@ if (qrCheck === 'unverified') {
               border:`1px solid ${inCart ? 'rgba(211,191,162,0.45)' : PX.line}`,
               boxShadow: inCart ? 'none' : '0 10px 24px rgba(0,0,0,0.3)',
               display:'flex', alignItems:'center', gap:'10px',
-              minWidth:'150px', maxWidth:'190px', fontFamily:'Poppins, sans-serif', textAlign:'left'
+              minWidth:'150px', maxWidth:'190px', fontFamily:'-apple-system,BlinkMacSystemFont,Inter,system-ui,sans-serif', textAlign:'left'
             }}
           >
             <div style={{ minWidth:0, flex:1 }}>
@@ -7770,7 +7771,7 @@ if (qrCheck === 'unverified') {
         background: 'rgba(0,0,0,0.92)',
         display: 'flex', alignItems: 'flex-end',
         justifyContent: 'center', padding: '0 0 20px',
-        fontFamily: 'Poppins, sans-serif'
+        fontFamily: '-apple-system,BlinkMacSystemFont,Inter,system-ui,sans-serif'
       }}
     >
       <motion.div
@@ -8082,7 +8083,7 @@ if (qrCheck === 'unverified') {
             fontSize:'0.62rem', fontWeight:'900', cursor:'pointer',
             display:'flex', alignItems:'center', justifyContent:'center', gap:'6px',
             transition:'all 0.2s', letterSpacing:'0.5px',
-            fontFamily:'Poppins, sans-serif'
+            fontFamily:'-apple-system,BlinkMacSystemFont,Inter,system-ui,sans-serif'
           }}
         >
           <RefreshCw size={11} strokeWidth={2.2}/>
@@ -8164,7 +8165,7 @@ if (qrCheck === 'unverified') {
         background: 'rgba(0,0,0,0.82)',
         display: 'flex', alignItems: 'flex-end',
         justifyContent: 'center', padding: '0 0 28px',
-        fontFamily: 'Poppins, sans-serif'
+        fontFamily: '-apple-system,BlinkMacSystemFont,Inter,system-ui,sans-serif'
       }}
     >
       <motion.div
@@ -8223,7 +8224,7 @@ if (qrCheck === 'unverified') {
                 background: '#111', border: '1px solid rgba(211,191,162,0.15)',
                 color: '#fff', borderRadius: '12px', fontSize: '1rem',
                 outline: 'none', boxSizing: 'border-box',
-                fontFamily: 'Poppins, sans-serif', letterSpacing: '1.5px',
+                fontFamily: '-apple-system,BlinkMacSystemFont,Inter,system-ui,sans-serif', letterSpacing: '1.5px',
                 transition: 'border-color 0.2s'
               }}
               onFocus={e => e.target.style.borderColor = 'rgba(211,191,162,0.4)'}
@@ -8306,7 +8307,7 @@ if (qrCheck === 'unverified') {
       style={{
         position: 'fixed', inset: 0, zIndex: 9500,
         background: '#080808',
-        fontFamily: 'Poppins, sans-serif',
+        fontFamily: '-apple-system,BlinkMacSystemFont,Inter,system-ui,sans-serif',
         display: 'flex', flexDirection: 'column',
         alignItems: 'center', justifyContent: 'flex-start',
         overflowY: 'auto'
@@ -8676,7 +8677,7 @@ if (qrCheck === 'unverified') {
 const styles = {
 body: { 
   minHeight: '100vh', 
-  fontFamily: 'Poppins, sans-serif', 
+  fontFamily: '-apple-system,BlinkMacSystemFont,Inter,system-ui,sans-serif', 
   color: '#fff', 
   overflowX: 'hidden',
   overflowY: 'auto',          // ← ADD THIS
@@ -8686,35 +8687,35 @@ body: {
 contentWrapper: { 
   touchAction: 'pan-y',       // keep existing
   overflowY: 'visible',       // ← ADD THIS — don't clip children
-},  header: { padding: '26px 20px 6px', textAlign: 'center' },
+},  header: { padding: '22px 20px 6px', textAlign: 'left' },
   searchWrapper: { padding: '0 20px 15px' },
-  searchContainer: { display: 'flex', alignItems: 'center', background: 'linear-gradient(160deg, rgba(255,255,255,0.07), rgba(255,255,255,0.025))', border: '1px solid rgba(211, 191, 162, 0.22)', borderRadius: '20px', padding: '13px 17px', gap: '11px', boxShadow: '0 10px 28px rgba(0,0,0,0.28), inset 0 1px 0 rgba(255,255,255,0.05)' },
+  searchContainer: { display: 'flex', alignItems: 'center', background: 'rgba(118,118,128,0.24)', border: 'none', borderRadius: '14px', padding: '11px 14px', gap: '10px' },
   searchInput: { background: 'none', border: 'none', color: '#fff', outline: 'none', width: '100%', fontSize: '1rem' },
   langToggleBox: { position: 'absolute', top: '15px', right: '15px' },
   langBtn: { background: 'rgba(211, 191, 162, 0.08)', border: '1px solid', padding: '9px 14px', minHeight: '40px', borderRadius: '20px', fontSize: '0.8rem', fontWeight: '800', display: 'flex', alignItems: 'center', cursor: 'pointer' },
-  cafeName: { fontSize: '2rem', fontFamily: 'Playfair Display, serif', fontWeight: '800', letterSpacing: '-0.5px', lineHeight: 1.1, margin: '0 0 2px' },
+  cafeName: { fontSize: '2.1rem', fontFamily: '-apple-system,BlinkMacSystemFont,Inter,system-ui,sans-serif', fontWeight: '700', letterSpacing: '-0.035em', lineHeight: 1.08, margin: '0 0 2px' },
   poweredBy: { fontSize: '0.72rem', letterSpacing: '2px', marginTop: '5px', opacity: 0.7 },
-  navContainer: { position: 'sticky', top: '0', zIndex: 999, borderBottom: '1px solid rgba(211, 191, 162, 0.15)' },
-  navItemActive: { background: 'linear-gradient(135deg, #ecdcbf, #cdb58c)', borderColor: 'transparent', color: '#14110c', boxShadow: '0 6px 18px rgba(211,191,162,0.28)' },
+  navContainer: { position: 'sticky', top: '0', zIndex: 999, borderBottom: '0.5px solid rgba(84,84,88,0.65)' },
+  navItemActive: { background: '#f2f2f7', borderColor: 'transparent', color: '#000', boxShadow: 'none' },
   navScroll: { display: 'flex', overflowX: 'auto', padding: '12px 16px', gap: '8px', whiteSpace: 'nowrap', scrollSnapType: 'x proximity' },
-  navItem: { background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.09)', fontWeight: '700', fontSize: '0.86rem', flexShrink: 0, padding: '10px 18px', borderRadius: '999px', position: 'relative', outline: 'none', minHeight: '42px', cursor: 'pointer', scrollSnapAlign: 'center', transition: 'background .2s, color .2s, border-color .2s' },
+  navItem: { background: 'rgba(118,118,128,0.24)', border: 'none', fontWeight: '600', fontSize: '0.9rem', flexShrink: 0, padding: '9px 17px', borderRadius: '999px', position: 'relative', outline: 'none', minHeight: '40px', cursor: 'pointer', scrollSnapAlign: 'center', transition: 'background .25s cubic-bezier(.32,.72,0,1), color .25s' },
   activeUnderline: { display: 'none' },
   menuContainer: { padding: '10px 15px 120px', maxWidth: '600px', margin: '0 auto' },
-  menuCard: { borderRadius: '24px', padding: '16px', marginBottom: '14px', display: 'flex', alignItems: 'center', gap: '12px', border: '1px solid', position: 'relative', boxShadow: '0 14px 34px rgba(0,0,0,0.34), inset 0 1px 0 rgba(255,255,255,0.06)' },
+  menuCard: { borderRadius: '22px', padding: '16px', marginBottom: '12px', display: 'flex', alignItems: 'center', gap: '14px', border: 'none', position: 'relative', boxShadow: 'none' },
   itemContentLeft: { flex: 1, paddingRight: '12px', textAlign: 'left' },
   itemDesc: { fontSize: '0.82rem', color: 'rgba(247,243,235,0.62)', lineHeight: '1.55' },
-  priceContainer: { display: 'flex', flexDirection: 'column', gap: '8px', marginTop: '12px', paddingTop: '12px', borderTop: '1px solid rgba(211,191,162,0.12)' },
-  priceRow: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px', padding: '6px 6px 6px 14px', borderRadius: '16px', background: 'rgba(255,255,255,0.035)', border: '1px solid rgba(255,255,255,0.05)' },
+  priceContainer: { display: 'flex', flexDirection: 'column', gap: '8px', marginTop: '12px', paddingTop: '12px', borderTop: '0.5px solid rgba(84,84,88,0.65)' },
+  priceRow: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px', padding: '4px 4px 4px 14px', borderRadius: '14px', background: 'rgba(118,118,128,0.14)', border: 'none' },
   priceLabel: { fontSize: '0.88rem', fontWeight: '600' },
-  counterRowSmall: { display: 'flex', alignItems: 'center', gap: '4px', padding: '4px', borderRadius: '16px', background: 'rgba(211, 191, 162, 0.12)', border: '1px solid rgba(211,191,162,0.3)' },
-  qtyBtnSmall: { background: 'rgba(211,191,162,0.18)', border: 'none', color: '#e6d6b8', fontWeight: '900', width: '40px', height: '40px', borderRadius: '12px', fontSize: '1.2rem', lineHeight: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', transition: 'background 0.15s, transform 0.1s' },
-  addBtnSmall: { background: 'linear-gradient(135deg, #e6d6b8 0%, #d3bfa2 50%, #b99f78 100%)', border: 'none', fontSize: '0.84rem', fontWeight: '900', padding: '0 22px', minHeight: '44px', borderRadius: '14px', color: '#14110c', letterSpacing: '0.4px', cursor: 'pointer', boxShadow: '0 8px 20px rgba(211,191,162,0.25), inset 0 1px 0 rgba(255,255,255,0.5)' },
+  counterRowSmall: { display: 'flex', alignItems: 'center', gap: '2px', padding: '3px', borderRadius: '999px', background: 'rgba(118,118,128,0.24)', border: 'none' },
+  qtyBtnSmall: { background: 'rgba(255,255,255,0.1)', border: 'none', color: '#f2f2f7', fontWeight: '600', width: '38px', height: '38px', borderRadius: '50%', fontSize: '1.2rem', lineHeight: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', transition: 'background 0.15s, transform 0.15s' },
+  addBtnSmall: { background: 'rgba(211,191,162,0.22)', border: 'none', fontSize: '0.92rem', fontWeight: '700', padding: '0 22px', minHeight: '40px', borderRadius: '999px', color: '#f5e9cf', letterSpacing: '0.02em', cursor: 'pointer', boxShadow: 'none' },
   view3dBtn: { color: '#14110c', width: '52px', height: '52px', borderRadius: '16px', border: 'none', fontSize: '0.74rem', fontWeight: '900', flexShrink: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: '2px', cursor: 'pointer', boxShadow: '0 8px 20px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.45)' },
   rightFabContainer: { position: 'fixed', bottom: '30px', right: '25px', display: 'flex', flexDirection: 'column', gap: '15px', zIndex: 1000 },
   fabBase: { width: '54px', height: '54px', cursor: 'pointer', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', position: 'relative', boxShadow: '0 8px 22px rgba(0,0,0,0.4)' },
   fabBadge: { position: 'absolute', top: '2px', right: '2px', background: '#fff', color: '#000', width: '20px', height: '20px', borderRadius: '50%', fontSize: '0.65rem', fontWeight: '900', display: 'flex', alignItems: 'center', justifyContent: 'center' },
   fullscreenModal: { position: 'fixed', top: 0, left: 0, width: '100%', height: '100%', background: '#0b0b0c', zIndex: 5000, display: 'flex', flexDirection: 'column' },
-  modalHeader: { padding: '24px 22px 18px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid rgba(211,191,162,0.14)', background: 'rgba(11,11,12,0.7)', backdropFilter: 'blur(14px)', WebkitBackdropFilter: 'blur(14px)', fontFamily: "'Playfair Display', Georgia, serif" },
+  modalHeader: { padding: '24px 22px 18px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid rgba(211,191,162,0.14)', background: 'rgba(11,11,12,0.7)', backdropFilter: 'blur(14px)', WebkitBackdropFilter: 'blur(14px)', fontFamily: '-apple-system,BlinkMacSystemFont,Inter,system-ui,sans-serif' },
   modalScrollBody: { flex: 1, overflowY: 'auto', overflowX: 'hidden', paddingBottom: '50px' },
   waiterCardGrid: { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px', padding: '22px', maxWidth: 480, margin: '0 auto' },
   waiterCountCard: { background: 'linear-gradient(160deg, rgba(255,255,255,0.06), rgba(255,255,255,0.018))', borderRadius: '24px', padding: '20px 14px', display: 'flex', flexDirection: 'column', alignItems: 'center', border: '1px solid rgba(211,191,162,0.14)', transition: 'border-color .2s, box-shadow .2s' },
@@ -8723,13 +8724,13 @@ contentWrapper: {
   countBtn: { width: 32, height: 32, borderRadius: 11, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(211,191,162,0.08)', border: 'none', color: '#d3bfa2', cursor: 'pointer' },
   countDisplay: { fontSize: '1rem', fontWeight: '800', minWidth: '22px', textAlign: 'center', color: '#f7f3eb' },
   waiterActionIcon: { width: 38, height: 38, borderRadius: 13, background: 'rgba(211,191,162,0.09)', border: '1px solid rgba(211,191,162,0.16)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
-  waiterActionRow: { width: '100%', marginBottom: '10px', padding: '15px 16px', borderRadius: '20px', background: 'linear-gradient(160deg, rgba(255,255,255,0.05), rgba(255,255,255,0.015))', border: '1px solid rgba(211,191,162,0.16)', color: '#f7f3eb', display: 'flex', alignItems: 'center', gap: '14px', fontSize: '0.86rem', fontWeight: 600, cursor: 'pointer', fontFamily: 'Poppins, sans-serif' },
+  waiterActionRow: { width: '100%', marginBottom: '10px', padding: '15px 16px', borderRadius: '20px', background: 'linear-gradient(160deg, rgba(255,255,255,0.05), rgba(255,255,255,0.015))', border: '1px solid rgba(211,191,162,0.16)', color: '#f7f3eb', display: 'flex', alignItems: 'center', gap: '14px', fontSize: '0.86rem', fontWeight: 600, cursor: 'pointer', fontFamily: '-apple-system,BlinkMacSystemFont,Inter,system-ui,sans-serif' },
   kitchenBtn: { width: '100%', padding: '19px', borderRadius: '18px', fontWeight: '900', border: 'none', color: '#14110c', cursor: 'pointer' },
   input: { padding: '18px', borderRadius: '15px', background: '#222', border: '1px solid #333', color: '#fff', marginBottom: '15px', outline: 'none' },
   instructionText: { color: 'rgba(247,243,235,0.58)', fontSize: '0.84rem', textAlign: 'center', marginBottom: '20px', lineHeight: 1.6 },
   thankYouWrapperProfessional: { padding: '40px 25px', display: 'flex', flexDirection: 'column', alignItems: 'center' },
   statusIconWrapper: { width: '100px', height: '100px', borderRadius: '50%', background: 'radial-gradient(circle, rgba(211,191,162,0.18), rgba(211,191,162,0.04))', border: '1px solid rgba(211,191,162,0.25)', boxShadow: '0 0 0 10px rgba(211,191,162,0.04)', display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: '30px' },
-  professionalTitle: { fontFamily: "'Playfair Display', Georgia, serif", fontSize: '2rem', fontWeight: '700', color: '#f7f3eb', margin: '0 0 10px', textAlign: 'center' },
+  professionalTitle: { fontFamily: '-apple-system,BlinkMacSystemFont,Inter,system-ui,sans-serif', fontSize: '2rem', fontWeight: '700', color: '#f7f3eb', margin: '0 0 10px', textAlign: 'center' },
   professionalSubtitle: { color: 'rgba(247,243,235,0.58)', textAlign: 'center', fontSize: '0.92rem', marginBottom: '36px', maxWidth: '300px', lineHeight: 1.6 },
   billBriefCard: { background: 'linear-gradient(160deg, rgba(255,255,255,0.06), rgba(255,255,255,0.018))', border: '1px solid rgba(211,191,162,0.16)', boxShadow: '0 18px 44px rgba(0,0,0,0.38)', borderRadius: '26px', width: '100%', padding: '22px', marginBottom: '32px', boxSizing: 'border-box' },
   billBriefHeader: { color: '#d3bfa2', fontWeight: '800', fontSize: '0.8rem', textTransform: 'uppercase', letterSpacing: '2px', display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '20px' },
@@ -8739,7 +8740,7 @@ contentWrapper: {
   billTableFooter: { paddingTop: '15px', borderTop: '1px dashed rgba(211, 191, 162, 0.3)' },
   billLineTotal: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontWeight: '800' },
   billLine: { display: 'flex', justifyContent: 'space-between', marginBottom: '10px', fontSize: '0.9rem' },
-  professionalContinueBtn: { width: '100%', padding: '19px', borderRadius: '20px', background: 'linear-gradient(135deg, #e6d6b8 0%, #d3bfa2 45%, #b99f78 100%)', border: 'none', color: '#14110c', fontWeight: '900', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '10px', cursor: 'pointer', fontFamily: 'Poppins, sans-serif' },
+  professionalContinueBtn: { width: '100%', padding: '19px', borderRadius: '20px', background: 'linear-gradient(135deg, #e6d6b8 0%, #d3bfa2 45%, #b99f78 100%)', border: 'none', color: '#14110c', fontWeight: '900', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '10px', cursor: 'pointer', fontFamily: '-apple-system,BlinkMacSystemFont,Inter,system-ui,sans-serif' },
   googleProfessionalBtn: { width: '100%', padding: '15px 20px', borderRadius: '18px', background: '#fff', display: 'flex', alignItems: 'center', gap: '15px', textDecoration: 'none', color: '#1a1a1a', fontWeight: '700', boxShadow: '0 10px 20px rgba(0,0,0,0.2)' },
   googleIconCircle: { width: '40px', height: '40px', borderRadius: '12px', background: '#f8f9fa', display: 'flex', alignItems: 'center', justifyContent: 'center' },
   professionalMenuBack: { marginTop: '30px', background: 'transparent', border: 'none', color: '#555', fontSize: '0.85rem', textDecoration: 'underline' },
@@ -8747,10 +8748,10 @@ contentWrapper: {
   tagContainer: { position: 'absolute', top: '10px', right: '10px' },
   chefTag: { background: 'linear-gradient(135deg, #d3bfa2, #b09c7a)', color: '#1a1a1a', padding: '4px 10px', borderRadius: '15px', fontSize: '0.55rem', fontWeight: '900', display: 'flex', alignItems: 'center' },
   loader: { height: '100vh', display: 'flex', justifyContent: 'center', alignItems: 'center', background: '#1a1a1a', fontWeight: 'bold' },
-  sideDrawer: { position: 'fixed', top: 0, right: 0, width: '88%', maxWidth: 440, height: '100%', background: 'linear-gradient(180deg, #15120d 0%, #0b0b0c 38%)', borderLeft: '1px solid rgba(211,191,162,0.16)', zIndex: 5500, display: 'flex', flexDirection: 'column', boxShadow: '-18px 0 50px rgba(0,0,0,0.6)' },
-  drawerHeader: { padding: '20px 20px 16px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid rgba(211,191,162,0.14)', fontFamily: "'Playfair Display', Georgia, serif" },
+  sideDrawer: { position: 'fixed', top: 0, right: 0, width: '92%', maxWidth: 440, height: '100%', background: '#000', borderLeft: '0.5px solid rgba(84,84,88,0.65)', zIndex: 5500, display: 'flex', flexDirection: 'column', boxShadow: '-24px 0 60px rgba(0,0,0,0.6)', borderRadius: '28px 0 0 28px' },
+  drawerHeader: { padding: '20px 20px 14px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '0.5px solid rgba(84,84,88,0.65)', fontFamily: '-apple-system,BlinkMacSystemFont,Inter,system-ui,sans-serif' },
   drawerContent: { flex: 1, overflowY: 'auto', padding: '20px' },
-  drawerItemBlock: { padding: '16px', marginBottom: '12px', borderRadius: '20px' },
+  drawerItemBlock: { padding: '16px', marginBottom: '10px', borderRadius: '18px' },
   drawerRow: { display: 'flex', justifyContent: 'space-between', marginBottom: '8px' },
   drawerFooter: { padding: '20px', paddingBottom: '40px' },
   billLinkBtn: { background: 'none', border: 'none', color: '#888', marginTop: '15px', width: '100%', fontSize: '0.8rem', textDecoration: 'underline' },

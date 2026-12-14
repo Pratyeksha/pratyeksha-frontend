@@ -3,6 +3,8 @@ import SupportContact from '../auth/SupportContact.jsx';
 import axios from 'axios';
 import { io } from 'socket.io-client';
 import PwaInstallButton from '../../shared/ui/PwaInstallButton.jsx';
+import { LIVE_SOCKET_OPTS, onWake, keepAlive } from '../../shared/lib/realtime.js';
+import UiSoundHost from '../../shared/ui/UiSoundHost.jsx';
 import '../../shared/ui/bklit.css';
 import '../../shared/ui/hover-fx.css';
 
@@ -133,13 +135,7 @@ axios.interceptors.response.use(
 
 
 const OperatorPortalInner = () => {
-  const socket = useMemo(() => io(SOCKET_BASE_URL, {
-    withCredentials: true,
-    transports: ['polling', 'websocket'], 
-    reconnectionAttempts: Infinity, // 5 attempts then permanent silence: a Render cold start or Wi-Fi blip killed live updates until reload
-    reconnectionDelayMax: 10000,
-    timeout: 20000, 
-  }), []);
+  const socket = useMemo(() => io(SOCKET_BASE_URL, { ...LIVE_SOCKET_OPTS, withCredentials: true, timeout: 20000 }), []);
 
   // Use the same validator as every API call: an expired or legacy token must not count as signed in.
   const [isAuthenticated, setIsAuthenticated] = useState(() => !!getOperatorToken());
@@ -854,6 +850,7 @@ useEffect(() => {
     };
     // Events emitted while the socket was down are never replayed: refetch on every RE-connect.
     let hasConnectedOnce = socket.connected;
+    let stopWake = null; let stopKeepAlive = null; let safetyTimer = null; let lastSafetyRef = Date.now();
     const resyncOnReconnect = () => {
       if (hasConnectedOnce) { fetchInitialData(); fetchCounterQueue(); fetchManagementData(); fetchAnalytics(); }
       hasConnectedOnce = true;
@@ -866,6 +863,15 @@ useEffect(() => {
       if (socket.connected) joinRestaurant();
       fetchInitialData();
       fetchManagementData();
+      stopWake = onWake(() => { if (!socket.connected) socket.connect(); fetchInitialData({ skipMenu: true }); fetchCounterQueue(); });
+      stopKeepAlive = keepAlive(socket, 3000);
+      // Safety net for a half-dead socket: a light refresh every 20 s while visible, every 5 s while the socket is down.
+      safetyTimer = setInterval(() => {
+        if (document.visibilityState !== 'visible' || navigator.onLine === false) return;
+        const now = Date.now();
+        if (now - lastSafetyRef < (socket.connected ? 20000 : 5000) - 500) return;
+        lastSafetyRef = now; fetchInitialData({ skipMenu: true }); fetchCounterQueue();
+      }, 2500);
       fetchTurnTimeDataRef.current();
       fetchTableRevenueDataRef.current();
       fetchReservationNoShowDataRef.current();
@@ -1160,6 +1166,7 @@ socket.on('aggregator_session_restored', (data) => {
       ingredientAlertByName.clear();
       if (mgmtRefreshTimer) clearTimeout(mgmtRefreshTimer);
       if (liveSyncTimer) clearTimeout(liveSyncTimer);
+      if (stopWake) stopWake(); if (stopKeepAlive) stopKeepAlive(); if (safetyTimer) clearInterval(safetyTimer);
       socket.disconnect();
     };
 }, [isAuthenticated, tenantId, socket, fetchInitialData, fetchAnalytics, fetchManagementData, fetchCounterQueue]);
@@ -5539,6 +5546,7 @@ const OperatorPortal = () => {
     <MotionConfig reducedMotion="user">
       {/* bk-scope-op carries the Bklit chart tokens (brass palette); display:contents keeps layout untouched */}
       <div className="bk-scope-op" style={{ display: 'contents' }}>
+        <UiSoundHost />
         <SubscriptionGate tenantId={tid} onSignOut={() => { try { localStorage.clear(); } catch { /* ignore */ } window.location.reload(); }}>
           <OperatorPortalInner />
         </SubscriptionGate>
