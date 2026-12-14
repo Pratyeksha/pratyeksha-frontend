@@ -94,3 +94,7 @@ New `src/shared/lib/realtime.js`; used by `KitchenView.jsx` and `OperatorPortal.
 - KDS: safety refresh every 3 s while the socket is down and a quiet 12 s check while up (was 10 s / 45 s); the follow-up server refresh after a ticket arrives runs after 0.7 s (was 1.5 s).
 - Operator portal: same wake/reconnect resync plus a light 20 s refresh (5 s when disconnected) for orders and the counter queue; tenant-wide `tenant_data_changed` still refreshes every tab.
 - Owner app and guest app already used WebSocket-first sockets; unchanged.
+
+## Round: gold palette restored + tenant detail card
+- Menu app and Customer Home: dark-and-gold palette restored (warm black surfaces, gold-filled selected chips/tabs, gold offer pill, gold hairlines); Apple layout, type and spacing kept.
+- Tenant detail card (`PlaceDetail`) rebuilt: map with distance chip, header with status pill, 4-icon action row (Directions, Open menu, Call, Share), grouped info list (address, opening hours with expandable week, phone), highlights with icons, service tiles. No emoji anywhere (lucide icons only).

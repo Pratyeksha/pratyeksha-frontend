@@ -4,7 +4,7 @@ import {
   Coffee, UtensilsCrossed, Search,  ChevronRight, MapPin, Wifi, Sparkles, X, Tag,
   Heart, ScanLine, Shuffle, ShoppingBag, CalendarCheck, Clock, LayoutGrid, RotateCcw,
   Navigation, Map as MapIcon, List as ListIcon, Copy, Share2, Crosshair, ExternalLink, Check, ArrowUp, ArrowUpDown, History, Phone, WifiOff, Leaf, Star,
-  CalendarClock, Armchair, Mic, Square, TrendingUp }  from 'lucide-react';
+  CalendarClock, Armchair, Mic, Square, TrendingUp, ChevronDown, BookOpenText }  from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { createPortal } from 'react-dom';
@@ -1117,70 +1117,88 @@ function PlaceDetail({ t, pos, onOrder, onService, tr, noMap = false, sf = { sto
   const placeable = hasPlace(t);
   const rawPhone = String(t?.contact || t?.phone || '').trim();
   const callHref = rawPhone.replace(/\D/g, '').length >= 7 ? `tel:${rawPhone.replace(/[^\d+]/g, '')}` : '';
+  const lab = t.hours ? statusLabel(openStatus(t.hours), tr) : null;
+  const off = Array.isArray(t.hours?.closedDays) ? t.hours.closedDays.filter((d) => d >= 0 && d <= 6) : [];
+  const seg = t.hours ? todaySegments(t.hours) : { segs: [], now: 0 };
+  const todayText = t.hours ? hoursRange((new Date(Date.now() + 330 * 60000).getUTCDay() % 6 === 0) ? t.hours.weekend : t.hours.weekday) : '';
+  const TypeIcon = isCafe(t) ? Coffee : UtensilsCrossed;
+  const services = [['reservation', CalendarClock, tr.reserveNow], ['waitlist', Armchair, tr.joinWaitlist], ['pickup', ShoppingBag, tr.orderPickup]]
+    .filter(([id]) => onService && (t.config?.customerFeatures || {})[id] !== false);
   return (
-    <div className="pxh-detail" style={{ border: '1px solid rgba(211,191,162,.18)', borderRadius: 22, overflow: 'hidden', background: 'linear-gradient(160deg,#181818,#0f0f0f)' }}>
-      {!noMap && <div style={{ position: 'relative', height: 'clamp(210px,38vw,300px)', background: 'linear-gradient(145deg,#1b1b1b,#121212)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-        <div style={{ position: 'absolute', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, color: 'rgba(211,191,162,.45)', fontSize: 11 }}>
-          <MapPin size={26} />{placeable ? tr.loadingMap : tr.noLocation}
+    <div className="pxh-detail pxd">
+      {!noMap && (
+        <div className="pxd-map">
+          <div className="pxd-map-ph"><MapPin size={24} /><span>{placeable ? tr.loadingMap : tr.noLocation}</span></div>
+          {placeable && <iframe key={t.tenantId} title={`Map of ${t.name}`} src={embedUrl(t)} loading="lazy" referrerPolicy="no-referrer-when-downgrade" allowFullScreen />}
+          {km != null && <span className="pxd-dist"><Navigation size={12} /> {fmtKm(km)}</span>}
         </div>
-        {placeable && (
-          <iframe key={t.tenantId} title={`Map of ${t.name}`} src={embedUrl(t)} loading="lazy" referrerPolicy="no-referrer-when-downgrade" allowFullScreen style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', border: 0, filter: 'saturate(.85) contrast(1.02)' }} />
-        )}
-        {km != null && <span style={{ position: 'absolute', left: 12, top: 12, padding: '5px 10px', borderRadius: 10, background: 'rgba(12,12,12,.82)', border: '1px solid rgba(211,191,162,.3)', color: GOLD, fontSize: 11, fontWeight: 900, backdropFilter: 'blur(6px)' }}>{fmtKm(km)} {tr.away}</span>}
-      </div>}
-      <div style={{ padding: '16px 16px 18px' }}>
-        <div className="pxh-dhead" style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-          <Avatar t={t} size={46} radius={14} />
-          <div style={{ minWidth: 0, flex: 1 }}>
-            <div style={{ fontSize: 16, fontWeight: 800, color: '#f7f3eb', fontFamily: '-apple-system,BlinkMacSystemFont,Inter,system-ui,sans-serif' }}>{t.name}</div>
-            {areaOf(t) && <div style={{ fontSize: 11, color: 'rgba(211,191,162,.8)', fontWeight: 700, marginTop: 2 }}>{areaOf(t)}</div>}
+      )}
+      <div className="pxd-body">
+        <div className="pxh-dhead pxd-head">
+          <Avatar t={t} size={52} radius={16} />
+          <div className="pxd-id">
+            <h3>{t.name}</h3>
+            <div className="pxd-sub"><TypeIcon size={13} /><span>{isCafe(t) ? tr.cafe : tr.restaurant}</span>{areaOf(t) && <><i>·</i><span>{areaOf(t)}</span></>}</div>
           </div>
+          {lab && <span className={`pxh-status pxd-pill ${lab.tone}`}><i /><span>{lab.text}</span></span>}
         </div>
-        {(addressLine(t) || t.address?.landmark) && (
-          <div style={{ marginTop: 12, fontSize: 12, lineHeight: 1.55, color: 'rgba(255,255,255,.62)' }}>
-            {addressLine(t)}
-            {t.address?.landmark && <div style={{ marginTop: 3, color: 'rgba(211,191,162,.7)' }}>{tr.nearLandmark} {t.address.landmark}</div>}
-          </div>
-        )}
-        {t.hours && (() => {
-          const lab = statusLabel(openStatus(t.hours), tr);
-          const off = Array.isArray(t.hours.closedDays) ? t.hours.closedDays.filter((d) => d >= 0 && d <= 6) : [];
-          return (
-            <div style={{ marginTop: 12, padding: '11px 12px', borderRadius: 14, border: '1px solid rgba(211,191,162,.14)', background: 'rgba(255,255,255,.025)' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 7, fontSize: 10, fontWeight: 900, letterSpacing: 1.4, textTransform: 'uppercase', color: 'rgba(211,191,162,.75)' }}><Clock size={12} /> {tr.hoursTitle || 'Hours'}</div>
-              {lab && <div className={`pxh-status ${lab.tone}`} style={{ fontSize: 12, marginTop: 8 }}><i /><span>{lab.text}</span></div>}
-              {(() => { const { segs, now } = todaySegments(t.hours); return segs.length ? <div style={{ marginTop: 11 }}><TimelineStrip segments={segs} nowMin={now} ariaLabel={`${tr.hoursTitle || 'Hours'} - ${lab?.text || ''}`} /></div> : null; })()}
-              <div style={{ marginTop: 8, display: 'grid', gap: 4, fontSize: 11.5, color: 'rgba(255,255,255,.6)' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10 }}><span>{tr.monFri}</span><span>{hoursRange(t.hours.weekday)}</span></div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10 }}><span>{tr.satSun}</span><span>{hoursRange(t.hours.weekend)}</span></div>
-                {off.length > 0 && <div style={{ color: 'rgba(247,243,235,.5)' }}>{tr.closedOn}: {off.map((d) => tr.days[d]).join(', ')}</div>}
+
+        <div className="pxd-actions" role="group" aria-label={t.name}>
+          {placeable && <a className="pxd-act pri" href={directionsUrl(t)} target="_blank" rel="noopener noreferrer" onClick={() => track(t.tenantId, 'directions')}><Navigation size={20} /><span>{tr.directions}</span></a>}
+          {onOrder && <button type="button" className="pxd-act" onClick={() => onOrder(t)}><BookOpenText size={20} /><span>{tr.openMenu}</span></button>}
+          {callHref && <a className="pxd-act" href={callHref} onClick={() => track(t.tenantId, 'call')}><Phone size={20} /><span>{tr.call}</span></a>}
+          <button type="button" className="pxd-act" onClick={share}><Share2 size={20} /><span>{tr.share}</span></button>
+        </div>
+
+        {(addressLine(t) || t.hours || callHref) && (
+          <div className="pxd-list">
+            {(addressLine(t) || t.address?.landmark) && (
+              <div className="pxd-row">
+                <span className="pxd-ico"><MapPin size={17} /></span>
+                <div className="pxd-txt">
+                  <b>{addressLine(t)}</b>
+                  {t.address?.landmark && <small>{tr.nearLandmark} {t.address.landmark}</small>}
+                </div>
+                <div className="pxd-tools">
+                  <button type="button" aria-label={tr.copy} onClick={copy}><Copy size={16} /></button>
+                  {placeable && <a aria-label={tr.googleMaps} href={openMapUrl(t)} target="_blank" rel="noopener noreferrer" onClick={() => track(t.tenantId, 'directions')}><ExternalLink size={16} /></a>}
+                </div>
               </div>
-            </div>
-          );
-        })()}
+            )}
+            {t.hours && (
+              <details className="pxd-row pxd-hours">
+                <summary>
+                  <span className="pxd-ico"><Clock size={17} /></span>
+                  <div className="pxd-txt"><b>{todayText || (tr.hoursTitle || 'Hours')}</b><small>{lab?.text || tr.hoursTitle}</small></div>
+                  <ChevronDown size={16} className="pxd-chev" />
+                </summary>
+                <div className="pxd-hours-body">
+                  {seg.segs.length > 0 && <TimelineStrip segments={seg.segs} nowMin={seg.now} ariaLabel={`${tr.hoursTitle || 'Hours'} - ${lab?.text || ''}`} />}
+                  <div><span>{tr.monFri}</span><span>{hoursRange(t.hours.weekday)}</span></div>
+                  <div><span>{tr.satSun}</span><span>{hoursRange(t.hours.weekend)}</span></div>
+                  {off.length > 0 && <div className="pxd-off"><span>{tr.closedOn}</span><span>{off.map((d) => tr.days[d]).join(', ')}</span></div>}
+                </div>
+              </details>
+            )}
+            {callHref && (
+              <a className="pxd-row" href={callHref} onClick={() => track(t.tenantId, 'call')}>
+                <span className="pxd-ico"><Phone size={17} /></span>
+                <div className="pxd-txt"><b>{rawPhone}</b></div>
+              </a>
+            )}
+          </div>
+        )}
+
         <DetailExtras t={t} store={sf.stores[t.tenantId]} labels={sf.highlights} offers={(t.activeOffers || []).filter((o) => o && o._id)} offerLabel={offerValue} offerTerms={(o) => offerTerms(o, tr)} />
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 9, marginTop: 14 }}>
-          {placeable && <a className="pxh-btn pri" href={directionsUrl(t)} target="_blank" rel="noopener noreferrer" onClick={() => track(t.tenantId, 'directions')} style={{ flex: '1 1 140px' }}><Navigation size={14} /> {tr.directions}</a>}
-          {onOrder && <button type="button" className="pxh-btn" onClick={() => onOrder(t)} style={{ flex: '1 1 110px' }}>{tr.openMenu} <ChevronRight size={14} /></button>}
-          {callHref && <a className="pxh-btn" href={callHref} onClick={() => track(t.tenantId, 'call')} style={{ flex: '1 1 90px' }}><Phone size={14} /> {tr.call}</a>}
-        </div>
-        {onService && (
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 9, marginTop: 9 }}>
-            {[['reservation', CalendarClock, tr.reserveNow], ['waitlist', Armchair, tr.joinWaitlist], ['pickup', ShoppingBag, tr.orderPickup]]
-              .filter(([id]) => (t.config?.customerFeatures || {})[id] !== false)
-              .map(([id, Icon, label]) => (
-                <button key={id} type="button" className="pxh-btn" onClick={() => onService(t, id)} style={{ flex: '1 1 130px' }}><Icon size={14} /> {label}</button>
-              ))}
+
+        {services.length > 0 && (
+          <div className="pxd-svc">
+            {services.map(([id, Icon, label]) => (
+              <button key={id} type="button" onClick={() => onService(t, id)}><Icon size={20} /><span>{label}</span></button>
+            ))}
           </div>
         )}
-        {placeable && (
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 9 }}>
-            <a className="pxh-btn" href={openMapUrl(t)} target="_blank" rel="noopener noreferrer" onClick={() => track(t.tenantId, 'directions')} style={{ padding: '8px 12px', fontSize: 11 }}><ExternalLink size={12} /> {tr.googleMaps}</a>
-            <button type="button" className="pxh-btn" onClick={copy} style={{ padding: '8px 12px', fontSize: 11 }}><Copy size={12} /> {tr.copy}</button>
-            <button type="button" className="pxh-btn" onClick={share} style={{ padding: '8px 12px', fontSize: 11 }}><Share2 size={12} /> {tr.share}</button>
-            {note && <span role="status" style={{ alignSelf: 'center', fontSize: 11, color: GOLD, display: 'inline-flex', alignItems: 'center', gap: 4 }}><Check size={12} />{note}</span>}
-          </div>
-        )}
+        {note && <div role="status" className="pxd-note"><Check size={13} /> {note}</div>}
         <ReportListing t={t} tr={tr} />
       </div>
     </div>
@@ -2281,7 +2299,7 @@ export default function CustomerHome() {
                           {init.audit && (
                           <div style={{ marginTop: 8, display: 'flex', flexWrap: 'wrap', gap: 4 }}>
                             {gaps.length === 0
-                              ? <span style={{ fontSize: 9, fontWeight: 800, padding: '2px 7px', borderRadius: 8, background: 'rgba(211,191,162,.14)', color: '#ece0c8' }}>✓ Complete</span>
+                              ? <span style={{ fontSize: 9, fontWeight: 800, padding: '2px 7px', borderRadius: 8, background: 'rgba(211,191,162,.14)', color: '#ece0c8' }}>Complete</span>
                               : gaps.map((g) => <span key={g} style={{ fontSize: 9, fontWeight: 800, padding: '2px 7px', borderRadius: 8, background: 'rgba(211,191,162,.14)', color: '#d3bfa2' }}>{g}</span>)}
                           </div>
                         )}
@@ -2332,7 +2350,7 @@ export default function CustomerHome() {
           <footer className="pxh-foot">
             <span className="pxh-foot-rule" aria-hidden="true"><i /></span>
             <p className="pxh-foot-hl">{lang === 'mr' ? <>छान जेवा.<br /><em>पुन्हा भेटूया.</em></> : <>Eat well.<br /><em>See you at the table.</em></>}</p>
-            <p className="pxh-foot-sub">{lang === 'mr' ? 'कोल्हापुरात, खवय्यांसाठी प्रेमाने बनवले' : 'Crafted in Kolhapur, for people who love good food'} <i className="pxh-beat" aria-label="love">♥</i></p>
+            <p className="pxh-foot-sub">{lang === 'mr' ? 'कोल्हापुरात, खवय्यांसाठी प्रेमाने बनवले' : 'Crafted in Kolhapur, for people who love good food'} <Heart size={13} className="pxh-beat" aria-label="love" /></p>
             <button type="button" className="pxh-joinbtn" onClick={() => setJoinOpen(true)}>Own a café or restaurant? Join with us</button>
             <span className="pxh-foot-mark">PRATYEKSHA</span>
           </footer>

@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import axios from 'axios';
-import { Tag, X, Check, Copy, MessageCircle, AtSign, CalendarDays, Sparkles, ChevronRight, Loader2, Ticket, Zap } from 'lucide-react';
+import { Tag, X, Check, Copy, MessageCircle, AtSign, CalendarDays, Sparkles, ChevronRight, Loader2, Ticket, Zap, Leaf, Users, Heart, Music, Building2, TreePine, PawPrint, Wifi, ParkingCircle, Snowflake, Baby, Moon, Wallet, Gem, UsersRound, Laptop } from 'lucide-react';
+const HL_ICON = { 'pure-veg': Leaf, family: Users, 'date-night': Heart, 'live-music': Music, rooftop: Building2, outdoor: TreePine, 'pet-friendly': PawPrint, wifi: Wifi, parking: ParkingCircle, ac: Snowflake, 'kids-menu': Baby, 'late-night': Moon, budget: Wallet, premium: Gem, 'group-friendly': UsersRound, 'work-friendly': Laptop };
 import API_BASE_URL from '../../shared/lib/apiBase.js';
 import { trackSF } from './homeData.js';
 import './home-v3.css';
@@ -146,7 +147,7 @@ export function DetailExtras({ t, store, labels, offers, offerLabel, offerTerms 
   return (
     <div className="pxg-detail">
       {store?.about && <p className="pxg-about">{store.about}</p>}
-      {store?.highlights?.length > 0 && <div className="pxg-chips big">{store.highlights.map((h) => <span key={h}>{labels[h] || h}</span>)}</div>}
+      {store?.highlights?.length > 0 && <div className="pxg-chips big">{store.highlights.map((h) => { const I = HL_ICON[h] || Sparkles; return <span key={h}><I size={13} aria-hidden="true" />{labels[h] || h}</span>; })}</div>}
       {store?.special && <div className="pxg-special-card"><div className="pxg-kick"><Zap size={11} /> Today's special</div><b>{store.special.title}</b>{store.special.text && <span>{store.special.text}</span>}</div>}
       {offers.length > 0 && (
         <div className="pxg-d-block"><div className="pxg-kick"><Tag size={11} /> Deals here</div>
