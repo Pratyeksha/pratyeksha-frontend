@@ -203,3 +203,8 @@
 :root .px-dish.px-dish .px-3d:focus-visible{opacity:1!important;clip:auto!important;width:auto!important;height:28px!important;padding:0 12px!important;left:14px;top:14px;overflow:visible!important;font-size:12px!important;z-index:5}
 :root .px-dish.px-dish{margin:0 0 12px!important;grid-template-columns:92px minmax(0,1fr)}
 :root .px-dish.px-dish .dv{width:92px;height:92px}
+
+/* serves: sits right beside the price */
+.px-pricewrap{display:inline-flex;align-items:center;gap:10px;min-width:0;flex-wrap:nowrap}
+.px-serves{display:inline-flex;align-items:center;gap:5px;height:24px;padding:0 9px;border-radius:999px;background:rgba(211,191,162,.1);color:var(--m-ink2);font:600 11.5px/1 var(--ap-font,system-ui);white-space:nowrap}
+.px-serves svg{color:var(--m-gold)}

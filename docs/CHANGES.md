@@ -125,3 +125,8 @@ New `src/shared/lib/realtime.js`; used by `KitchenView.jsx` and `OperatorPortal.
 ## Round: dish card v2 + tap to open 3D
 - Dish cards redesigned: soft raised card, 92px thumbnail (photo, or a serif monogram when none) with a "3D" hint, name / facts / ingredients beside it, a hairline, then price and ADD. Favourite and share are two small icons at the top right.
 - Tapping anywhere on a card (not on ADD/quantity/heart/share) opens the 3D model view screen. The old 3D button remains in the DOM for keyboard and screen-reader users.
+
+## Round: search jump, 3D screen redesign, serves beside price
+- Search suggestions: tapping a dish now closes the search, shows its category, scrolls to that dish card and flashes it (before, it only switched category).
+- 3D screen: new header (round back button, serif gold title, quiet Veg / Bestseller line). Nothing floats over the dish any more: the hint, Auto-rotate, Reset view and "View on your table" (AR, only when the device supports it) sit in a dock under the model; the chef's message is a card in the details sheet.
+- Dish cards: "Serves N" now sits right beside the price instead of in the title block.

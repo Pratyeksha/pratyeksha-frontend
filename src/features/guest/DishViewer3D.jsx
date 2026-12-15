@@ -13,7 +13,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 
 const MotionDiv = motion.div;
-import { X, RotateCw, Focus, Box, Play, Pause, Square, Volume2, Flame, Users, Tag, ChefHat, Crown, TriangleAlert, RefreshCw, Hand } from 'lucide-react';
+import { ChevronLeft, RotateCw, Focus, Box, Play, Pause, Square, Volume2, Flame, Users, Tag, ChefHat, Crown, TriangleAlert, RefreshCw, Hand } from 'lucide-react';
 import { ensureModelViewer } from './modelViewer.js';
 import { useDishVoice, VOICE_LANGS, descriptionFor } from './dishVoice.js';
 
@@ -138,6 +138,32 @@ const CSS = `
 @keyframes pxvWave{0%,100%{height:5px}50%{height:18px}}
 @media (min-width:760px){.pxv-sheet{max-width:640px;margin-left:auto;margin-right:auto;margin-top:-18px}.pxv-stage{height:min(58vh,560px)}.pxv-top{padding-left:max(18px,calc((100vw - 640px)/2))}}
 @media (prefers-reduced-motion:reduce){.pxv-root *{animation:none !important;transition:none !important}}
+/* ===== v3: premium header, clean stage (nothing floats over the dish), dock of controls ===== */
+.pxv-top{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;gap:8px;padding:calc(10px + env(safe-area-inset-top)) 14px 6px;background:#070707;border-bottom:none;text-align:center}
+.pxv-back{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;border:1px solid rgba(211,191,162,.2);background:rgba(255,255,255,.06);color:#f3ece1;transition:transform .2s}
+.pxv-back:active{transform:scale(.92)}
+.pxv-topsp{width:44px}
+.pxv-titlebox{min-width:0;display:flex;flex-direction:column;align-items:center}
+.pxv-title{font-family:ui-serif,"New York","Iowan Old Style",Georgia,serif;font-weight:600;font-size:1.45rem;line-height:1.15;letter-spacing:-.015em;background:linear-gradient(180deg,#fcf5e6,#d9c4a1);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent;max-width:100%;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.pxv-tags{justify-content:center;gap:10px;margin-top:8px}
+.pxv-tag{height:auto;padding:0;border:none;background:none;font-size:.72rem;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:rgba(243,236,225,.62);gap:6px}
+.pxv-tag.gold{color:#d9c4a1;background:none}
+.pxv-tag+.pxv-tag::before{content:"";width:3px;height:3px;border-radius:50%;background:rgba(243,236,225,.3);margin-right:4px}
+.pxv-stage{display:flex;flex-direction:column;height:min(62vh,540px);min-height:380px;background:radial-gradient(ellipse at 50% 42%,#2a2116 0%,#0d0a07 60%,#070707 100%)}
+.pxv-stage model-viewer{flex:1 1 auto;min-height:0;width:100%;height:auto}
+.pxv-dock{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;gap:10px;padding:6px 16px 18px}
+.pxv-cap{margin:0;display:inline-flex;align-items:center;gap:7px;font-size:.74rem;font-weight:500;color:rgba(243,236,225,.5)}
+.pxv-dockrow{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.pxv-pill{display:inline-flex;align-items:center;gap:7px;height:40px;padding:0 16px;border-radius:999px;border:1px solid rgba(211,191,162,.22);background:rgba(255,255,255,.06);color:#f3ece1;font-size:.8rem;font-weight:600;transition:background .2s,transform .2s}
+.pxv-pill:active{transform:scale(.95)}
+.pxv-pill[aria-pressed=true]{background:rgba(211,191,162,.18);border-color:rgba(211,191,162,.5);color:#ecdcbd}
+.pxv-pill.ar{background:linear-gradient(135deg,#f0e2c8,#cbb084);border-color:transparent;color:#1b1610;font-weight:700}
+.pxv-sheet{margin-top:0;border-radius:26px 26px 0 0}
+.pxv-chefcard{display:flex;align-items:center;gap:14px;margin:0 0 18px;padding:12px 14px;border-radius:18px;background:rgba(211,191,162,.07);border:1px solid rgba(211,191,162,.16)}
+.pxv-chefcard model-viewer{width:64px;height:84px;flex:0 0 auto}
+.pxv-chefcard small{display:block;font-size:.68rem;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:#d3bfa2;margin-bottom:4px}
+.pxv-chefcard p{margin:0;font-size:.9rem;line-height:1.5;color:rgba(243,236,225,.85)}
+
 `;
 
 const VegMark = ({ veg }) => (
@@ -159,6 +185,8 @@ export default function DishViewer3D({ item, language = 'en', primaryColor, rest
   const [attempt, setAttempt] = useState(0);
   const [rotating, setRotating] = useState(() => !(typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches));
   const [hintOn, setHintOn] = useState(true);
+  const [arOk, setArOk] = useState(false);
+  useEffect(() => { if (model !== 'ready') return undefined; const chk = () => { try { setArOk(!!viewerRef.current?.canActivateAR); } catch { setArOk(false); } }; const ids = [0, 350, 1000, 2200].map((d) => setTimeout(chk, d)); return () => ids.forEach(clearTimeout); }, [model, attempt]);
 
   useEffect(() => {
     if (!hasModel) return undefined;
@@ -278,15 +306,16 @@ export default function DishViewer3D({ item, language = 'en', primaryColor, rest
       <style>{CSS}</style>
 
       <header className="pxv-top">
+        <button ref={closeRef} type="button" className="pxv-back" aria-label={ui.close} onClick={onClose}><ChevronLeft size={22} strokeWidth={2} /></button>
         <div className="pxv-titlebox">
           <h2 className="pxv-title">{title}</h2>
           <div className="pxv-tags">
             {item.isVeg !== undefined && <span className="pxv-tag"><VegMark veg={isVeg} />{isVeg ? ui.veg : ui.nonveg}</span>}
-            {best && <span className="pxv-tag gold"><Crown size={12} />{ui.best}</span>}
-            {item.isChefSpecial && <span className="pxv-tag gold"><ChefHat size={12} />{ui.chef}</span>}
+            {best && <span className="pxv-tag gold"><Crown size={11} />{ui.best}</span>}
+            {item.isChefSpecial && <span className="pxv-tag gold"><ChefHat size={11} />{ui.chef}</span>}
           </div>
         </div>
-        <button ref={closeRef} type="button" className="pxv-iconbtn" aria-label={ui.close} onClick={onClose}><X size={20} /></button>
+        <span className="pxv-topsp" aria-hidden="true" />
       </header>
 
       <div className="pxv-scroll">
@@ -314,24 +343,19 @@ export default function DishViewer3D({ item, language = 'en', primaryColor, rest
               shadow-softness="1"
               exposure="1"
             >
-              <button slot="ar-button" type="button" className="pxv-ar"><Box size={19} />{ui.ar}</button>
             </model-viewer>
           )}
 
           {lib === 'ok' && model === 'ready' && (
             <>
-              <div className="pxv-fadebottom" />
-              <div className="pxv-ctrls">
-                <button type="button" className="pxv-iconbtn pxv-glass" aria-pressed={rotating} aria-label={ui.rotate} title={ui.rotate} onClick={() => setRotating((v) => !v)}><RotateCw size={19} /></button>
-                <button type="button" className="pxv-iconbtn pxv-glass" aria-label={ui.reset} title={ui.reset} onClick={resetView}><Focus size={19} /></button>
-              </div>
-              {hintOn && <div className="pxv-hint pxv-glass"><Hand size={14} />{ui.hint}</div>}
-              {item.isChefSpecial && item.chefurl && (
-                <div className="pxv-chef">
-                  <model-viewer src={item.chefurl} autoplay="" interaction-prompt="none" shadow-intensity="0" camera-orbit="10deg 80deg 3m" camera-target="0m 0.8m 0m" />
-                  <div className="pxv-chefsay">“{item.chefMessage || ui.chefSay}”</div>
+              <div className="pxv-dock">
+                <p className="pxv-cap"><Hand size={13} />{ui.hint}</p>
+                <div className="pxv-dockrow">
+                  <button type="button" className="pxv-pill" aria-pressed={rotating} onClick={() => setRotating((v) => !v)}><RotateCw size={16} />{ui.rotate}</button>
+                  <button type="button" className="pxv-pill" onClick={resetView}><Focus size={16} />{ui.reset}</button>
+                  {arOk && <button type="button" className="pxv-pill ar" onClick={() => { try { viewerRef.current?.activateAR(); } catch { /* AR not available */ } }}><Box size={16} />{ui.ar}</button>}
                 </div>
-              )}
+              </div>
             </>
           )}
 
@@ -356,6 +380,13 @@ export default function DishViewer3D({ item, language = 'en', primaryColor, rest
 
         <div className="pxv-sheet">
           <div className="pxv-grab" aria-hidden="true" />
+
+          {item.isChefSpecial && (item.chefMessage || item.chefurl) && (
+            <div className="pxv-chefcard">
+              {item.chefurl && <model-viewer src={item.chefurl} autoplay="" interaction-prompt="none" shadow-intensity="0" camera-orbit="10deg 80deg 3m" camera-target="0m 0.8m 0m" />}
+              <div><small>{ui.chef}</small><p>“{item.chefMessage || ui.chefSay}”</p></div>
+            </div>
+          )}
 
           {about && (
             <section className="pxv-sec">

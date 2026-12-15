@@ -10,7 +10,7 @@ import { Menu as MenuIcon } from 'lucide-react';
 import { RingGauge } from '../../shared/ui/chartKit.jsx';
 import '../../shared/ui/premium-polish.css';
 import './menuRefresh.css';
-import DishVisual, { CatGlyph } from './DishVisual';
+import DishVisual, { CatGlyph, ServesTag } from './DishVisual';
 import './appleTheme.css';
 import './menuStudio.css';
 import { useParams } from 'react-router-dom';
@@ -5969,13 +5969,18 @@ if (qrCheck === 'unverified') {
                 onMouseDown={e => {
                   // onMouseDown fires before onBlur — prevents dropdown vanishing before click
                   e.preventDefault();
+                  // Go straight to the dish: show its category, clear the search, then scroll to the card and flash it.
+                  setQuickFilter('none');
                   setSelectedCategoryId(item.categoryId);
-                  setSearchQuery(item.name); // fill search with dish name to highlight it
+                  setSearchQuery('');
+                  setHighlightId(item._id);
+                  document.activeElement?.blur?.();
                   setTimeout(() => {
-                    // Clear search entirely after navigation so dropdown disappears
-                    setSearchQuery('');
                     activeTabRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
-                  }, 80);
+                    const el = document.getElementById(`dish-${item._id}`);
+                    if (el) { const y = el.getBoundingClientRect().top + window.scrollY - 150; window.scrollTo({ top: Math.max(0, y), behavior: 'smooth' }); }
+                  }, 320);
+                  setTimeout(() => setHighlightId(null), 3200);
                 }}
                 style={{
                   display: 'flex', alignItems: 'center', gap: '14px',
@@ -6469,26 +6474,6 @@ if (qrCheck === 'unverified') {
     </span>
   )}
  
-  {/* ── SERVES BADGE ── */}
-  {item.servingSize > 0 && (
-    <span style={{
-      fontSize: '0.58rem', fontWeight: '800', padding: '2px 7px',
-      borderRadius: '4px',
-      background: 'rgba(201,168,76,0.08)',
-      color: '#c9a84c',
-      border: '1px solid rgba(201,168,76,0.22)',
-      letterSpacing: '0.3px',
-      display: 'inline-flex', alignItems: 'center', gap: '3px'
-    }}>
-      <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="#c9a84c" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-        <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
-        <circle cx="9" cy="7" r="4"/>
-        <path d="M23 21v-2a4 4 0 0 0-3-3.87"/>
-        <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
-      </svg>
-      {language === 'mr' ? `${item.servingSize} जण` : `Serves ${item.servingSize}`}
-    </span>
-  )}
 </div>
   {/* Ingredient chips. Marathi falls back to the English list; a dish with no ingredient data shows no empty "INGREDIENTS – No data provided" block at all. */}
   {(() => {
@@ -6505,8 +6490,9 @@ if (qrCheck === 'unverified') {
   <div style={styles.priceContainer} className="px-portions">
     {!item.priceHalf ? (
       <div style={styles.priceRow}>
-        <div style={{ fontSize: '1.2rem', fontWeight: '800', color: primaryColor }}>
-          ₹{item.priceFull || item.price}
+        <div className="px-pricewrap">
+          <span style={{ fontSize: '1.2rem', fontWeight: '800', color: primaryColor }}>₹{item.priceFull || item.price}</span>
+          <ServesTag n={item.servingSize} language={language} />
         </div>
         {cart[item._id] ? (
           <div style={styles.counterRowSmall}>
@@ -6537,10 +6523,13 @@ if (qrCheck === 'unverified') {
           )}
         </div>
         <div style={styles.priceRow}>
-          <span style={styles.priceLabel}>
-            {t[language].full}: <span style={{ color: primaryColor }}>
-              ₹{item.priceFull || item.price}
+          <span className="px-pricewrap">
+            <span style={styles.priceLabel}>
+              {t[language].full}: <span style={{ color: primaryColor }}>
+                ₹{item.priceFull || item.price}
+              </span>
             </span>
+            <ServesTag n={item.servingSize} language={language} />
           </span>
           {cart[`${item._id}-Full`] ? (
             <div style={styles.counterRowSmall}>

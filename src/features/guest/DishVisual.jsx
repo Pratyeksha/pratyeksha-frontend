@@ -2,7 +2,7 @@
 // generated, on-brand tile is drawn (warm gradient, plate rings and a cuisine glyph chosen from the dish / category name),
 // so every dish still has a considered visual and nothing ever shows a broken image.
 import { useState } from 'react';
-import { Box } from 'lucide-react';
+import { Box, Users } from 'lucide-react';
 import {
   Soup, Salad, Pizza, Sandwich, Beef, Fish, Cookie, IceCreamBowl, Coffee, Wine, Egg, Croissant, Drumstick, CakeSlice,
   Wheat, Carrot, CupSoda, Utensils, Martini, Beer, Milk, Popcorn, Cherry, Citrus, Shrimp, Donut, Hamburger, Leaf, Flame, Sparkles,
@@ -111,4 +111,14 @@ export function CatGlyph({ name, size = 15 }) {
 function Mono({ name }) {
   const ch = (String(name || '').trim().match(/[\p{L}\p{N}]/u) || ['•'])[0].toUpperCase();
   return <div className="dv-mono" aria-hidden="true"><span>{ch}</span></div>;
+}
+
+export function ServesTag({ n, language }) {
+  if (!(n > 0)) return null;
+  return (
+    <span className="px-serves">
+      <Users size={12} strokeWidth={2} aria-hidden="true" />
+      {language === 'mr' ? `${n} जण` : `Serves ${n}`}
+    </span>
+  );
 }
