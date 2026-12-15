@@ -1,0 +1,94 @@
+/* Menu — calm, flat, Apple-style. One accent (gold). Hairlines instead of boxes, type does the work. */
+:root{--m-ink:#f5f5f7;--m-ink2:rgba(245,241,233,.62);--m-ink3:rgba(245,241,233,.38);--m-line:rgba(255,255,255,.09);--m-fill:rgba(255,255,255,.07);--m-gold:#d3bfa2;--m-goldfill:linear-gradient(135deg,#e2d3ba,#d3bfa2 55%,#bda88a)}
+
+/* ---------- header ---------- */
+.px-head{text-align:left!important;padding:14px 20px 4px!important;background:none!important;border:none!important}
+.px-head .px-head-bar{display:flex!important;align-items:center;justify-content:space-between;gap:10px;margin:0 0 18px!important;padding:0!important;background:none!important;border:none!important;box-shadow:none!important}
+.px-head-r{display:flex;align-items:center;gap:6px;margin-left:auto}
+.px-head-r button,.px-head-r > div > button{height:34px!important;min-height:34px!important;padding:0 12px!important;border-radius:999px!important;background:var(--m-fill)!important;border:none!important;color:var(--m-ink)!important;font:600 13px/1 var(--ap-font,system-ui)!important;letter-spacing:0!important;box-shadow:none!important;white-space:nowrap}
+.px-head-r button svg{color:var(--m-gold)}
+.px-h1{margin:0!important;text-align:left!important;font:700 34px/1.08 var(--ap-font,system-ui)!important;letter-spacing:-.035em!important;background:none!important;-webkit-text-fill-color:var(--m-ink)!important;color:var(--m-ink)!important;filter:none!important}
+.px-orn,.px-pw{display:none!important}
+.px-hrow{justify-content:flex-start!important;margin-top:8px!important}
+
+/* ---------- search ---------- */
+.px-search{margin:14px 20px 4px!important;padding:0!important;background:var(--m-fill)!important;border:none!important;border-radius:14px!important;height:44px;box-shadow:none!important}
+.px-search input{font-size:16px!important;color:var(--m-ink)!important}
+.px-search svg{color:var(--m-ink3)!important}
+
+/* ---------- categories ---------- */
+.cn-wrap{top:71px!important;z-index:998!important;background:rgba(0,0,0,.84)!important;backdrop-filter:saturate(180%) blur(20px)!important;-webkit-backdrop-filter:saturate(180%) blur(20px)!important;border-bottom:1px solid var(--m-line)!important}
+.cn-wrap nav,.cn-wrap > div{padding:10px 20px!important;gap:6px!important}
+.cn{display:inline-flex!important;align-items:center;gap:6px;height:34px;min-height:34px!important;padding:0 14px!important;border-radius:999px!important;background:transparent!important;border:none!important;box-shadow:none!important;color:var(--m-ink2)!important;font:600 14px/1 var(--ap-font,system-ui)!important;transition:background .25s,color .25s}
+.cn .cn-g{opacity:.8}
+.cn[aria-pressed="true"]{background:var(--m-goldfill)!important;color:#1a1408!important}
+.cn[aria-pressed="true"] .cn-g{opacity:1}
+
+/* ---------- filters ---------- */
+.qf-row{padding:12px 20px 2px!important;gap:8px!important;-webkit-mask-image:none!important;mask-image:none!important;scroll-snap-type:none!important}
+.qf-row .qf-chip{height:32px!important;min-height:32px!important;padding:0 13px!important;border-radius:999px!important;background:transparent!important;border:1px solid var(--m-line)!important;color:var(--m-ink)!important;font:600 13px/1 var(--ap-font,system-ui)!important;box-shadow:none!important;gap:6px}
+.qf-row .qf-chip svg{width:14px;height:14px;color:var(--m-gold)}
+.qf-row .qf-chip.on,.qf-row .qf-chip[aria-pressed="true"]{background:rgba(211,191,162,.14)!important;border-color:rgba(211,191,162,.55)!important;color:var(--m-gold)!important}
+.qt-bar{display:flex;align-items:center;justify-content:space-between;padding:12px 20px 6px;color:var(--m-ink3);font:500 13px var(--ap-font,system-ui)}
+.qt-n{display:inline-flex;align-items:center;gap:10px}
+.qt-clear{display:inline-flex;align-items:center;gap:3px;border:none;background:none;color:var(--m-gold);font:600 13px var(--ap-font,system-ui);cursor:pointer;padding:0}
+.qt-r{display:inline-flex;align-items:center;gap:16px}
+.qt-btn{display:inline-flex;align-items:center;gap:5px;border:none;background:none;color:var(--m-gold);font:600 13px var(--ap-font,system-ui);cursor:pointer;padding:6px 0}
+.qt-btn:focus-visible{outline:2px solid rgba(211,191,162,.5);outline-offset:3px;border-radius:8px}
+
+/* order-again + craving: quiet single rows */
+.oa-card,.px-crave{margin:8px 20px 0!important;padding:12px 14px!important;border-radius:16px!important;background:var(--m-fill)!important;border:none!important;box-shadow:none!important}
+.oa-ico{display:none!important}
+.oa-txt small{font-size:11px!important;letter-spacing:.04em;color:var(--m-ink3)!important}
+.oa-txt b{font-size:14px!important;font-weight:600!important;color:var(--m-ink)!important}
+.oa-btn{background:none!important;border:none!important;color:var(--m-gold)!important;font:600 14px var(--ap-font,system-ui)!important;padding:6px!important}
+
+/* ---------- dish rows ---------- */
+.px-dish{display:block!important;position:relative;margin:0!important;padding:20px 20px 18px!important;background:transparent!important;border:none!important;border-bottom:1px solid var(--m-line)!important;border-radius:0!important;box-shadow:none!important;backdrop-filter:none!important}
+.px-dish:has(.dv){display:grid!important;grid-template-columns:minmax(0,1fr) 96px;column-gap:16px}
+.px-dish .px-body{min-width:0;padding:0!important}
+.px-dish .px-tags{display:none!important}
+.px-dish .px-ing{display:none!important}
+.px-dish .dv{grid-column:2;grid-row:1;width:96px;height:96px;border-radius:20px;border:none}
+.px-dish .dv-chef,.px-dish .dv-heat{display:none}
+
+/* title block: name on its own line, facts below as quiet text */
+.px-body > div:first-child{display:flex!important;flex-wrap:wrap;align-items:center;gap:4px 10px!important;margin:0 0 4px!important;padding-right:56px}
+.px-dish:has(.dv) .px-body > div:first-child{padding-right:0}
+.px-nm{flex:1 1 100%;order:0;font:600 17px/1.25 var(--ap-font,system-ui);letter-spacing:-.018em;color:var(--m-ink)}
+.px-body > div:first-child > span:first-child:not(.px-nm){order:-1;margin-right:-4px}
+.px-body > div:first-child > span:not(.px-nm){order:1;display:inline-flex!important;align-items:center;gap:4px;font-size:12px!important;font-weight:500!important;letter-spacing:0!important;padding:0!important;border:none!important;background:none!important;border-radius:0!important;color:var(--m-ink2)!important}
+.px-body > div:first-child > span[title]{order:-1;flex:0 0 auto;margin-right:-4px}
+.px-body > div:first-child .fx-badge{color:var(--m-gold)!important;font-weight:700!important}
+
+/* actions on the row: heart/share/3D become tiny ghost icons */
+.px-dish .px-heart,.px-dish .px-share{top:18px!important;width:30px!important;height:30px!important;min-width:30px!important;min-height:30px!important;background:none!important;border:none!important;box-shadow:none!important;color:var(--m-ink3)!important}
+.px-dish .px-heart{right:14px!important}.px-dish .px-share{right:44px!important}
+.px-dish:has(.dv) .px-heart{top:24px!important;right:24px!important;background:rgba(0,0,0,.45)!important;backdrop-filter:blur(10px);color:#fff!important}
+.px-dish:has(.dv) .px-share{display:none}
+.px-dish .px-3d{position:static!important;grid-column:1;display:inline-flex!important;align-items:center;gap:5px;width:auto!important;height:28px!important;min-height:28px!important;padding:0 11px!important;margin:2px 0 10px!important;border-radius:999px!important;background:var(--m-fill)!important;border:none!important;color:var(--m-gold)!important;font:600 12px var(--ap-font,system-ui)!important;flex-direction:row!important;box-shadow:none!important;justify-self:start}
+.px-dish .px-3d svg{width:13px;height:13px}
+
+/* price + add: one tidy line per portion */
+.px-dish .px-portions{margin-top:10px!important;padding:0!important;border:none!important;background:none!important;display:flex;flex-direction:column;gap:8px}
+.px-dish .px-portions > div{display:flex!important;align-items:center;justify-content:space-between;gap:12px;padding:0!important;background:none!important;border:none!important;border-radius:0!important}
+.px-portions > div > div:first-child,.px-portions > div > span:first-child{font:600 17px var(--ap-font,system-ui)!important;color:var(--m-ink)!important}
+.px-portions .priceLabel,.px-portions span[style*="font-size"]{font-size:14px}
+.px-portions button{white-space:nowrap}
+.px-portions button:not([style*="width"]){height:34px!important;min-height:34px!important;padding:0 18px!important;border-radius:999px!important;background:rgba(211,191,162,.14)!important;border:none!important;color:var(--m-gold)!important;font:700 13px var(--ap-font,system-ui)!important;letter-spacing:.02em!important;box-shadow:none!important}
+.px-portions button:active{transform:scale(.96)}
+
+/* ---- specificity + placement fixes ---- */
+:root .px-dish.px-dish{background:transparent!important;border-radius:0!important;border:none!important;border-bottom:1px solid var(--m-line)!important;box-shadow:none!important}
+.px-search{margin:14px 0 4px!important}
+.qt-btn,.qt-btn:focus,.qt-btn:active{outline:none!important}
+.qt-btn:focus-visible{outline:2px solid rgba(211,191,162,.5)!important}
+.px-body > div:first-child{padding-right:92px!important}
+.px-dish:has(.dv) .px-body > div:first-child{padding-right:0!important}
+:root .px-dish .px-3d{position:absolute!important;top:16px!important;right:48px!important;margin:0!important}
+:root .px-dish:has(.dv) .px-3d{top:80px!important;right:28px!important;background:rgba(0,0,0,.55)!important;backdrop-filter:blur(10px)}
+.px-dish .px-heart{right:16px!important}
+.px-dish:has(.dv) .px-heart{top:24px!important;right:26px!important}
+.px-portions > div > span:first-child,.px-portions .px-pl{font-size:15px!important;font-weight:600!important}
+.px-portions > div > span:first-child > span{color:var(--m-ink)!important}
+.qt-btn.qf-surprise,.qt-r .qf-surprise{border:none!important;margin-left:0!important;color:var(--m-gold)!important;background:none!important;height:auto!important;padding:6px 0!important}

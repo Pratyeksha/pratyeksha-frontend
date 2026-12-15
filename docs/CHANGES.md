@@ -98,3 +98,17 @@ New `src/shared/lib/realtime.js`; used by `KitchenView.jsx` and `OperatorPortal.
 ## Round: gold palette restored + tenant detail card
 - Menu app and Customer Home: dark-and-gold palette restored (warm black surfaces, gold-filled selected chips/tabs, gold offer pill, gold hairlines); Apple layout, type and spacing kept.
 - Tenant detail card (`PlaceDetail`) rebuilt: map with distance chip, header with status pill, 4-icon action row (Directions, Open menu, Call, Share), grouped info list (address, opening hours with expandable week, phone), highlights with icons, service tiles. No emoji anywhere (lucide icons only).
+
+## Round: menu app imagery + filter rearrangement
+- New `DishVisual.jsx`: every dish card now has an image panel. A real photo (`imageUrl`) is used when set (lazy-loaded, falls back safely on error); otherwise a generated on-brand tile (gradient, plate rings, cuisine glyph chosen from the dish/category name).
+- Category bar is now image tiles (same generated artwork, gold when selected) and sits below the top bar instead of being hidden under it.
+- "Signature dishes" rail of large image cards (chef picks / bestsellers) on the All view; tapping scrolls to the dish.
+- Filters rearranged: filter chips (Bestsellers, Most ordered, Chef's picks, Under ₹150, Favourites) on their own row; below it a results bar with dish count + Clear, and Sort / Surprise me on the right.
+- Owner portal: Menu editor has a "Dish photo" https link field with live preview. Backend: `MenuItem.imageUrl` (https only) accepted on create/update.
+
+## Round: menu app redesign, flat Apple-style (supersedes the imagery round's look)
+- Removed the generated icon tiles, boxed cards and the signature-dishes rail. Dish rows are flat with hairline separators.
+- Header: left-aligned 34px restaurant title, compact ghost buttons, iOS-style search field; ornament and logo box removed.
+- Categories: simple text pills with a small icon (gold when selected), sticky below the top bar on a blurred background.
+- Filters: outlined chips on one row; below them a results line (count, Clear, Sort, Surprise me).
+- Dish row: name on its own line, spice/serves/bestseller as quiet text, 3D and favourite as small ghost controls, one price + ADD line per portion. A dish photo (imageUrl) appears as a 96px rounded thumbnail only when the restaurant has set one; otherwise no placeholder art.

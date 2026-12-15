@@ -190,6 +190,14 @@ export default function MenuTab({
               </div>
             </div>
             <div style={{ marginBottom: '24px' }}>
+              <div style={{ fontSize: '0.55rem', color: '#b4b4b4', fontWeight: '900', letterSpacing: '1.5px', marginBottom: '10px' }}>DISH PHOTO <span style={{ color: '#969696', fontWeight: '600' }}>(https link, shown on the guest menu)</span></div>
+              <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
+                <input type="url" inputMode="url" value={editDishData.imageUrl ?? ''} onChange={e => setEditDishData(p => ({ ...p, imageUrl: e.target.value }))} placeholder="https://…/dish.jpg"
+                  style={{ flex: 1, minWidth: 0, background: '#0b0b0b', border: '1px solid rgba(211,191,162,0.16)', color: '#c2c2c2', borderRadius: '8px', padding: '9px 12px', fontSize: '0.72rem', boxSizing: 'border-box' }} />
+                {/^https:\/\//i.test(editDishData.imageUrl || '') && <img src={editDishData.imageUrl} alt="" width={44} height={44} style={{ borderRadius: 8, objectFit: 'cover', flex: '0 0 auto' }} onError={e => { e.currentTarget.style.visibility = 'hidden'; }} />}
+              </div>
+            </div>
+            <div style={{ marginBottom: '24px' }}>
               <div style={{ fontSize: '0.55rem', color: '#b4b4b4', fontWeight: '900', letterSpacing: '1.5px', marginBottom: '10px' }}>CHEF MESSAGE <span style={{ color: '#969696', fontWeight: '600' }}>(shown on menu card)</span></div>
               <textarea rows={2} value={editDishData.chefMessage ?? ''} onChange={e => setEditDishData(p => ({ ...p, chefMessage: e.target.value }))}
                 placeholder="This is my personal favorite! You'll love the flavors."
@@ -492,7 +500,7 @@ export default function MenuTab({
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '7px' }}>
                     <button type="button" onClick={() => {
                       setEditDishModal(item);
-                      setEditDishData({ name: item.name, name_mr: item.name_mr || '', price: item.price || '', priceHalf: item.priceHalf || '', priceFull: item.priceFull || '', categoryId: item.categoryId || '', spicylevel: item.spicylevel || '', servingSize: item.servingSize || 1, isVeg: item.isVeg !== false, isAvailable: item.isAvailable !== false, isChefSpecial: item.isChefSpecial || false, tags: item.tags || [], allergens: item.allergens || [], course: item.course || 1, ingredients: item.ingredients || { en: [], mr: [] }, chefMessage: item.chefMessage || '' });
+                      setEditDishData({ name: item.name, name_mr: item.name_mr || '', price: item.price || '', priceHalf: item.priceHalf || '', priceFull: item.priceFull || '', categoryId: item.categoryId || '', spicylevel: item.spicylevel || '', servingSize: item.servingSize || 1, isVeg: item.isVeg !== false, isAvailable: item.isAvailable !== false, isChefSpecial: item.isChefSpecial || false, tags: item.tags || [], allergens: item.allergens || [], course: item.course || 1, ingredients: item.ingredients || { en: [], mr: [] }, chefMessage: item.chefMessage || '', imageUrl: item.imageUrl || '' });
                     }} style={{ width: '100%', padding: '9px', background: 'rgba(211,191,162,0.04)', border: '1px solid rgba(211,191,162,0.12)', color: '#b8a27f', borderRadius: '9px', fontSize: '0.65rem', fontWeight: '900', cursor: 'pointer', letterSpacing: '0.5px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '7px', transition: 'all 0.15s' }}
                       onMouseEnter={e => { e.currentTarget.style.borderColor = 'rgba(211,191,162,0.3)'; e.currentTarget.style.color = '#d3bfa2'; e.currentTarget.style.background = 'rgba(211,191,162,0.08)'; }}
                       onMouseLeave={e => { e.currentTarget.style.borderColor = 'rgba(211,191,162,0.12)'; e.currentTarget.style.color = '#b8a27f'; e.currentTarget.style.background = 'rgba(211,191,162,0.04)'; }}

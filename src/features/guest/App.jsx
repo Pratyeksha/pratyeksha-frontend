@@ -8,7 +8,9 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { RingGauge } from '../../shared/ui/chartKit.jsx';
 import '../../shared/ui/premium-polish.css';
 import './menuRefresh.css';
+import DishVisual, { CatGlyph } from './DishVisual';
 import './appleTheme.css';
+import './menuStudio.css';
 import { useParams } from 'react-router-dom';
 import PwaInstallButton from '../../shared/ui/PwaInstallButton.jsx';
 import { AmbientBackdrop, BrandLoader } from '../../shared/ui/PremiumUI.jsx';
@@ -699,6 +701,8 @@ return allMenuItems
     return (a.name || '').localeCompare(b.name || '');
   });
 }, [allMenuItems, selectedCategoryId, searchQuery, filterVegOnly, avoidAllergens]); // eslint-disable-line react-hooks/exhaustive-deps
+
+const railCatName = (cid) => String((categoryList || []).find(c => String(c.categoryId) === String(cid))?.name || '');
 
 const shownItems = useMemo(() => {
   const priceOf = (i) => Number(i.priceHalf) || Number(i.priceFull) || Number(i.price) || 0;
@@ -5534,14 +5538,14 @@ if (qrCheck === 'unverified') {
           <PrefsMenu lang={language} /><AllergenFilter avoid={avoidAllergens} onChange={setAvoidAllergens} lang={language} color={primaryColor} /><PerksButton tenantId={tenantId} lang={language} color={primaryColor} phone={customerPhone} avoid={avoidAllergens} /><CustomerExtras lang={language} banner={false} />
         </div>
         </div>
-        <h1 onClick={() => { window.scrollTo({ top: 0, behavior: 'smooth' }); }} style={{ cursor: 'pointer', ...styles.cafeName, background: 'linear-gradient(180deg,#f6ecd7,#d3bfa2 65%,#b99f78)', WebkitBackgroundClip: 'text', backgroundClip: 'text', color: 'transparent'}}>{restaurantData?.name || 'Restaurant'}</h1>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10, margin: '10px 0 4px' }} aria-hidden="true">
+        <h1 className="px-h1" onClick={() => { window.scrollTo({ top: 0, behavior: 'smooth' }); }} style={{ cursor: 'pointer', ...styles.cafeName, background: 'linear-gradient(180deg,#f6ecd7,#d3bfa2 65%,#b99f78)', WebkitBackgroundClip: 'text', backgroundClip: 'text', color: 'transparent'}}>{restaurantData?.name || 'Restaurant'}</h1>
+        <div className="px-orn" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10, margin: '10px 0 4px' }} aria-hidden="true">
           <span style={{ width: 40, height: 1, background: 'linear-gradient(90deg, transparent, rgba(211,191,162,0.6))' }} />
           <Sparkles size={11} color="#d3bfa2" />
           <span style={{ width: 40, height: 1, background: 'linear-gradient(90deg, rgba(211,191,162,0.6), transparent)' }} />
         </div>
-        <div style={language === 'mr' ? { ...styles.poweredBy, letterSpacing: 0, fontSize: '0.7rem' } : styles.poweredBy}>{t[language].poweredBy} <img src={PRATYEKSHAA_LOGO} alt="Pratyeksha" style={{ width:86, height:'auto', verticalAlign:'middle', background:'#f7f3eb', borderRadius:5, padding:'2px 4px', margin:'0 3px' }} /> • {t[language].table} {convertToMrNumber(tableNumber)}</div>
-        <div style={{ display:'flex', justifyContent:'center', alignItems:'center', flexWrap: 'wrap', gap: 10, marginTop: 8 }}><PwaInstallButton kind="customer" compact /><SeatedTimer language={language} /></div>
+        <div className="px-pw" style={language === 'mr' ? { ...styles.poweredBy, letterSpacing: 0, fontSize: '0.7rem' } : styles.poweredBy}>{t[language].poweredBy} <img src={PRATYEKSHAA_LOGO} alt="Pratyeksha" style={{ width:86, height:'auto', verticalAlign:'middle', background:'#f7f3eb', borderRadius:5, padding:'2px 4px', margin:'0 3px' }} /> • {t[language].table} {convertToMrNumber(tableNumber)}</div>
+        <div className="px-hrow" style={{ display:'flex', justifyContent:'center', alignItems:'center', flexWrap: 'wrap', gap: 10, marginTop: 8 }}><PwaInstallButton kind="customer" compact /><SeatedTimer language={language} /></div>
       </header>
 {activeAnnouncement && !announcementDismissed && (() => {
   const typeConfig = {
@@ -5840,7 +5844,7 @@ if (qrCheck === 'unverified') {
 
 <div style={styles.searchWrapper}>
   <div style={{ position: 'relative' }}>
-    <div style={styles.searchContainer}>
+    <div style={styles.searchContainer} className="px-search">
       <Search size={18} color={primaryColor} />
       <input
         type="text"
@@ -6086,9 +6090,9 @@ if (qrCheck === 'unverified') {
 </div>
 
       {/* CATEGORY NAV */}
-      <div style={{...styles.navContainer, backgroundColor: 'rgba(0,0,0,0.72)', backdropFilter: 'saturate(180%) blur(22px)', WebkitBackdropFilter: 'saturate(180%) blur(22px)'}}>
+      <div className="cn-wrap" style={{...styles.navContainer, backgroundColor: 'rgba(0,0,0,0.72)', backdropFilter: 'saturate(180%) blur(22px)', WebkitBackdropFilter: 'saturate(180%) blur(22px)'}}>
         <nav ref={navRef} style={styles.navScroll} className="no-scrollbar">
-          <button type="button" ref={selectedCategoryId === 'all' ? activeTabRef : null} onClick={() => setSelectedCategoryId('all')} aria-pressed={selectedCategoryId === 'all'} style={{...styles.navItem, color: '#d9d2c4', ...(selectedCategoryId === 'all' ? styles.navItemActive : null)}}>
+          <button type="button" ref={selectedCategoryId === 'all' ? activeTabRef : null} onClick={() => setSelectedCategoryId('all')} aria-pressed={selectedCategoryId === 'all'} className="cn" style={{...styles.navItem, color: '#d9d2c4', ...(selectedCategoryId === 'all' ? styles.navItemActive : null)}}>
             {t[language].all}
           </button>
 {categoryList
@@ -6101,14 +6105,54 @@ if (qrCheck === 'unverified') {
     )
   )
 .map(cat => (
-    <button type="button" key={cat.categoryId} ref={selectedCategoryId === cat.categoryId ? activeTabRef : null} onClick={() => setSelectedCategoryId(cat.categoryId)} aria-pressed={selectedCategoryId === cat.categoryId} style={{...styles.navItem, color: '#d9d2c4', ...(selectedCategoryId === cat.categoryId ? styles.navItemActive : null)}}>
-      {language === 'mr' ? (cat.name_mr || cat.name || '') : (cat.name || '')}
+    <button type="button" key={cat.categoryId} ref={selectedCategoryId === cat.categoryId ? activeTabRef : null} onClick={() => setSelectedCategoryId(cat.categoryId)} aria-pressed={selectedCategoryId === cat.categoryId} className="cn" style={{...styles.navItem, color: '#d9d2c4', ...(selectedCategoryId === cat.categoryId ? styles.navItemActive : null)}}>
+      <CatGlyph name={cat.name} />{language === 'mr' ? (cat.name_mr || cat.name || '') : (cat.name || '')}
     </button>
   ))
 }
         </nav>
       </div>
 
+      {/* QUICK FILTERS + SURPRISE ME */}
+      {!searchQuery && (
+        <div className="qf-row no-scrollbar" role="toolbar" data-group="filters" aria-label={language === 'mr' ? 'झटपट फिल्टर' : 'Quick filters'}>
+          {[
+            ['best', language === 'mr' ? 'बेस्टसेलर' : 'Bestsellers', Sparkles],
+            ['top', language === 'mr' ? 'सर्वाधिक मागणी' : 'Most ordered', Flame],
+            ['chef', language === 'mr' ? 'शेफ पसंती' : "Chef's picks", Sparkles],
+            ['budget', language === 'mr' ? '₹१५० च्या आत' : 'Under ₹150', Tag],
+          ].map(([k, label, Ico]) => (
+            <button key={k} type="button" data-fx="select" aria-pressed={quickFilter === k}
+              className={`qf-chip${quickFilter === k ? ' on' : ''}`}
+              onClick={() => setQuickFilter(prev => (prev === k ? 'none' : k))}>
+              <Ico size={12} />{label}
+            </button>
+          ))}
+          {favIds.length > 0 && (
+            <button type="button" data-fx="select" aria-pressed={quickFilter === 'fav'} className={`qf-chip${quickFilter === 'fav' ? ' on' : ''}`}
+              onClick={() => setQuickFilter(prev => (prev === 'fav' ? 'none' : 'fav'))}>
+              <Heart size={12} fill={quickFilter === 'fav' ? 'currentColor' : 'none'} />{language === 'mr' ? 'आवडते' : 'Favourites'}<b className="qf-n">{favIds.length}</b>
+            </button>
+          )}
+        </div>
+      )}
+      {/* RESULTS BAR — count on the left, sort + surprise on the right */}
+      {!searchQuery && !isLoading && (
+        <div className="qt-bar">
+          <span className="qt-n" role="status">{language === 'mr' ? `${convertToMrNumber(shownItems.length)} पदार्थ` : `${shownItems.length} ${shownItems.length === 1 ? 'dish' : 'dishes'}`}{quickFilter !== 'none' && <button type="button" className="qt-clear" onClick={() => { setQuickFilter('none'); fx.select(); }}><X size={11} />{language === 'mr' ? 'फिल्टर काढा' : 'Clear'}</button>}</span>
+          <span className="qt-r">
+          <button type="button" data-fx="select" className={`qt-btn${sortMode !== 'rec' ? ' on' : ''}`}
+            onClick={() => { const nx = sortMode === 'rec' ? 'asc' : sortMode === 'asc' ? 'desc' : 'rec'; setSortMode(nx); try { if (tenantId) localStorage.setItem(`px_menu_sort_${tenantId}`, nx); } catch { /* blocked */ } }}
+            aria-label={language === 'mr' ? 'क्रमवारी बदला' : 'Change sort order'}>
+            <ArrowDownUp size={12} />
+            {sortMode === 'rec' ? (language === 'mr' ? 'शिफारस केलेले' : 'Recommended') : sortMode === 'asc' ? (language === 'mr' ? 'किंमत ↑' : 'Price: low to high') : (language === 'mr' ? 'किंमत ↓' : 'Price: high to low')}
+          </button>
+          <button type="button" className="qt-btn qf-surprise" onClick={surpriseMe}>
+            <Shuffle size={12} />{language === 'mr' ? 'काहीतरी खास!' : 'Surprise me'}
+          </button>
+          </span>
+        </div>
+      )}
       {/* ORDER AGAIN — the guest's previous meal at this place, one tap */}
       {(() => {
         if (!lastMeal || lastMealHidden || !allMenuItems.length || Object.keys(cart).length > 0 || hasPlacedInitialOrder) return null;
@@ -6132,38 +6176,6 @@ if (qrCheck === 'unverified') {
           </div>
         );
       })()}
-      {/* QUICK FILTERS + SURPRISE ME */}
-      {!searchQuery && (
-        <div className="qf-row no-scrollbar" role="toolbar" aria-label={language === 'mr' ? 'झटपट फिल्टर' : 'Quick filters'}>
-          {[
-            ['best', language === 'mr' ? 'बेस्टसेलर' : 'Bestsellers', Sparkles],
-            ['top', language === 'mr' ? 'सर्वाधिक मागणी' : 'Most ordered', Flame],
-            ['chef', language === 'mr' ? 'शेफ पसंती' : "Chef's picks", Sparkles],
-            ['budget', language === 'mr' ? '₹१५० च्या आत' : 'Under ₹150', Tag],
-          ].map(([k, label, Ico]) => (
-            <button key={k} type="button" data-fx="select" aria-pressed={quickFilter === k}
-              className={`qf-chip${quickFilter === k ? ' on' : ''}`}
-              onClick={() => setQuickFilter(prev => (prev === k ? 'none' : k))}>
-              <Ico size={12} />{label}
-            </button>
-          ))}
-          {favIds.length > 0 && (
-            <button type="button" data-fx="select" aria-pressed={quickFilter === 'fav'} className={`qf-chip${quickFilter === 'fav' ? ' on' : ''}`}
-              onClick={() => setQuickFilter(prev => (prev === 'fav' ? 'none' : 'fav'))}>
-              <Heart size={12} fill={quickFilter === 'fav' ? 'currentColor' : 'none'} />{language === 'mr' ? 'आवडते' : 'Favourites'}<b className="qf-n">{favIds.length}</b>
-            </button>
-          )}
-          <button type="button" data-fx="select" className={`qf-chip${sortMode !== 'rec' ? ' on' : ''}`}
-            onClick={() => { const nx = sortMode === 'rec' ? 'asc' : sortMode === 'asc' ? 'desc' : 'rec'; setSortMode(nx); try { if (tenantId) localStorage.setItem(`px_menu_sort_${tenantId}`, nx); } catch { /* blocked */ } }}
-            aria-label={language === 'mr' ? 'क्रमवारी बदला' : 'Change sort order'}>
-            <ArrowDownUp size={12} />
-            {sortMode === 'rec' ? (language === 'mr' ? 'शिफारस केलेले' : 'Recommended') : sortMode === 'asc' ? (language === 'mr' ? 'किंमत ↑' : 'Price: low to high') : (language === 'mr' ? 'किंमत ↓' : 'Price: high to low')}
-          </button>
-          <button type="button" className="qf-chip qf-surprise" onClick={surpriseMe}>
-            <Shuffle size={12} />{language === 'mr' ? 'काहीतरी खास!' : 'Surprise me'}
-          </button>
-        </div>
-      )}
       {!searchQuery && craving && !cart[craving.it._id] && (
         <button type="button" className="px-crave fx-rise" onClick={() => {
           fx.tap?.();
@@ -6179,7 +6191,7 @@ if (qrCheck === 'unverified') {
           <span className="go">{language === 'mr' ? 'पाहा' : 'SHOW ME'}</span>
         </button>
       )}
-      {(quickFilter !== 'none' || searchQuery.trim()) && shownItems.length > 0 && (
+      {searchQuery.trim() && shownItems.length > 0 && (
         <div className="px-count" role="status">
           <span>{language === 'mr' ? `${convertToMrNumber(shownItems.length)} पदार्थ` : `${shownItems.length} ${shownItems.length === 1 ? 'dish' : 'dishes'}`}</span>
           <button type="button" onClick={() => { setQuickFilter('none'); setSearchQuery(''); fx.select(); }}>{language === 'mr' ? 'सर्व काढा' : 'Clear all'}</button>
@@ -6305,7 +6317,7 @@ if (qrCheck === 'unverified') {
     <Share2 size={14} />
   </button>
 )}
-<div style={styles.tagContainer}>
+<div style={styles.tagContainer} className="px-tags">
   {/* Chef Pick — ONLY when isChefSpecial is explicitly true */}
   {item.isChefSpecial === true && (
     <div className="fx-badge" style={styles.chefTag}>
@@ -6314,7 +6326,8 @@ if (qrCheck === 'unverified') {
     </div>
   )}
 </div>
-<div style={styles.itemContentLeft}>
+{item.imageUrl && <DishVisual item={item} catName={railCatName(item.categoryId)} chefLabel={item.isChefSpecial === true ? (language === 'mr' ? 'शेफ पसंती' : 'Chef pick') : ''} />}
+<div style={styles.itemContentLeft} className="px-body">
 <div style={{
   fontSize: '1.12rem', fontWeight: '700', color: '#fff', lineHeight: 1.3,
   display: 'flex', alignItems: 'center', gap: '6px',
@@ -6351,7 +6364,7 @@ if (qrCheck === 'unverified') {
   )}
  
   {/* Dish name */}
-  {language === 'mr' ? (item.name_mr || item.name) : item.name}
+  <span className="px-nm">{language === 'mr' ? (item.name_mr || item.name) : item.name}</span>
  
   {/* ── ENGINEERING BADGE: BESTSELLER (gold) ── */}
 {/* ── BESTSELLER badge: isBestSeller field (auto-computed) OR star quadrant ── */}
@@ -6497,7 +6510,7 @@ if (qrCheck === 'unverified') {
     )}
   </div>
                </div>
-                <button type="button" style={{...styles.view3dBtn, background: primaryColor}} onClick={() => { ensureModelViewer(); setActiveModel(item); }} onPointerEnter={ensureModelViewer} onFocus={ensureModelViewer} aria-label={`${t[language].view3d} — ${item.name}`}><Box size={19} strokeWidth={2.2} />{t[language].view3d}</button>
+                <button type="button" className="px-3d" style={{...styles.view3dBtn, background: primaryColor}} onClick={() => { ensureModelViewer(); setActiveModel(item); }} onPointerEnter={ensureModelViewer} onFocus={ensureModelViewer} aria-label={`${t[language].view3d} — ${item.name}`}><Box size={19} strokeWidth={2.2} />{t[language].view3d}</button>
               </div>
             ))}
       {/* End of the list: a friendly full stop instead of the page just stopping. */}
