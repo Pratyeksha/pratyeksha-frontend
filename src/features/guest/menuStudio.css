@@ -92,3 +92,37 @@
 .px-portions > div > span:first-child,.px-portions .px-pl{font-size:15px!important;font-weight:600!important}
 .px-portions > div > span:first-child > span{color:var(--m-ink)!important}
 .qt-btn.qf-surprise,.qt-r .qf-surprise{border:none!important;margin-left:0!important;color:var(--m-gold)!important;background:none!important;height:auto!important;padding:6px 0!important}
+
+/* ---- ingredients: quiet, readable line of text ---- */
+.px-dish .px-ing{display:block!important;margin:2px 0 0!important;padding:0!important;font-size:13px;line-height:1.45;color:var(--m-ink2);display:-webkit-box!important;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.px-dish .px-ing span{display:inline!important;background:none!important;border:none!important;padding:0!important;margin:0!important;border-radius:0!important;font-size:13px!important;color:inherit!important;font-weight:400!important}
+.px-dish .px-ing span:not(:last-child)::after{content:" · ";color:var(--m-ink3);white-space:pre}
+.px-dish .px-ing span.more{color:var(--m-gold)!important;font-weight:600!important}
+.px-dish .px-ing span.more::before{content:"";}
+
+/* ---- action cluster: heart · share · 3D, evenly spaced, never overlapping ---- */
+:root .px-dish .px-heart,:root .px-dish .px-share,:root .px-dish .px-3d{position:absolute!important;top:16px!important;width:32px!important;height:32px!important;min-width:32px!important;min-height:32px!important;padding:0!important;margin:0!important;border-radius:50%!important;display:grid!important;place-items:center;background:var(--m-fill)!important;border:none!important;color:var(--m-ink2)!important;box-shadow:none!important;font-size:0!important;gap:0!important}
+:root .px-dish .px-heart{right:16px!important}
+:root .px-dish .px-share{right:54px!important}
+:root .px-dish .px-3d{right:92px!important;color:var(--m-gold)!important}
+:root .px-dish .px-heart svg,:root .px-dish .px-share svg,:root .px-dish .px-3d svg{width:16px!important;height:16px!important}
+.px-body > div:first-child{padding-right:132px!important}
+/* with a photo: cluster sits on the photo's lower edge */
+:root .px-dish:has(.dv) .px-heart,:root .px-dish:has(.dv) .px-share,:root .px-dish:has(.dv) .px-3d{top:84px!important;width:28px!important;height:28px!important;min-width:28px!important;min-height:28px!important;background:rgba(0,0,0,.55)!important;backdrop-filter:blur(10px);color:#fff!important}
+:root .px-dish:has(.dv) .px-share{display:grid!important}
+:root .px-dish:has(.dv) .px-heart{right:26px!important}
+:root .px-dish:has(.dv) .px-share{right:58px!important}
+:root .px-dish:has(.dv) .px-3d{right:90px!important;color:#e2d3ba!important}
+:root .px-dish:has(.dv) .px-heart svg,:root .px-dish:has(.dv) .px-share svg,:root .px-dish:has(.dv) .px-3d svg{width:14px!important;height:14px!important}
+:root .px-dish .px-ing span{background:none!important;border:none!important;padding:0!important;border-radius:0!important;color:inherit!important;text-transform:capitalize}
+:root .px-dish .px-ing span.more{color:var(--m-gold)!important;text-transform:none}
+
+/* ---- photo thumbnail base (re-stated) ---- */
+.dv{position:relative;overflow:hidden;border-radius:20px;background:#0d0c0a;isolation:isolate}
+.dv img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.dv-shade{position:absolute;inset:0;background:linear-gradient(180deg,transparent 55%,rgba(0,0,0,.38));pointer-events:none}
+:root .px-dish:has(.dv){align-items:start!important}
+:root .px-dish:has(.dv) .dv{align-self:start;grid-column:2;grid-row:1 / span 2;width:96px;height:96px}
+:root .px-dish:has(.dv) .px-body{grid-column:1;grid-row:1}
+:root .px-body .fx-badge{background:none!important;border:none!important;padding:0!important;border-radius:0!important}
+:root .px-body .fx-badge{animation:none!important;background-image:none!important;-webkit-mask-image:none!important;mask-image:none!important;filter:none!important}

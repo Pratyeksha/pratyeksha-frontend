@@ -112,3 +112,7 @@ New `src/shared/lib/realtime.js`; used by `KitchenView.jsx` and `OperatorPortal.
 - Categories: simple text pills with a small icon (gold when selected), sticky below the top bar on a blurred background.
 - Filters: outlined chips on one row; below them a results line (count, Clear, Sort, Surprise me).
 - Dish row: name on its own line, spice/serves/bestseller as quiet text, 3D and favourite as small ghost controls, one price + ADD line per portion. A dish photo (imageUrl) appears as a 96px rounded thumbnail only when the restaurant has set one; otherwise no placeholder art.
+
+## Round: ingredients + action icons
+- Ingredients now show on every dish row as a quiet two-line list (up to 6, "+N" for the rest).
+- Favourite, share and 3D are an evenly spaced row of 32px icon buttons (28px on the photo when a dish has one), so they can no longer overlap each other or the dish name.

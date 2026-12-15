@@ -6450,8 +6450,8 @@ if (qrCheck === 'unverified') {
     if (!Array.isArray(ingList) || ingList.length === 0) return null;
     return (
       <div className="px-ing">
-        {ingList.slice(0, 4).map((ing, idx) => <span key={idx}>{ing}</span>)}
-        {ingList.length > 4 && <span className="more">+{ingList.length - 4}</span>}
+        {ingList.slice(0, 6).map((ing, idx) => <span key={idx}>{ing}</span>)}
+        {ingList.length > 6 && <span className="more">+{ingList.length - 6}</span>}
       </div>
     );
   })()}
