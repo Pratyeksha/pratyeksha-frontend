@@ -130,3 +130,8 @@ New `src/shared/lib/realtime.js`; used by `KitchenView.jsx` and `OperatorPortal.
 - Search suggestions: tapping a dish now closes the search, shows its category, scrolls to that dish card and flashes it (before, it only switched category).
 - 3D screen: new header (round back button, serif gold title, quiet Veg / Bestseller line). Nothing floats over the dish any more: the hint, Auto-rotate, Reset view and "View on your table" (AR, only when the device supports it) sit in a dock under the model; the chef's message is a card in the details sheet.
 - Dish cards: "Serves N" now sits right beside the price instead of in the title block.
+
+## Customer Home studio redesign
+- New `src/features/guest/homeStudio.css` (imported in `CustomerHome.jsx`): flat, hairline, serif-display language matching the menu app; one gold accent.
+- Top bar, hero headline (serif), search, welcome card, uppercase gold-underline type tabs, ghost outlined chips, serif section titles, slimmer deal/tonight cards, larger place tiles.
+- Deep pass: compact Map pill and round Ask button (no content overlap), calmer tenant cards (no sparkles/shine/float, 16:7 cover, 22px serif name), tighter section rhythm.

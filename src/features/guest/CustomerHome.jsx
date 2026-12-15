@@ -19,6 +19,7 @@ import { DonutRing, RingGauge, ChartLegend, TimelineStrip } from '../../shared/u
 import '../../shared/ui/premium-polish.css';
 import './homeRefresh.css';
 import './appleTheme.css';
+import './homeStudio.css';
 import ChatLauncher from './chat/ChatLauncher.jsx';
 import { useStorefronts, usePlatformStats } from './homeData.js';
 import { TileExtras, DealsSection, TonightSection, DetailExtras, HighlightFilter, JoinSheet } from './HomeGrowth.jsx';
