@@ -72,7 +72,7 @@
 .pxg-d-date{color:#9cc4b8!important;font-weight:700!important;letter-spacing:.05em}
 .pxg-d-links{display:flex;gap:8px;flex-wrap:wrap}
 .pxg-link{display:inline-flex;align-items:center;gap:7px;padding:10px 14px;border-radius:12px;border:1px solid rgba(255,255,255,.14);color:#f7f3eb;text-decoration:none;font:700 12px/1 -apple-system,BlinkMacSystemFont,Inter,system-ui,sans-serif;transition:background .2s}
-.pxg-link:hover{background:rgba(255,255,255,.06)}.pxg-link.wa{border-color:rgba(52,211,153,.4);color:#8fe0b6;background:rgba(52,211,153,.07)}
+.pxg-link:hover{background:rgba(255,255,255,.06)}.pxg-link.wa{border-color:rgba(211,191,162,.4);color:#e3d3b6;background:rgba(211,191,162,.07)}
 
 /* ───────── claim sheet + ticket ───────── */
 .pxg-scrim{position:fixed;inset:0;z-index:10050;background:rgba(0,0,0,.7);display:flex;align-items:flex-end;justify-content:center;animation:pxgFade .2s both}
@@ -92,7 +92,7 @@
 .pxg-go:disabled{opacity:.7;cursor:wait}
 .pxg-spin{animation:pxgSpin 1s linear infinite}
 .pxg-ticket{text-align:center;padding:8px 0 4px}
-.pxg-tk-top{display:inline-flex;align-items:center;gap:7px;color:#8fe0b6;font:800 11px/1 -apple-system,BlinkMacSystemFont,Inter,system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase}
+.pxg-tk-top{display:inline-flex;align-items:center;gap:7px;color:#e3d3b6;font:800 11px/1 -apple-system,BlinkMacSystemFont,Inter,system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase}
 .pxg-tk-offer{margin:16px 0 4px;font:400 34px/1.1 -apple-system,BlinkMacSystemFont,Inter,system-ui,sans-serif;color:#e8d5b0}.pxg-tk-rest{font:500 13px/1.4 -apple-system,BlinkMacSystemFont,Inter,system-ui,sans-serif;color:rgba(247,243,235,.65)}
 .pxg-tk-code{margin:20px auto 0;display:flex;align-items:center;justify-content:center;gap:12px;padding:16px 18px;border-radius:16px;border:1.5px dashed rgba(211,191,162,.5);background:rgba(211,191,162,.06)}
 .pxg-tk-code span{font:800 26px/1 ui-monospace,Menlo,monospace;letter-spacing:.14em;color:#f7f3eb}

@@ -12,6 +12,7 @@
  * Requires: react-router-dom, axios, socket.io-client, recharts,
  * lucide-react (all already in the Pratyeksha dependency tree).
  */
+import StatusPage from '../../shared/ui/StatusPage.jsx';
 import React, { useState, useEffect, useCallback, useMemo, useRef, createContext, useContext, useId } from 'react';
 import SupportContact from '../auth/SupportContact.jsx';
 import { Routes, Route, NavLink, useParams, useNavigate, Navigate, useLocation } from 'react-router-dom';
@@ -1142,12 +1143,14 @@ const AuthErrorScreen = () => {
   // The launcher jumps straight to the remembered outlet, so a mistyped or removed outlet left no way to pick another one.
   const switchOutlet = () => { try { localStorage.removeItem(LAST_TENANT_KEY); } catch (e) {} navigate('/owner'); };
   return (
-    <PxAuthShell art={PxCrown} headline="Grow Your Café & Restaurant Business" sub="Smarter Tools. Greater Insights.">
-      <PxCard icon={WifiOff} title={authBlocked ? 'Account unavailable' : "Couldn't reach the server"} subtitle={<span style={{ whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>{authErrorDetail || 'Something went wrong checking your account.'}</span>}>
-        <PxButton type="button" icon={RefreshCcw} onClick={retryAuth}>Retry</PxButton>
-        <div style={{ textAlign: 'center', marginTop: 8 }}><PxLink onClick={switchOutlet}>Switch to a different outlet</PxLink></div>
-      </PxCard>
-    </PxAuthShell>
+    <StatusPage
+      variant={authBlocked ? 'forbidden' : (typeof navigator !== 'undefined' && navigator.onLine === false ? 'offline' : 'error')}
+      title={authBlocked ? 'Account unavailable' : undefined}
+      detail={authErrorDetail || undefined}
+      home={false}
+      onRetry={retryAuth}
+      actions={[{ label: 'Retry', onClick: retryAuth, primary: true, icon: 'retry' }, { label: 'Switch outlet', onClick: switchOutlet }]}
+    />
   );
 };
 

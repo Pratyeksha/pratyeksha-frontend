@@ -44,6 +44,7 @@ import { fx, PrefsMenu, CustomerExtras } from './customerFx.jsx';
 import ExtraItemsSheet from './ExtraItemsSheet.jsx';
 import DietToggle, { SeatedTimer } from './DietToggle.jsx';
 import InvalidQrScreen from './InvalidQrScreen.jsx';
+import StatusPage from '../../shared/ui/StatusPage.jsx';
 import { useBillStatus, BillWaitingScreen, ApprovedBillCard } from './billFlow.jsx';
 const BASE_URL = API_BASE_URL;
 const PRATYEKSHAA_LOGO = '/pratyeksha-logo.png';
@@ -4027,19 +4028,7 @@ if (notificationBannerView) return notificationBannerView;
 // An unknown / removed outlet (menu API 404) used to be blocked only on the table-QR path; the counter / directory flow
 // returned before that check and let a guest register, order and reserve at an outlet that does not exist.
 if (sessionBlocked && isCounterScan) {
-  return (
-    <CustomerShell>
-      <div style={{ marginTop: '18vh', maxWidth: '340px' }}>
-        <AlertCircle size={34} color="#d3bfa2" />
-        <h2 style={{ margin: '16px 0 8px', fontFamily: '-apple-system,BlinkMacSystemFont,Inter,system-ui,sans-serif', fontWeight: 500, color: '#f7f3eb', fontSize: '1.35rem' }}>
-          {language === 'mr' ? 'हे रेस्टॉरंट सापडले नाही' : "We couldn't find this restaurant"}
-        </h2>
-        <p style={{ margin: 0, color: 'rgba(255,255,255,0.6)', fontSize: '0.85rem', lineHeight: 1.6 }}>
-          {language === 'mr' ? 'कृपया लिंक तपासा किंवा रेस्टॉरंटच्या QR कोडमधून पुन्हा उघडा.' : 'Please check the link, or open it again from the restaurant\'s QR code.'}
-        </p>
-      </div>
-    </CustomerShell>
-  );
+  return <StatusPage variant="restaurant" lang={language} />;
 }
 
 // ── COUNTER / DIRECTORY FLOW — early return (all hooks already declared above) ──
@@ -4514,81 +4503,39 @@ if (registrationStep === 'confirm' && waitlistEntry) {
     return (
       <CustomerShell centered={false} scrollRef={scrollRef}>
         {/* Sticky top bar */}
-        <div style={{
-          position: 'sticky', top: 0, zIndex: 10,
-          background: PX.glassBar,
-          backdropFilter: 'blur(12px)',
-          borderBottom: '1px solid rgba(211,191,162,0.07)',
-          padding: '14px 20px',
-          display: 'flex', alignItems: 'center', gap: '14px'
-        }}>
-          <button type="button" onClick={() => setRegistrationStep('mode')} style={{
-            width: '36px', height: '36px', borderRadius: '13px',
-            background: 'rgba(211,191,162,0.05)',
-            border: '1px solid rgba(211,191,162,0.1)',
-            color: 'rgba(211,191,162,0.62)', cursor: 'pointer',
-            display: 'flex', alignItems: 'center', justifyContent: 'center',
-            flexShrink: 0, transition: 'all 0.15s'
-          }}
-            onMouseEnter={e => { e.currentTarget.style.borderColor = 'rgba(211,191,162,0.25)'; }}
-            onMouseLeave={e => { e.currentTarget.style.borderColor = 'rgba(211,191,162,0.1)'; }}
-          >
-            <ArrowLeft size={16} strokeWidth={1.5} />
+        <div className="pxf-bar">
+          <button type="button" className="pxf-back" onClick={() => setRegistrationStep('mode')} aria-label={language === 'mr' ? 'मागे' : 'Back'}>
+            <ArrowLeft size={18} strokeWidth={1.9} />
           </button>
-          <div>
-            <div style={{
-              fontSize: '0.7rem', fontWeight: '900', color: '#d3bfa2', letterSpacing: '0.3px'
-            }}>
-{counterMode === 'dine-in'
-                ? (language === 'mr' ? 'रांगेत नोंदणी' : 'Join Waitlist')
-                : counterMode === 'reservation'
-                ? (language === 'mr' ? 'टेबल बुकिंग' : 'Reserve a Table')
-                : (language === 'mr' ? 'पिकअप ऑर्डर' : 'Schedule Pickup')}
-            </div>
-            <div style={{ fontSize: '0.56rem', color: 'rgba(211,191,162,0.62)', marginTop: '2px' }}>
-              {restaurantData?.name}
-            </div>
-          </div>
+          <div className="pxf-bar-mid">{restaurantData?.name}</div>
+          <span className="pxf-bar-sp" aria-hidden="true" />
         </div>
 
 <div style={{ padding: '28px 22px 40px', maxWidth: '440px', margin: '0 auto', width: '100%' }}>
   
-          {/* Mode indicator badge */}
-          <div style={{
-            display: 'flex', alignItems: 'center', gap: '14px',
-            padding: '16px 18px', marginBottom: '28px',
-            background: PX.card,
-            border: '1px solid rgba(211,191,162,0.09)',
-            borderRadius: '20px'
-          }}>
-            <div style={{
-              width: '42px', height: '42px', borderRadius: '16px', flexShrink: 0,
-              background: 'rgba(211,191,162,0.07)',
-              border: '1px solid rgba(211,191,162,0.18)',
-              display: 'flex', alignItems: 'center', justifyContent: 'center'
-            }}>
-{counterMode === 'dine-in'
-                ? <Armchair size={19} color="#d3bfa2" strokeWidth={1.5} />
+          {/* Flow header */}
+          <div className="pxf-hero">
+            <span className="pxf-ico">
+              {counterMode === 'dine-in'
+                ? <Armchair size={22} strokeWidth={1.7} />
                 : counterMode === 'reservation'
-                ? <CalendarClock size={19} color="#d3bfa2" strokeWidth={1.5} />
-                : <ShoppingBag size={19} color="#d3bfa2" strokeWidth={1.5} />}
-            </div>
-            <div>
-              <div style={{ fontSize: '0.82rem', fontWeight: '900', color: '#d3bfa2', marginBottom: '3px' }}>
-{counterMode === 'dine-in'
-                  ? (language === 'mr' ? 'डाइन-इन वेटलिस्ट' : 'Dine-In Waitlist')
-                  : counterMode === 'reservation'
-                  ? (language === 'mr' ? 'टेबल बुकिंग' : 'Reserve a Table')
-                  : (language === 'mr' ? 'पिकअप ऑर्डर' : 'Pickup Order')}
-              </div>
-              <div style={{ fontSize: '0.62rem', color: 'rgba(255,255,255,0.52)', fontWeight: '500' }}>
-                {isDineIn
-                  ? (avgWaitData?.queueLength
-                    ? `${avgWaitData.queueLength} ahead · ~${avgWaitData.estimatedWait || 20} min`
-                    : 'Live queue tracking')
-                  : 'Choose your pickup slot'}
-              </div>
-            </div>
+                ? <CalendarClock size={22} strokeWidth={1.7} />
+                : <ShoppingBag size={22} strokeWidth={1.7} />}
+            </span>
+            <h1>
+              {counterMode === 'dine-in'
+                ? (language === 'mr' ? 'रांगेत नाव नोंदवा' : 'Join the waitlist')
+                : counterMode === 'reservation'
+                ? (language === 'mr' ? 'टेबल बुक करा' : 'Reserve a table')
+                : (language === 'mr' ? 'पिकअप ऑर्डर' : 'Schedule a pickup')}
+            </h1>
+            <p>
+              {counterMode === 'dine-in'
+                ? (language === 'mr' ? 'नाव द्या, टेबल तयार होताच आम्ही कळवू.' : 'Leave your name and we will tell you the moment your table is ready.')
+                : counterMode === 'reservation'
+                ? (language === 'mr' ? 'तारीख व वेळ निवडा आणि आधीच ऑर्डर द्या.' : 'Pick a date and time, and pre-order if you like.')
+                : (language === 'mr' ? 'पिकअपची वेळ निवडा, तयार असताना घेऊन जा.' : 'Choose a pickup slot and collect it fresh.')}
+            </p>
           </div>
 
           {/* Name + mobile (hidden for a remembered guest) */}

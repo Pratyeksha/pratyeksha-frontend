@@ -1,0 +1,63 @@
+/* Concierge chat — flat, calm, premium. Matches Customer Home: serif display, hairlines, one gold accent. */
+.pxc-root{--line:rgba(255,255,255,.09)}
+.pxc-root::after{display:none!important}
+.pxc-root .pxc-head{padding:calc(12px + env(safe-area-inset-top,0px)) 16px 12px!important;background:rgba(10,10,10,.86)!important;backdrop-filter:saturate(180%) blur(20px);-webkit-backdrop-filter:saturate(180%) blur(20px);border-bottom:1px solid var(--line)!important}
+.pxc-root .pxc-head::after{display:none!important}
+.pxc-root .pxc-icon{width:36px!important;height:36px!important;border-radius:50%!important;border:0!important;background:rgba(255,255,255,.08)!important}
+.pxc-root .pxc-icon.wide{padding:0 14px!important;border-radius:999px!important}
+.pxc-root .pxc-title strong{font-size:19px!important;font-weight:600!important;letter-spacing:-.01em!important}
+.pxc-root .pxc-title span{font-size:12px!important;color:rgba(245,241,233,.55)!important}
+.pxc-root .pxc-title i.on{animation:none!important;box-shadow:none!important}
+
+/* welcome: left aligned, quiet */
+.pxc-root .pxc-hero{align-items:flex-start!important;text-align:left!important;padding:18px 4px 6px!important}
+.pxc-root .pxc-hero-orb{animation:none!important;margin-bottom:18px!important;transform:scale(.62);transform-origin:left top;height:76px}
+.pxc-root .pxc-hero-orb::before{display:none!important}
+.pxc-root .pxc-hero h2{font-size:clamp(30px,8.6vw,38px)!important;font-weight:600!important;letter-spacing:-.02em!important;background:none!important;-webkit-text-fill-color:#f6ecd8!important;color:#f6ecd8!important}
+.pxc-root .pxc-hero p{margin:10px 0 16px!important;font-size:15px!important;line-height:1.55!important;color:rgba(245,241,233,.6)!important;max-width:none!important}
+.pxc-root .pxc-stats{justify-content:flex-start!important;margin:0 0 18px!important}
+.pxc-root .pxc-stats>*{border:0!important;background:rgba(255,255,255,.07)!important;font-size:12.5px!important;padding:6px 12px!important}
+
+/* quick actions: hairline list rows */
+.pxc-root .pxc-tiles{grid-template-columns:1fr!important;gap:0!important;border-top:1px solid var(--line)}
+.pxc-root .pxc-tile{border:0!important;border-bottom:1px solid var(--line)!important;border-radius:0!important;background:none!important;box-shadow:none!important;transform:none!important;padding:14px 4px!important;gap:14px!important}
+.pxc-root .pxc-tile::after{display:none!important}
+.pxc-root .pxc-tile:hover,.pxc-root .pxc-tile:active{background:rgba(211,191,162,.06)!important}
+.pxc-root .pxc-tile>span:first-child{flex:none;transform:scale(.82);transform-origin:center;margin:-4px -4px -4px -2px}
+.pxc-root .pxc-tile b{font-size:16px!important;font-weight:600!important}
+.pxc-root .pxc-tile small{font-size:13px!important;margin-top:3px!important;color:rgba(245,241,233,.5)!important}
+.pxc-root .pxc-tile::before{content:'';order:3;margin-left:auto;width:8px;height:8px;border-top:1.6px solid rgba(245,241,233,.35);border-right:1.6px solid rgba(245,241,233,.35);transform:rotate(45deg);flex:none}
+.pxc-root .pxc-tile>span:last-child{order:2}
+
+/* messages: bot = plain text, user = solid gold bubble */
+.pxc-root .pxc-day{font-size:11px!important;color:rgba(245,241,233,.35)!important}
+.pxc-root .pxc-day::before,.pxc-root .pxc-day::after{background:var(--line)!important}
+.pxc-root .pxc-msg.bot .pxc-bubble{background:none!important;border:0!important;box-shadow:none!important;backdrop-filter:none!important;padding:2px 0 0!important;border-radius:0!important;font-size:15.5px!important;line-height:1.55!important}
+.pxc-root .pxc-msg.bot .pxc-bubble::before{display:none!important}
+.pxc-root .pxc-msg.user .pxc-bubble{background:#e3d3b6!important;box-shadow:none!important;border-radius:20px 20px 6px 20px!important;font-size:15.5px!important}
+.pxc-root .pxc-msg.user .pxc-time{display:none}
+.pxc-root .pxc-time{font-size:11px!important;color:rgba(245,241,233,.32)!important}
+.pxc-root .pxc-av{transform:scale(.85)}
+
+/* result cards, chips, buttons */
+.pxc-root .pxc-card,.pxc-root .pxc-offer,.pxc-root .pxc-ticket{border-radius:22px!important;box-shadow:none!important;border:1px solid var(--line)!important;background:#141414!important}
+.pxc-root .pxc-btn.primary{border-radius:999px!important;box-shadow:none!important;background:#e3d3b6!important;color:#1a140a!important}
+.pxc-root .pxc-btn.ghost{border-radius:999px!important;background:rgba(255,255,255,.08)!important;border:0!important}
+.pxc-root .pxc-chip{border:1px solid var(--line)!important;background:transparent!important;color:rgba(245,241,233,.85)!important;padding:9px 15px!important;font-size:13px!important;box-shadow:none!important;transform:none!important}
+.pxc-root .pxc-chip:hover{background:rgba(211,191,162,.1)!important}
+.pxc-root .pxc-actions .pxc-mini{border:0!important;background:rgba(255,255,255,.06)!important}
+
+/* composer */
+.pxc-root .pxc-foot{background:linear-gradient(0deg,#0a0a0a 70%,rgba(10,10,10,0))!important}
+.pxc-root .pxc-composer{border:0!important;background:rgba(255,255,255,.09)!important;box-shadow:none!important;animation:none!important;border-radius:28px!important;padding:5px 5px 5px 18px!important}
+.pxc-root .pxc-composer:focus-within{box-shadow:0 0 0 1.5px rgba(211,191,162,.55)!important}
+.pxc-root .pxc-roundbtn{background:rgba(255,255,255,.1)!important}
+.pxc-root .pxc-roundbtn.gold{background:#e3d3b6!important;box-shadow:none!important;color:#1a140a!important}
+.pxc-root .pxc-roundbtn.gold:hover{transform:none!important}
+.pxc-root .pxc-legal{font-size:11px!important;color:rgba(245,241,233,.32)!important}
+.pxc-root .pxc-hero-orb{display:none!important}
+.pxc-root .pxc-hero{padding-top:26px!important}
+.pxc-root .pxc-head{gap:12px!important}
+.pxc-root .pxc-icon.wide{flex:none!important;width:auto!important;min-width:64px;height:36px!important;position:static!important}
+.pxc-root .pxc-composer::before,.pxc-root .pxc-composer::after{display:none!important}
+.pxc-root .pxc-foot::before,.pxc-root .pxc-foot::after{display:none!important}

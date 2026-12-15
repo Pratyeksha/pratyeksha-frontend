@@ -10,3 +10,4 @@
 @keyframes pxlPulse { 0% { box-shadow: 0 12px 32px rgba(0,0,0,.5), 0 0 0 0 rgba(211,191,162,.5); } 70%, 100% { box-shadow: 0 12px 32px rgba(0,0,0,.5), 0 0 0 16px rgba(211,191,162,0); } }
 @media (max-width: 380px) { .pxl-label { display: none; } .pxl-fab { padding: 0 8px; } }
 @media (prefers-reduced-motion: reduce) { .pxl-fab, .pxl-orb i, .pxl-orb b { animation: none; } }
+.pxl-fab{animation:none!important}

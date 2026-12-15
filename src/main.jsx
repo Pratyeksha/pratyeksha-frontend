@@ -26,6 +26,7 @@ import { loaderMessageFor } from './shared/lib/loaderMessages.js'
 import { SubscriptionGate, installSubscriptionInterceptor } from './features/auth/SubscriptionGate.jsx'
 import { installRequestOptimizer } from './shared/lib/requestOptimizer.js'
 import PlatformNotice from './features/auth/PlatformNotice.jsx'
+import StatusPage from './shared/ui/StatusPage.jsx'
 import './shared/ui/premium-polish.css'
 import { installErrorReporter } from './shared/lib/errorReporter.js'
 installErrorReporter()
@@ -78,9 +79,7 @@ class AppErrorBoundary extends React.Component {
   componentDidCatch(error) { console.error('[ui-error-boundary]', error); }
   render() {
     if (!this.state.hasError) return this.props.children;
-    return <div style={{minHeight:'100vh',display:'grid',placeItems:'center',padding:24,background:'#0e0e0e',color:'#f7f3eb',fontFamily:'system-ui,sans-serif',textAlign:'center'}}>
-      <div><h1 style={{fontSize:20,marginBottom:8,color:"#f7f3eb"}}>Something went wrong</h1><p style={{opacity:.7}}>Please refresh the page. Your saved data remains on the server.</p><button type="button" onClick={() => window.location.reload()} style={{marginTop:16,padding:'10px 16px',borderRadius:8,border:'1px solid #d3bfa2',background:'#d3bfa2',color:'#111',fontWeight:700,cursor:'pointer'}}>Refresh</button></div>
-    </div>;
+    return <StatusPage variant={typeof navigator !== 'undefined' && navigator.onLine === false ? 'offline' : 'error'} onRetry={() => window.location.reload()} />;
   }
 }
 
@@ -166,7 +165,7 @@ createRoot(document.getElementById('root')).render(
         <Route path="/" element={<CustomerHome />} />
 
         {/* 9. Default fallback → customer PWA home */}
-        <Route path="*" element={<Navigate to="/" replace />} />
+        <Route path="*" element={<StatusPage variant="notfound" actions={[{ label: 'Go home', href: '/', primary: true, icon: 'home' }, { label: 'Go back', onClick: () => window.history.back(), icon: 'back' }]} />} />
 
       </Routes>
       </Suspense>

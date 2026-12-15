@@ -7,6 +7,7 @@ import { createEngine } from './chatEngine.js';
 import { ArtTile, Orb, PlaceBanner } from './chatArt.jsx';
 import { fx } from '../customerFx.jsx';
 import './chat.css';
+import './chatStudio.css';
 
 const STORE_KEY = 'px_chat_v1';
 const MAX_MSGS = 40;

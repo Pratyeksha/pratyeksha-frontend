@@ -4,7 +4,7 @@ import {
   Coffee, UtensilsCrossed, Search,  ChevronRight, MapPin, Wifi, Sparkles, X, Tag,
   Heart, ScanLine, Shuffle, ShoppingBag, CalendarCheck, Clock, LayoutGrid, RotateCcw,
   Navigation, Map as MapIcon, List as ListIcon, Copy, Share2, Crosshair, ExternalLink, Check, ArrowUp, ArrowUpDown, History, Phone, WifiOff, Leaf, Star,
-  CalendarClock, Armchair, Mic, Square, TrendingUp, ChevronDown, BookOpenText }  from 'lucide-react';
+  CalendarClock, Armchair, Mic, Square, TrendingUp, ChevronDown, BookOpenText, Zap }  from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { createPortal } from 'react-dom';
@@ -694,8 +694,8 @@ html::-webkit-scrollbar,body::-webkit-scrollbar,*::-webkit-scrollbar{width:0;hei
 @keyframes pxhFloat{0%,100%{transform:translate(0,0)}50%{transform:translate(14px,-12px)}}
 .pxh-eyebrow{display:flex;align-items:center;gap:8px;min-height:22px;font-size:11px;font-weight:800;color:rgba(211,191,162,.9)}
 .pxh-eyebrow.en{letter-spacing:.14em;text-transform:uppercase}
-.pxh-live{width:7px;height:7px;border-radius:50%;background:#7bd88f;flex:0 0 auto;animation:pxhLive 1.8s ease-out infinite}
-@keyframes pxhLive{0%{box-shadow:0 0 0 0 rgba(123,216,143,.6)}70%,100%{box-shadow:0 0 0 7px rgba(123,216,143,0)}}
+.pxh-live{width:7px;height:7px;border-radius:50%;background:#d3bfa2;flex:0 0 auto;animation:pxhLive 1.8s ease-out infinite}
+@keyframes pxhLive{0%{box-shadow:0 0 0 0 rgba(211,191,162,.55)}70%,100%{box-shadow:0 0 0 7px rgba(211,191,162,0)}}
 .pxh-hl{margin:10px 0 0;min-height:2.3em;color:#f7f3eb;text-align:left;font-family:-apple-system,BlinkMacSystemFont,Inter,system-ui,sans-serif;font-weight:500;font-size:clamp(28px,7.4vw,44px);line-height:1.14;letter-spacing:-.01em;max-width:18em}
 .pxh-hl:lang(mr){letter-spacing:0;line-height:1.3}
 .pxh-w{display:inline-block;animation:pxhWord .55s cubic-bezier(.2,.8,.3,1) both}
@@ -988,7 +988,7 @@ function DishShare({ tenant, item, loading, lang, onClose, onMenu, onPlace, othe
         {item && (
           <div style={{ padding: '14px 20px 0' }}>
             <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10 }}>
-              <span aria-label={item.isVeg ? L.veg : L.nonveg} style={{ marginTop: 5, width: 14, height: 14, flexShrink: 0, border: `1.5px solid ${item.isVeg ? '#3fae5a' : '#d0463c'}`, borderRadius: 3, display: 'grid', placeItems: 'center' }}><i style={{ width: 6, height: 6, borderRadius: item.isVeg ? '50%' : 0, background: item.isVeg ? '#3fae5a' : '#d0463c', clipPath: item.isVeg ? undefined : 'polygon(50% 0,100% 100%,0 100%)' }} /></span>
+              <span aria-label={item.isVeg ? L.veg : L.nonveg} style={{ marginTop: 5, width: 14, height: 14, flexShrink: 0, border: `1.5px solid ${item.isVeg ? '#d3bfa2' : '#f1e9d8'}`, borderRadius: 3, display: 'grid', placeItems: 'center' }}><i style={{ width: 6, height: 6, borderRadius: item.isVeg ? '50%' : 0, background: item.isVeg ? '#d3bfa2' : '#f1e9d8', clipPath: item.isVeg ? undefined : 'polygon(50% 0,100% 100%,0 100%)' }} /></span>
               <h2 style={{ margin: 0, fontSize: 21, lineHeight: 1.2, color: '#f7f3eb', fontFamily: mr ? 'inherit' : "'-apple-system,BlinkMacSystemFont,Inter,system-ui,sans-serif', serif" }}>{name}</h2>
             </div>
             <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap', marginTop: 8, color: GOLD, fontWeight: 800, fontSize: 15 }}>{prices.map(([l, p]) => <span key={l + p}>{l ? `${l} ` : ''}₹{p}</span>)}</div>
@@ -1040,47 +1040,38 @@ function ReportListing({ t, tr }) {
         {reasons.map(([id, label]) => <button key={id} type="button" role="radio" aria-checked={reason === id} onClick={() => setReason(id)} className="pxh-btn" style={{ padding: '6px 10px', fontSize: 11, borderColor: reason === id ? GOLD : undefined, color: reason === id ? GOLD : undefined }}>{label}</button>)}
       </div>
       <textarea value={note} onChange={(e) => setNote(e.target.value)} maxLength={400} rows={2} placeholder={tr.reportNote} aria-label={tr.reportNote} style={{ width: '100%', boxSizing: 'border-box', resize: 'vertical', padding: '8px 10px', borderRadius: 10, border: '1px solid rgba(255,255,255,.14)', background: 'rgba(0,0,0,.25)', color: '#fff', fontSize: 12, fontFamily: 'inherit' }} />
-      {(state === 'fail' || state === 'limit') && <div role="alert" style={{ marginTop: 6, fontSize: 11, color: '#e8a0a0' }}>{state === 'limit' ? tr.reportLimit : tr.reportFail}</div>}
+      {(state === 'fail' || state === 'limit') && <div role="alert" style={{ marginTop: 6, fontSize: 11, color: '#d3bfa2' }}>{state === 'limit' ? tr.reportLimit : tr.reportFail}</div>}
       <button type="button" className="pxh-btn" onClick={send} disabled={state === 'sending'} style={{ marginTop: 8, padding: '8px 14px', fontSize: 11.5 }}>{tr.reportSend}</button>
     </div>
   );
 }
 
 /* ── Map explorer: real Google map for the selected place, floating info chip + snap carousel of nearby places ── */
-function MapStage({ places, sel, onSelect, pos, tr, lang, onOrder }) {
+function MapStage({ places, sel, onSelect, pos, tr, lang }) {
   const rail = useRef(null);
-  const km = distanceKm(pos, sel);
-  const st = statusLabel(openStatus(sel.hours), tr);
-  const best = bestOffer(sel);
   const mr = lang === 'mr';
-  useEffect(() => { const el = rail.current?.querySelector('[data-on="1"]'); if (el && rail.current) rail.current.scrollTo({ left: el.offsetLeft - 16, behavior: 'smooth' }); }, [sel.tenantId]);
+  useEffect(() => { const el = rail.current?.querySelector('[data-on="1"]'); if (el && rail.current) rail.current.scrollTo({ left: el.offsetLeft - 20, behavior: 'smooth' }); }, [sel.tenantId]);
   return (
-    <div className="pxh-stage">
-      <div className="pxh-stage-map">
-        {hasPlace(sel) ? <iframe key={sel.tenantId} title={`Map of ${sel.name}`} src={embedUrl(sel)} loading="lazy" referrerPolicy="no-referrer-when-downgrade" allowFullScreen /> : <div className="pxh-stage-empty"><MapPin size={26} />{tr.noLocation}</div>}
-        <span className="pxh-stage-fade" aria-hidden="true" />
-        <div className="pxh-stage-top">
-          <span className="pxh-stage-pill"><i className="pxh-live" /> {places.length} {places.length === 1 && !mr ? 'place' : tr.places}</span>
-          <a className="pxh-stage-pill btn" href={directionsUrl(sel)} target="_blank" rel="noreferrer"><Navigation size={13} /> {mr ? 'मार्ग' : 'Directions'}</a>
-        </div>
-        <div className="pxh-stage-card" key={sel.tenantId}>
-          <Avatar t={sel} size={44} radius={14} />
-          <div className="inf">
-            <strong>{sel.name}</strong>
-            <small>{[areaOf(sel), km != null ? fmtKm(km) : ''].filter(Boolean).join(' · ')}</small>
-            {st && <span className={`pxh-status ${st.tone}`}><i /><span>{st.text}</span></span>}
-          </div>
-          <button type="button" className="go" onClick={() => onOrder(sel)} aria-label={`Open ${sel.name}`}><ChevronRight size={18} /></button>
-          {best && <span className="off"><Tag size={10} /> {offerValue(best)}</span>}
+    <div className="pxm">
+      <div className="pxm-map">
+        {hasPlace(sel) ? <iframe key={sel.tenantId} title={`Map of ${sel.name}`} src={embedUrl(sel)} loading="lazy" referrerPolicy="no-referrer-when-downgrade" allowFullScreen /> : <div className="pxm-empty"><MapPin size={26} strokeWidth={1.6} />{tr.noLocation}</div>}
+        <div className="pxm-top">
+          <span className="pxm-count"><MapPin size={14} strokeWidth={1.9} /> {places.length} {places.length === 1 && !mr ? 'place' : tr.places}</span>
+          {hasPlace(sel) && <a className="pxm-round" href={directionsUrl(sel)} target="_blank" rel="noreferrer" aria-label={mr ? 'मार्ग' : 'Directions'}><Navigation size={17} strokeWidth={1.9} /></a>}
         </div>
       </div>
-      <div className="pxh-stage-rail" ref={rail} role="listbox" aria-label="Places">
+      <div className="pxm-rail" ref={rail} role="listbox" aria-label="Places">
         {places.map((t) => {
           const d = distanceKm(pos, t); const on = t.tenantId === sel.tenantId;
+          const st = statusLabel(openStatus(t.hours), tr); const best = bestOffer(t);
           return (
-            <button type="button" key={t.tenantId} role="option" aria-selected={on} data-on={on ? 1 : 0} className={`pxh-chipcard${on ? ' on' : ''}`} onClick={() => onSelect(t.tenantId)} style={{ '--tc': tileHue(t) }}>
-              <span className="pin">{isCafe(t) ? <Coffee size={14} /> : <UtensilsCrossed size={14} />}</span>
-              <span className="tx"><b>{t.name}</b><i>{d != null ? fmtKm(d) : areaOf(t) || ''}</i></span>
+            <button type="button" key={t.tenantId} role="option" aria-selected={on} data-on={on ? 1 : 0} className={`pxm-card${on ? ' on' : ''}`} onClick={() => onSelect(t.tenantId)}>
+              <span className="pxm-ico">{isCafe(t) ? <Coffee size={18} strokeWidth={1.7} /> : <UtensilsCrossed size={18} strokeWidth={1.7} />}</span>
+              <span className="pxm-tx">
+                <b>{t.name}</b>
+                <small>{[areaOf(t), d != null ? fmtKm(d) : ''].filter(Boolean).join(' · ') || tr.noLocation}</small>
+                {(st || best) && <em>{st && <span><Clock size={11} strokeWidth={1.9} /> {st.text}</span>}{best && <span><Tag size={11} strokeWidth={1.9} /> {offerValue(best)}</span>}</em>}
+              </span>
             </button>
           );
         })}
@@ -1361,7 +1352,6 @@ export default function CustomerHome() {
   useEffect(() => { const id = setInterval(() => setTick((n) => n + 1), 30000); return () => clearInterval(id); }, []);
 
   const canLocate = typeof navigator !== 'undefined' && !!navigator.geolocation;
-  const canScan = typeof window !== 'undefined' && 'BarcodeDetector' in window && !!navigator.mediaDevices?.getUserMedia;
 
   const alive = useRef(true);
   useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
@@ -1947,9 +1937,7 @@ export default function CustomerHome() {
           </div>
           <div style={{ flex: 1 }} />
           <button type="button" onClick={() => chooseLang(lang === 'en' ? 'mr' : 'en')} aria-label={lang === 'en' ? 'मराठी' : 'English'} style={{ ...iconBtn, width: 'auto', padding: '0 12px', color: GOLD, fontSize: 11, fontWeight: 900, fontFamily: 'inherit' }}>{lang === 'en' ? 'मराठी' : 'EN'}</button>
-          {canScan && (
-            <button type="button" onClick={() => setScanning(true)} aria-label="Scan table QR" style={iconBtn}><ScanLine size={18} color={GOLD} /></button>
-          )}
+          <button type="button" className="pxh-scan" onClick={() => setScanning(true)} aria-label="Scan table QR"><ScanLine size={17} strokeWidth={2} /><span>{lang === 'mr' ? 'स्कॅन' : 'Scan'}</span></button>
           <button type="button" onClick={loadAllOffers} aria-label="All offers" style={{ ...iconBtn, position: 'relative' }}>
             <Tag size={17} color={GOLD} />
             {totalOffers > 0 && <span style={{ position: 'absolute', top: -4, right: -4, minWidth: 17, height: 17, padding: '0 4px', borderRadius: 9, background: GOLD, color: '#101010', fontSize: 9, fontWeight: 900, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{totalOffers > 99 ? '99+' : totalOffers}</span>}
@@ -2237,7 +2225,7 @@ export default function CustomerHome() {
           ) : (
             view === 'map' && mapTenant ? (
               <div className="pxh-mapwrap">
-                <MapStage places={filtered} sel={mapTenant} onSelect={setMapId} pos={pos} tr={tr} lang={lang} onOrder={(x) => openTenant(x, 'map')} />
+                <MapStage places={filtered} sel={mapTenant} onSelect={setMapId} pos={pos} tr={tr} lang={lang} />
                 <div className="pxh-mapside">
                   <div className="pxh-maplist">
                     {filtered.map((t) => {
@@ -2495,18 +2483,39 @@ function QrScanner({ onClose, onPath }) {
     };
   }, []);
 
+  const [torch, setTorch] = useState(false);
+  const [canTorch, setCanTorch] = useState(false);
+  useEffect(() => {
+    const v = videoRef.current; if (!v) return undefined;
+    const iv = window.setInterval(() => {
+      const tr0 = v.srcObject?.getVideoTracks?.()[0];
+      if (tr0) { try { setCanTorch(!!tr0.getCapabilities?.().torch); } catch { /* ignore */ } window.clearInterval(iv); }
+    }, 400);
+    return () => window.clearInterval(iv);
+  }, []);
+  const toggleTorch = async () => {
+    const tr0 = videoRef.current?.srcObject?.getVideoTracks?.()[0];
+    if (!tr0) return;
+    try { await tr0.applyConstraints({ advanced: [{ torch: !torch }] }); setTorch(!torch); } catch { /* unsupported */ }
+  };
+  const unsupported = typeof window !== 'undefined' && !('BarcodeDetector' in window);
+  const note = message || (unsupported ? 'This browser cannot scan here. Open your phone camera and point it at the table QR.' : '');
   return (
-    <div ref={dlgRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label="Scan table QR" style={{ outline: 'none', position: 'fixed', inset: 0, zIndex: 1100, background: '#050505', display: 'flex', flexDirection: 'column' }}>
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: 'calc(14px + env(safe-area-inset-top, 0px)) 16px 12px', color: GOLD, fontSize: 11, letterSpacing: 2.2, fontWeight: 900 }}>
-        <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}><ScanLine size={15} /> SCAN TABLE QR</span>
-        <button type="button" onClick={onClose} aria-label="Close scanner" style={{ ...iconBtn, width: 36, height: 36 }}><X size={16} color={GOLD} /></button>
+    <div ref={dlgRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label="Scan table QR" className="pxs2">
+      <video ref={videoRef} className="pxs2-video" playsInline muted />
+      <div className="pxs2-top">
+        <button type="button" className="pxs2-round" onClick={onClose} aria-label="Close scanner"><X size={18} /></button>
+        <h2>Scan table QR</h2>
+        {canTorch && <button type="button" className={`pxs2-round${torch ? ' on' : ''}`} onClick={toggleTorch} aria-label="Toggle torch" aria-pressed={torch}><Zap size={17} /></button>}
       </div>
-      <div style={{ flex: 1, position: 'relative', overflow: 'hidden' }}>
-        <video ref={videoRef} playsInline muted style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-        <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', pointerEvents: 'none' }}>
-          <div style={{ width: 'min(64vw,260px)', aspectRatio: '1', borderRadius: 26, border: `2px solid ${GOLD}`, boxShadow: '0 0 0 100vmax rgba(5,5,5,.55)' }} />
+      <div className="pxs2-stage">
+        <div className="pxs2-frame" aria-hidden="true"><i /><i /><i /><i /><b /></div>
+      </div>
+      <div className="pxs2-bottom">
+        <div className={`pxs2-card${note ? ' warn' : ''}`}>
+          <ScanLine size={22} strokeWidth={1.7} />
+          <div><b>{note ? 'Heads up' : 'Align the code inside the frame'}</b><small>{note || 'It is on your table. We will open that table menu automatically.'}</small></div>
         </div>
-        {message && <div style={{ position: 'absolute', left: 16, right: 16, bottom: 'calc(28px + env(safe-area-inset-bottom, 0px))', textAlign: 'center', padding: '11px 14px', borderRadius: 14, background: 'rgba(15,15,15,.88)', border: '1px solid rgba(211,191,162,.25)', color: '#fff', fontSize: 12 }}>{message}</div>}
       </div>
     </div>
   );

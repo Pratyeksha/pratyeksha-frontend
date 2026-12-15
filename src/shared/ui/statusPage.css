@@ -1,0 +1,60 @@
+.sp{position:relative;min-height:100vh;min-height:100dvh;display:grid;place-items:center;padding:28px 22px;overflow:hidden;background:radial-gradient(120% 80% at 50% -10%,#211b11 0%,#0c0c0c 58%);color:#f6ecd8;font-family:-apple-system,BlinkMacSystemFont,'Inter',system-ui,sans-serif;text-align:center}
+.sp-embedded{min-height:100%;border-radius:inherit}
+.sp-grid{position:absolute;inset:0;background-image:radial-gradient(rgba(211,191,162,.09) 1px,transparent 1px);background-size:24px 24px;-webkit-mask-image:radial-gradient(60% 55% at 50% 38%,#000,transparent);mask-image:radial-gradient(60% 55% at 50% 38%,#000,transparent)}
+.sp-glow{position:absolute;left:50%;top:26%;width:420px;height:420px;margin:-210px 0 0 -210px;border-radius:50%;background:radial-gradient(circle,rgba(211,191,162,.18),transparent 66%);animation:spBreath 5s ease-in-out infinite}
+.sp-p{position:absolute;bottom:-12px;width:5px;height:5px;border-radius:50%;background:rgba(227,211,182,.55);animation:spRise linear infinite;opacity:0}
+.sp-wrap{position:relative;width:100%;max-width:420px;animation:spIn .7s cubic-bezier(.2,.8,.2,1) both}
+.sp-art{position:relative;display:inline-grid;place-items:center;margin-bottom:10px}
+.sp-svg{filter:drop-shadow(0 14px 30px rgba(0,0,0,.55));animation:spFloat 5.5s ease-in-out infinite}
+.sp-code{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font:700 88px/1 ui-serif,Georgia,serif;letter-spacing:-.04em;color:rgba(246,236,216,.06);z-index:-1;pointer-events:none;white-space:nowrap}
+.sp-kicker{font:700 12px/1 -apple-system,system-ui,sans-serif;letter-spacing:.32em;text-transform:uppercase;color:#d3bfa2;margin:4px 0 14px}
+.sp-rest{font-size:11px;font-weight:700;letter-spacing:.3em;text-transform:uppercase;color:rgba(211,191,162,.7);margin:8px 0 10px}
+.sp h1{margin:10px 0 12px;font:600 clamp(28px,8vw,36px)/1.12 ui-serif,Georgia,'Times New Roman',serif;letter-spacing:-.02em;color:#f6ecd8}
+.sp p{margin:0 auto 22px;max-width:360px;font-size:15px;line-height:1.6;color:rgba(246,236,216,.62)}
+.sp-detail{display:block;margin:-6px auto 20px;max-width:360px;padding:8px 12px;border-radius:12px;background:rgba(255,255,255,.06);font:12px/1.4 ui-monospace,monospace;color:rgba(246,236,216,.55);word-break:break-word}
+.sp-net{display:inline-flex;align-items:center;gap:8px;margin:0 0 20px;padding:8px 14px;border-radius:999px;background:rgba(255,255,255,.07);font-size:12.5px;font-weight:600;color:#d3bfa2}
+.sp-net svg{animation:spBlink 1.4s ease-in-out infinite}.sp-net.on svg{animation:none}
+.sp-actions{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+.sp-btn{display:inline-flex;align-items:center;gap:8px;height:46px;padding:0 22px;border-radius:999px;border:0;cursor:pointer;text-decoration:none;font:600 14px/1 -apple-system,system-ui,sans-serif;color:#f6ecd8;background:rgba(255,255,255,.09);transition:transform .2s,background .2s}
+.sp-btn:hover{background:rgba(255,255,255,.14)}.sp-btn:active{transform:scale(.97)}
+.sp-btn.primary{background:linear-gradient(135deg,#f1e3c6,#d3bfa2 55%,#b99a6a);color:#1a140a;box-shadow:0 10px 26px -10px rgba(211,191,162,.6)}
+.sp-btn:focus-visible{outline:2px solid #e6d6b8;outline-offset:3px}
+.sp-foot{margin-top:34px;display:flex;align-items:center;justify-content:center;gap:9px;opacity:.7;font-size:10.5px;letter-spacing:.28em;text-transform:uppercase;color:#d3bfa2}
+.sp-foot img{border-radius:6px}
+
+/* illustration motion */
+.sp-plate{transform-origin:80px 82px;animation:spWobble 4s ease-in-out infinite}
+.sp-q{animation:spPulse 2.4s ease-in-out infinite}
+.sp-arc{animation:spArc 2.6s ease-in-out infinite}.sp-arc.a2{animation-delay:.25s}.sp-arc.a1{animation-delay:.5s}
+.sp-dot{animation:spPulse 2.6s ease-in-out infinite .6s}
+.sp-slash{stroke-dasharray:120;stroke-dashoffset:120;animation:spDraw .9s .3s cubic-bezier(.3,.7,.2,1) forwards}
+.sp-ring{stroke-dasharray:340;stroke-dashoffset:340;animation:spDraw 1s cubic-bezier(.3,.7,.2,1) forwards;transform:rotate(-90deg);transform-origin:80px 80px}
+.sp-tick{stroke-dasharray:80;stroke-dashoffset:80;animation:spDraw .6s .8s cubic-bezier(.3,.7,.2,1) forwards}
+.sp-spark{opacity:0;animation:spSpark 1.6s ease-out forwards}
+.sp-steam{opacity:0;animation:spSteam 2.8s ease-in-out infinite}.sp-steam.s2{animation-delay:.5s}.sp-steam.s3{animation-delay:1s}
+.sp-lid{transform-origin:40px 78px;animation:spLid 3s ease-in-out infinite}
+.sp-lock{transform-origin:80px 110px;animation:spShake 3.4s ease-in-out infinite}
+.sp-gear{animation:spSpin 9s linear infinite}
+.sp-mod{animation:spPulse 2s ease-in-out infinite}
+.sp-beam{animation:spBeam 2.4s ease-in-out infinite alternate;box-shadow:0 0 12px #e3d3b6}
+
+@keyframes spIn{from{opacity:0;transform:translateY(18px) scale(.98)}to{opacity:1;transform:none}}
+@keyframes spFloat{50%{transform:translateY(-8px)}}
+@keyframes spBreath{50%{transform:scale(1.12);opacity:.7}}
+@keyframes spRise{0%{transform:translateY(0);opacity:0}15%{opacity:1}100%{transform:translateY(-105vh);opacity:0}}
+@keyframes spWobble{0%,100%{transform:rotate(-3deg)}50%{transform:rotate(3deg)}}
+@keyframes spPulse{50%{opacity:.35}}
+@keyframes spArc{0%,100%{opacity:1}50%{opacity:.2}}
+@keyframes spDraw{to{stroke-dashoffset:0}}
+@keyframes spSpark{0%{opacity:0;transform:scale(0) rotate(0)}40%{opacity:1;transform:scale(1.2) rotate(40deg)}100%{opacity:.85;transform:scale(1) rotate(0)}}
+@keyframes spSteam{0%{opacity:0;transform:translateY(8px)}50%{opacity:.9}100%{opacity:0;transform:translateY(-12px)}}
+@keyframes spLid{0%,100%{transform:rotate(0)}20%{transform:rotate(-6deg) translateY(-3px)}40%{transform:rotate(3deg)}60%{transform:rotate(-4deg) translateY(-2px)}}
+@keyframes spShake{0%,86%,100%{transform:rotate(0)}89%{transform:rotate(-7deg)}92%{transform:rotate(6deg)}95%{transform:rotate(-3deg)}}
+@keyframes spSpin{to{transform:rotate(360deg)}}
+@keyframes spBeam{from{transform:translateY(-34px)}to{transform:translateY(34px)}}
+@keyframes spBlink{50%{opacity:.3}}
+@media(prefers-reduced-motion:reduce){.sp *,.sp{animation:none!important}.sp-slash,.sp-ring,.sp-tick{stroke-dashoffset:0}.sp-spark{opacity:.85}.sp-p{display:none}}
+
+.sp-num{display:flex;justify-content:center;gap:4px;margin:2px 0 4px;font:700 64px/1 ui-serif,Georgia,serif;letter-spacing:-.03em}
+.sp-num b{background:linear-gradient(160deg,#f6e9cc,#c9aa7a 60%,#8f7348);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;animation:spNum .8s cubic-bezier(.2,1.2,.3,1) both}
+@keyframes spNum{from{opacity:0;transform:translateY(24px) scale(.8)}to{opacity:1;transform:none}}

@@ -136,3 +136,9 @@ New `src/shared/lib/realtime.js`; used by `KitchenView.jsx` and `OperatorPortal.
 - Top bar, hero headline (serif), search, welcome card, uppercase gold-underline type tabs, ghost outlined chips, serif section titles, slimmer deal/tonight cards, larger place tiles.
 - Deep pass: compact Map pill and round Ask button (no content overlap), calmer tenant cards (no sparkles/shine/float, 16:7 cover, 22px serif name), tighter section rhythm.
 - Tenant card: icon action bar (Pickup / Reserve / Waitlist as icon pills + gold directions button), icon meta rows (pin, clock), removed the floating directions button.
+- Ask concierge chat: new chat/chatStudio.css (flat welcome with hairline quick-action list, plain bot replies, solid gold user bubble, pill composer, calmer header/launcher).
+
+## Status pages, map, scanner, flow headers
+- `shared/ui/StatusPage.jsx` (+ `statusPage.css`): one animated status page (404, offline with auto-recover, 500, 403, 503, 201 success, invalid QR, restaurant not found, timeout), EN/MR. Used by the router wildcard (real 404 instead of redirect), the app error boundary, `InvalidQrScreen`, guest "restaurant not found", and the owner connection error.
+- Customer Home: new map section (map, swipeable place-card rail, detail below), new top-bar Scan pill and full-screen scanner (corner frame, sweep line, torch, always available with fallback hint), no green/red anywhere (status, live dots, veg marks, chat, offline toast).
+- Menu app: waitlist / reservation / pickup screens get a glass top bar and a serif title header.
