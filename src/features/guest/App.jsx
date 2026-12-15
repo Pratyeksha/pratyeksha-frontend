@@ -5,6 +5,8 @@ import { allergenLabel } from '../../shared/lib/allergens.js';
 import React, { useEffect, useState, useRef, useMemo, useCallback } from 'react';
 import axios from 'axios';
 import { motion, AnimatePresence } from 'framer-motion';
+import { createPortal } from 'react-dom';
+import { Menu as MenuIcon } from 'lucide-react';
 import { RingGauge } from '../../shared/ui/chartKit.jsx';
 import '../../shared/ui/premium-polish.css';
 import './menuRefresh.css';
@@ -343,6 +345,8 @@ const PratyekshaPremiumMenu = () => {
   const [lastMeal, setLastMeal] = useState(null);  // { at, items: { cartKey: qty } } from this guest's previous order
   const [lastMealHidden, setLastMealHidden] = useState(false);
   const surpriseTimers = useRef([]);
+  const [sideOpen, setSideOpen] = useState(false);
+  useEffect(() => { if (!sideOpen) return undefined; const prev = document.body.style.overflow; document.body.style.overflow = 'hidden'; const k = (e) => { if (e.key === 'Escape') setSideOpen(false); }; window.addEventListener('keydown', k); return () => { document.body.style.overflow = prev; window.removeEventListener('keydown', k); }; }, [sideOpen]);
   
   const [filterVegOnly, setFilterVegOnly] = useState(true);
   const [avoidAllergens, setAvoidAllergensRaw] = useState(() => { try { const v = JSON.parse(localStorage.getItem('px_avoid_allergens') || '[]'); return Array.isArray(v) ? v.slice(0, 14) : []; } catch { return []; } });
@@ -702,6 +706,8 @@ return allMenuItems
   });
 }, [allMenuItems, selectedCategoryId, searchQuery, filterVegOnly, avoidAllergens]); // eslint-disable-line react-hooks/exhaustive-deps
 
+const sideCats = (categoryList || []).filter(cat => cat && cat.categoryId && allMenuItems.some(i => i.categoryId === cat.categoryId && i.isAvailable !== false && (filterVegOnly ? i.isVeg === true : i.isVeg !== true)))
+  .map(cat => ({ cat, n: allMenuItems.filter(i => i.categoryId === cat.categoryId && i.isAvailable !== false && (filterVegOnly ? i.isVeg === true : i.isVeg !== true)).length }));
 const railCatName = (cid) => String((categoryList || []).find(c => String(c.categoryId) === String(cid))?.name || '');
 
 const shownItems = useMemo(() => {
@@ -5524,29 +5530,69 @@ if (qrCheck === 'unverified') {
 )}
 
       <header style={styles.header} className="px-head">
-        
-        <div className="px-head-bar">
-{hasNonVegInView && (
-  <div className="px-head-l">
-    <DietToggle vegOnly={filterVegOnly} counts={dietCounts} onChange={(v) => { setFilterVegOnly(v); fx.toast(v ? (language === 'mr' ? 'फक्त शाकाहारी पदार्थ दाखवत आहे' : 'Showing vegetarian dishes only') : (language === 'mr' ? 'पूर्ण मेनू दाखवत आहे' : 'Showing the full menu')); try { if (tenantId) localStorage.setItem(`px_menu_diet_${tenantId}`, v ? 'veg' : 'all'); } catch { /* blocked */ } }} language={language} />
-  </div>
-)}
-<div className="px-head-r">
+        <div className="px-hero">
+          <div className="px-hero-txt">
+            <span className="px-eyebrow">{language === 'mr' ? 'मेनू' : 'The menu'}</span>
+            <h1 className="px-h1" onClick={() => { window.scrollTo({ top: 0, behavior: 'smooth' }); }}>{restaurantData?.name || 'Restaurant'}</h1>
+            <span className="px-rule" aria-hidden="true" />
+          </div>
+          <button type="button" className="px-menubtn" onClick={() => setSideOpen(true)} aria-label={language === 'mr' ? 'मेनू उघडा' : 'Open menu panel'} aria-expanded={sideOpen}>
+            <MenuIcon size={20} strokeWidth={1.8} />
+            {filterVegOnly && hasNonVegInView && <i className="px-menudot" />}
+          </button>
+        </div>
+      </header>
+      {createPortal(
+        <AnimatePresence>
+          {sideOpen && (
+            <div className="sb-root" role="dialog" aria-modal="true" aria-label={language === 'mr' ? 'मेनू पॅनेल' : 'Menu panel'}>
+              <motion.div className="sb-scrim" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setSideOpen(false)} />
+              <motion.aside className="sb-panel" initial={{ x: '-102%' }} animate={{ x: 0 }} exit={{ x: '-102%' }} transition={{ type: 'spring', stiffness: 380, damping: 38 }}>
+                <div className="sb-top">
+                  <div><span className="px-eyebrow">{language === 'mr' ? 'स्वागत आहे' : 'Welcome to'}</span><b className="sb-name">{restaurantData?.name || 'Restaurant'}</b></div>
+                  <button type="button" className="sb-x" onClick={() => setSideOpen(false)} aria-label={language === 'mr' ? 'बंद करा' : 'Close'}><X size={18} /></button>
+                </div>
+                <div className="sb-scroll no-scrollbar">
+                  {sideCats.length > 0 && (
+                    <section className="sb-sec">
+                      <h3>{language === 'mr' ? 'श्रेणी' : 'Categories'}</h3>
+                      <ul className="sb-cats">
+                        <li><button type="button" className={selectedCategoryId === 'all' ? 'on' : ''} onClick={() => { setSelectedCategoryId('all'); setSideOpen(false); window.scrollTo({ top: 0, behavior: 'smooth' }); }}><CatGlyph name="all" size={18} /><span>{t[language].all}</span><em>{sideCats.reduce((a, c) => a + c.n, 0)}</em><ChevronRight size={15} /></button></li>
+                        {sideCats.map(({ cat, n }) => (
+                          <li key={cat.categoryId}><button type="button" className={selectedCategoryId === cat.categoryId ? 'on' : ''} onClick={() => { setSelectedCategoryId(cat.categoryId); setSideOpen(false); window.scrollTo({ top: 0, behavior: 'smooth' }); }}><CatGlyph name={cat.name} size={18} /><span>{language === 'mr' ? (cat.name_mr || cat.name || '') : (cat.name || '')}</span><em>{n}</em><ChevronRight size={15} /></button></li>
+                        ))}
+                      </ul>
+                    </section>
+                  )}
+                  <section className="sb-sec">
+                    <h3>{language === 'mr' ? 'तुमच्या आवडी' : 'Preferences'}</h3>
+                    <div className="sb-tools">
+                      {hasNonVegInView && (
+                        <div className="sb-diet">
+    <DietToggle vegOnly={filterVegOnly} counts={dietCounts} onChange={(v) => { setFilterVegOnly(v); fx.toast(v ? (language === 'mr' ? 'फक्त शाकाहारी पदार्थ दाखवत आहे' : 'Showing vegetarian dishes only') : (language === 'mr' ? 'पूर्ण मेनू दाखवत आहे' : 'Showing the full menu')); try { if (tenantId) localStorage.setItem(`px_menu_diet_${tenantId}`, v ? 'veg' : 'all'); } catch { /* blocked */ } }} language={language} /></div>
+                      )}
+                      
           <button type="button" style={{...styles.langBtn, color: primaryColor, borderColor: borderColor}} onClick={() => setLanguage(language === 'en' ? 'mr' : 'en')}>
             <Globe2 size={12} style={{marginRight: '6px'}} /> {language === 'en' ? 'मराठी' : 'English'}
           </button>
           <PrefsMenu lang={language} /><AllergenFilter avoid={avoidAllergens} onChange={setAvoidAllergens} lang={language} color={primaryColor} /><PerksButton tenantId={tenantId} lang={language} color={primaryColor} phone={customerPhone} avoid={avoidAllergens} /><CustomerExtras lang={language} banner={false} />
-        </div>
-        </div>
-        <h1 className="px-h1" onClick={() => { window.scrollTo({ top: 0, behavior: 'smooth' }); }} style={{ cursor: 'pointer', ...styles.cafeName, background: 'linear-gradient(180deg,#f6ecd7,#d3bfa2 65%,#b99f78)', WebkitBackgroundClip: 'text', backgroundClip: 'text', color: 'transparent'}}>{restaurantData?.name || 'Restaurant'}</h1>
-        <div className="px-orn" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10, margin: '10px 0 4px' }} aria-hidden="true">
-          <span style={{ width: 40, height: 1, background: 'linear-gradient(90deg, transparent, rgba(211,191,162,0.6))' }} />
-          <Sparkles size={11} color="#d3bfa2" />
-          <span style={{ width: 40, height: 1, background: 'linear-gradient(90deg, rgba(211,191,162,0.6), transparent)' }} />
-        </div>
-        <div className="px-pw" style={language === 'mr' ? { ...styles.poweredBy, letterSpacing: 0, fontSize: '0.7rem' } : styles.poweredBy}>{t[language].poweredBy} <img src={PRATYEKSHAA_LOGO} alt="Pratyeksha" style={{ width:86, height:'auto', verticalAlign:'middle', background:'#f7f3eb', borderRadius:5, padding:'2px 4px', margin:'0 3px' }} /> • {t[language].table} {convertToMrNumber(tableNumber)}</div>
-        <div className="px-hrow" style={{ display:'flex', justifyContent:'center', alignItems:'center', flexWrap: 'wrap', gap: 10, marginTop: 8 }}><PwaInstallButton kind="customer" compact /><SeatedTimer language={language} /></div>
-      </header>
+                    </div>
+                  </section>
+                  <section className="sb-sec sb-hr"><PwaInstallButton kind="customer" compact /><SeatedTimer language={language} /></section>
+                  <section className="sb-sec sb-foot">
+                    {!isLoading && filteredMenuItems.length > 0 && (
+                      <p className="sb-end">{language === 'mr' ? 'मेनू इथे संपला. अजून काही हवे असेल तर वेटरला आजचे स्पेशल विचारा.' : 'That’s the whole menu. Still deciding? Ask your server for today’s special.'}</p>
+                    )}
+                    <GuestLegalLinks language={language} onOpen={openLegal} />
+                    <div className="sb-pw">{t[language].poweredBy} <img src={PRATYEKSHAA_LOGO} alt="Pratyeksha" style={{ width:86, height:'auto', verticalAlign:'middle', background:'#f7f3eb', borderRadius:5, padding:'2px 4px', margin:'0 3px' }} /></div>
+                  </section>
+                </div>
+              </motion.aside>
+            </div>
+          )}
+        </AnimatePresence>,
+        document.body
+      )}
 {activeAnnouncement && !announcementDismissed && (() => {
   const typeConfig = {
     offer:    {
@@ -6093,7 +6139,7 @@ if (qrCheck === 'unverified') {
       <div className="cn-wrap" style={{...styles.navContainer, backgroundColor: 'rgba(0,0,0,0.72)', backdropFilter: 'saturate(180%) blur(22px)', WebkitBackdropFilter: 'saturate(180%) blur(22px)'}}>
         <nav ref={navRef} style={styles.navScroll} className="no-scrollbar">
           <button type="button" ref={selectedCategoryId === 'all' ? activeTabRef : null} onClick={() => setSelectedCategoryId('all')} aria-pressed={selectedCategoryId === 'all'} className="cn" style={{...styles.navItem, color: '#d9d2c4', ...(selectedCategoryId === 'all' ? styles.navItemActive : null)}}>
-            {t[language].all}
+            <span>{t[language].all}</span>{selectedCategoryId === 'all' && <motion.i layoutId="cn-ind" className="cn-ind" />}
           </button>
 {categoryList
 .filter(cat =>
@@ -6106,7 +6152,7 @@ if (qrCheck === 'unverified') {
   )
 .map(cat => (
     <button type="button" key={cat.categoryId} ref={selectedCategoryId === cat.categoryId ? activeTabRef : null} onClick={() => setSelectedCategoryId(cat.categoryId)} aria-pressed={selectedCategoryId === cat.categoryId} className="cn" style={{...styles.navItem, color: '#d9d2c4', ...(selectedCategoryId === cat.categoryId ? styles.navItemActive : null)}}>
-      <CatGlyph name={cat.name} />{language === 'mr' ? (cat.name_mr || cat.name || '') : (cat.name || '')}
+      <span>{language === 'mr' ? (cat.name_mr || cat.name || '') : (cat.name || '')}</span>{selectedCategoryId === cat.categoryId && <motion.i layoutId="cn-ind" className="cn-ind" />}
     </button>
   ))
 }
@@ -6513,13 +6559,6 @@ if (qrCheck === 'unverified') {
                 <button type="button" className="px-3d" style={{...styles.view3dBtn, background: primaryColor}} onClick={() => { ensureModelViewer(); setActiveModel(item); }} onPointerEnter={ensureModelViewer} onFocus={ensureModelViewer} aria-label={`${t[language].view3d} — ${item.name}`}><Box size={19} strokeWidth={2.2} />{t[language].view3d}</button>
               </div>
             ))}
-      {/* End of the list: a friendly full stop instead of the page just stopping. */}
-      {!isLoading && filteredMenuItems.length > 0 && !searchQuery.trim() && (
-  <div style={{ textAlign: 'center', margin: '26px 84px 10px 24px', fontSize: '0.8rem', lineHeight: 1.6, color: 'rgba(247,243,235,0.5)' }}>
-    {language === 'mr' ? 'मेनू इथे संपला. अजून काही हवे असेल तर वेटरला आजचे स्पेशल विचारा.' : 'That’s the whole menu. Still deciding? Ask your server for today’s special.'}
-  </div>
-)}
-      {!isLoading && <div className="px-menu-foot"><GuestLegalLinks language={language} onOpen={openLegal} /></div>}
 
           </motion.div>
         </AnimatePresence>

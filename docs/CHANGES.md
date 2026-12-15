@@ -116,3 +116,8 @@ New `src/shared/lib/realtime.js`; used by `KitchenView.jsx` and `OperatorPortal.
 ## Round: ingredients + action icons
 - Ingredients now show on every dish row as a quiet two-line list (up to 6, "+N" for the rest).
 - Favourite, share and 3D are an evenly spaced row of 32px icon buttons (28px on the photo when a dish has one), so they can no longer overlap each other or the dish name.
+
+## Round: header = name only, left side panel, refined categories
+- Header now shows only the restaurant name (serif display, gold gradient, small "THE MENU" eyebrow and rule) with one round menu button.
+- New left side panel (menu button): Categories list (icon tile, count, one-tap jump), Preferences (diet toggle, language, display prefs, allergies, perks), install/seated timer, and the end-of-menu note, legal links and "Powered by" that used to sit at the bottom of the list.
+- Sticky category bar redesigned: uppercase tracked text tabs with a sliding gold underline.
