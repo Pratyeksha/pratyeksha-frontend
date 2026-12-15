@@ -121,3 +121,7 @@ New `src/shared/lib/realtime.js`; used by `KitchenView.jsx` and `OperatorPortal.
 - Header now shows only the restaurant name (serif display, gold gradient, small "THE MENU" eyebrow and rule) with one round menu button.
 - New left side panel (menu button): Categories list (icon tile, count, one-tap jump), Preferences (diet toggle, language, display prefs, allergies, perks), install/seated timer, and the end-of-menu note, legal links and "Powered by" that used to sit at the bottom of the list.
 - Sticky category bar redesigned: uppercase tracked text tabs with a sliding gold underline.
+
+## Round: dish card v2 + tap to open 3D
+- Dish cards redesigned: soft raised card, 92px thumbnail (photo, or a serif monogram when none) with a "3D" hint, name / facts / ingredients beside it, a hairline, then price and ADD. Favourite and share are two small icons at the top right.
+- Tapping anywhere on a card (not on ADD/quantity/heart/share) opens the 3D model view screen. The old 3D button remains in the DOM for keyboard and screen-reader users.

@@ -174,3 +174,32 @@
 .sb-pw{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--m-ink3)}
 .sb-pw img{width:78px!important;height:auto!important;border-radius:5px!important}
 .sb-foot .px-menu-foot,.sb-foot a,.sb-foot button{font-size:13px}
+
+/* ================= DISH CARD v2 — tap anywhere to open the 3D view ================= */
+:root .px-dish.px-dish{display:grid!important;grid-template-columns:100px minmax(0,1fr);column-gap:14px;row-gap:0;align-items:start!important;margin:0 16px 12px!important;padding:14px!important;border-radius:26px!important;background:linear-gradient(180deg,rgba(255,255,255,.06),rgba(255,255,255,.025))!important;border:1px solid rgba(255,255,255,.08)!important;box-shadow:0 1px 0 rgba(255,255,255,.04) inset,0 14px 30px -18px rgba(0,0,0,.7)!important;cursor:pointer;transition:transform .3s cubic-bezier(.3,1.2,.5,1),border-color .2s;-webkit-tap-highlight-color:transparent}
+:root .px-dish.px-dish:active{transform:scale(.988)}
+@media (hover:hover){:root .px-dish.px-dish:hover{border-color:rgba(211,191,162,.3)!important}}
+:root .px-dish.px-dish .px-body{display:contents}
+:root .px-dish.px-dish .dv{grid-column:1;grid-row:1 / span 2;width:100px;height:100px;border-radius:22px;align-self:start}
+:root .px-dish.px-dish .px-body > div:first-child{grid-column:2;grid-row:1;padding-right:70px!important;margin:0 0 4px!important;align-self:start}
+:root .px-dish.px-dish .px-ing{grid-column:2;grid-row:2;margin:0!important}
+:root .px-dish.px-dish .px-portions{grid-column:1 / -1;grid-row:3;margin-top:14px!important;padding-top:12px!important;border-top:1px solid var(--m-line)!important}
+.px-nm{font-size:17px;font-weight:600;letter-spacing:-.018em}
+
+/* thumbnail: photo or monogram, with a small 3D hint */
+.dv-mono{position:absolute;inset:0;display:grid;place-items:center;background:radial-gradient(120% 100% at 25% 15%,#2c251c,#100e0b)}
+.dv-mono::after{content:"";position:absolute;inset:7px;border-radius:16px;border:1px solid rgba(211,191,162,.16)}
+.dv-mono span{font:600 44px/1 ui-serif,"New York",Georgia,serif;background:linear-gradient(180deg,#f6ead0,#c9b089);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;letter-spacing:-.02em}
+.dv-3d{position:absolute;right:7px;bottom:7px;display:inline-flex;align-items:center;gap:3px;height:20px;padding:0 7px;border-radius:999px;background:rgba(10,9,8,.66);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);color:#e8dcc5;font:700 10px/1 var(--ap-font,system-ui);letter-spacing:.04em;border:1px solid rgba(211,191,162,.28);z-index:2}
+
+/* heart + share: two small ghost icons top-right of the card */
+:root .px-dish.px-dish .px-heart,:root .px-dish.px-dish .px-share{position:absolute!important;top:12px!important;width:32px!important;height:32px!important;min-width:32px!important;min-height:32px!important;border-radius:50%!important;display:grid!important;place-items:center;background:none!important;backdrop-filter:none!important;border:none!important;box-shadow:none!important;color:var(--m-ink3)!important;z-index:3}
+:root .px-dish.px-dish .px-heart{right:10px!important}
+:root .px-dish.px-dish .px-share{right:42px!important}
+:root .px-dish.px-dish .px-heart.on{color:var(--m-gold)!important}
+:root .px-dish.px-dish .px-heart svg,:root .px-dish.px-dish .px-share svg{width:17px!important;height:17px!important}
+/* the old 3D button stays for keyboard / screen-reader users only */
+:root .px-dish.px-dish .px-3d{position:absolute!important;width:1px!important;height:1px!important;min-width:0!important;min-height:0!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0 0 0 0)!important;opacity:0!important;border:0!important;font-size:0!important}
+:root .px-dish.px-dish .px-3d:focus-visible{opacity:1!important;clip:auto!important;width:auto!important;height:28px!important;padding:0 12px!important;left:14px;top:14px;overflow:visible!important;font-size:12px!important;z-index:5}
+:root .px-dish.px-dish{margin:0 0 12px!important;grid-template-columns:92px minmax(0,1fr)}
+:root .px-dish.px-dish .dv{width:92px;height:92px}

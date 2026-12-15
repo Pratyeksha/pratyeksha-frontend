@@ -2,6 +2,7 @@
 // generated, on-brand tile is drawn (warm gradient, plate rings and a cuisine glyph chosen from the dish / category name),
 // so every dish still has a considered visual and nothing ever shows a broken image.
 import { useState } from 'react';
+import { Box } from 'lucide-react';
 import {
   Soup, Salad, Pizza, Sandwich, Beef, Fish, Cookie, IceCreamBowl, Coffee, Wine, Egg, Croissant, Drumstick, CakeSlice,
   Wheat, Carrot, CupSoda, Utensils, Martini, Beer, Milk, Popcorn, Cherry, Citrus, Shrimp, Donut, Hamburger, Leaf, Flame, Sparkles,
@@ -69,10 +70,11 @@ export default function DishVisual({ item, catName, chefLabel, children, eager =
     <div className={`dv${url ? ' has-photo' : ''}`}>
       {url
         ? <img src={url} alt="" loading={eager ? 'eager' : 'lazy'} decoding="async" onError={() => setBad(true)} />
-        : <DishArt name={item.name} cat={catName} />}
+        : <Mono name={item.name} />}
       <i className="dv-shade" />
       {chefLabel && <span className="dv-chef"><Sparkles size={10} aria-hidden="true" />{chefLabel}</span>}
       {item.spicylevel === 'high' && <span className="dv-heat" aria-hidden="true"><Flame size={12} /></span>}
+      <span className="dv-3d" aria-hidden="true"><Box size={11} strokeWidth={2.2} />3D</span>
       {children}
     </div>
   );
@@ -104,4 +106,9 @@ export function PicksRail({ items, catOf, language, onPick, title, hint }) {
 export function CatGlyph({ name, size = 15 }) {
   const Ic = dishGlyph(name || '', '');
   return <Ic size={size} strokeWidth={1.7} aria-hidden="true" className="cn-g" />;
+}
+
+function Mono({ name }) {
+  const ch = (String(name || '').trim().match(/[\p{L}\p{N}]/u) || ['•'])[0].toUpperCase();
+  return <div className="dv-mono" aria-hidden="true"><span>{ch}</span></div>;
 }

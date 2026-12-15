@@ -6352,7 +6352,7 @@ if (qrCheck === 'unverified') {
 )}
 
 {shownItems.map((item) => (
-              <div key={item._id} id={`dish-${item._id}`} className={`px-dish${highlightId === item._id ? ' px-hl' : ''}`} style={{...styles.menuCard, background: cardBg, borderColor: borderColor}}>
+              <div key={item._id} id={`dish-${item._id}`} className={`px-dish${highlightId === item._id ? ' px-hl' : ''}`} style={{...styles.menuCard, background: cardBg, borderColor: borderColor}} onPointerEnter={ensureModelViewer} onClick={(e) => { if (e.target.closest('button, a, input, select, textarea, [role="button"]')) return; ensureModelViewer(); setActiveModel(item); }}>
 <button type="button" className={`px-heart${favIds.includes(item._id) ? ' on' : ''}`} aria-pressed={favIds.includes(item._id)}
   aria-label={favIds.includes(item._id) ? (language === 'mr' ? 'आवडत्यांमधून काढा' : 'Remove from favourites') : (language === 'mr' ? 'आवडत्यांमध्ये जोडा' : 'Add to favourites')}
   onClick={(e) => { e.stopPropagation(); toggleDishFav(item._id); }}>
@@ -6372,7 +6372,7 @@ if (qrCheck === 'unverified') {
     </div>
   )}
 </div>
-{item.imageUrl && <DishVisual item={item} catName={railCatName(item.categoryId)} chefLabel={item.isChefSpecial === true ? (language === 'mr' ? 'शेफ पसंती' : 'Chef pick') : ''} />}
+<DishVisual item={item} catName={railCatName(item.categoryId)} chefLabel={item.isChefSpecial === true ? (language === 'mr' ? 'शेफ पसंती' : 'Chef pick') : ''} />
 <div style={styles.itemContentLeft} className="px-body">
 <div style={{
   fontSize: '1.12rem', fontWeight: '700', color: '#fff', lineHeight: 1.3,
