@@ -97,3 +97,25 @@
 :root .pxh-how{margin-top:34px!important}
 :root .pxh-viewfab{background:rgba(28,26,22,.96)!important}
 :root .pxh-grid.tiles .pxh-nav{width:40px!important;height:40px!important;right:16px!important;bottom:18px!important}
+
+/* ---- tenant card: icon action bar ---- */
+:root .pxh-tmeta{margin-top:6px!important;gap:6px!important;font-size:14px!important;color:var(--h-ink2)!important}
+:root .pxh-tmeta svg{color:var(--h-gold);flex:none}
+:root .pxh-status{display:flex!important;align-items:center;gap:6px;margin-top:6px!important;font-size:13px!important;color:var(--h-ink2)}
+:root .pxh-status i{display:none!important}
+:root .pxh-status svg{flex:none;color:var(--h-gold)}
+:root .pxh-status.open{color:#8fd6a2}:root .pxh-status.open svg{color:#8fd6a2}
+:root .pxh-status.closed svg{color:var(--h-ink3)}
+:root .pxh-tact{display:flex!important;align-items:center;gap:8px;margin:16px 0 0!important;padding:12px 0 0!important;border-top:1px solid var(--h-line);overflow-x:auto;scrollbar-width:none}
+:root .pxh-tact::-webkit-scrollbar{display:none}
+:root .pxh-tact>span{display:inline-flex;align-items:center;gap:7px;height:38px;padding:0 14px;border-radius:999px;background:var(--h-fill);color:var(--h-ink);cursor:pointer;flex:none;transition:background .2s}
+:root .pxh-tact>span:hover{background:rgba(211,191,162,.18)}
+:root .pxh-tact>span svg{color:var(--h-gold)}
+:root .pxh-tact>span em{font:600 13px/1 var(--ap-font,system-ui);font-style:normal}
+:root .pxh-tact>span.dir{margin-left:auto;width:38px;padding:0;justify-content:center;background:var(--h-goldfill)}
+:root .pxh-tact>span.dir svg{color:#1a140a}
+:root .pxh-tbody{padding:16px 6px 14px!important}
+:root .pxh-tact{gap:6px!important;overflow:visible!important}
+:root .pxh-tact>span{height:36px!important;padding:0 11px!important;gap:6px!important}
+:root .pxh-tact>span em{font-size:12.5px!important}
+:root .pxh-tact>span.dir{width:36px!important;padding:0!important;margin-left:auto!important}

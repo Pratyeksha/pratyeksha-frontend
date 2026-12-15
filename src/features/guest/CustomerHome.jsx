@@ -2283,19 +2283,24 @@ export default function CustomerHome() {
                         <div className="pxh-tbody">
                           <div className="pxh-tname">{tenant.name}</div>
                           <div className="pxh-tmeta">
-                            {areaOf(tenant) && <><MapPin size={10} /> <span>{areaOf(tenant)}{distanceKm(pos, tenant) != null ? ` · ${fmtKm(distanceKm(pos, tenant))}` : ''}</span></>}
+                            {areaOf(tenant) && <><MapPin size={13} strokeWidth={1.8} /> <span>{areaOf(tenant)}{distanceKm(pos, tenant) != null ? ` · ${fmtKm(distanceKm(pos, tenant))}` : ''}</span></>}
                           </div>
                           <TileExtras store={sf.stores[tenant.tenantId]} labels={sf.highlights} />
                           {why && !why.name && (why.dish.length > 0 || why.category.length > 0) && (
                             <div className="pxh-why"><Search size={10} /><span>{why.dish.length ? `${tr.serves}: ${why.dish.slice(0, 2).join(', ')}` : `${tr.menuCategory}: ${why.category.join(', ')}`}</span></div>
                           )}
-                          {st && <div className={`pxh-status ${st.tone}`}><i /><span>{st.text}</span></div>}
-                          <div className="pxh-tsvc">
+                          {st && <div className={`pxh-status ${st.tone}`}><Clock size={12} strokeWidth={1.8} /><span>{st.text}</span></div>}
+                          <div className="pxh-tact">
                             {SERVICES.map(({ id, label, icon: Icon }) => features[id] !== false && (
-                              <span key={id} role="button" tabIndex={0} title={tr[id] || label} aria-label={`${tr[id] || label} - ${tenant.name}`}
+                              <span key={id} role="button" tabIndex={0} aria-label={`${tr[id] || label} - ${tenant.name}`}
                                 onClick={(e) => { e.stopPropagation(); openTenant(tenant, 'list', id); }}
-                                onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); openTenant(tenant, 'list', id); } }}><Icon size={13} /></span>
+                                onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); openTenant(tenant, 'list', id); } }}><Icon size={15} strokeWidth={1.8} /><em>{tr[id] || label}</em></span>
                             ))}
+                            {hasPlace(tenant) && (
+                              <span role="button" tabIndex={0} className="dir" aria-label={`Map and directions for ${tenant.name}`}
+                                onClick={(e) => { e.stopPropagation(); setSheetTenant(tenant); }}
+                                onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); setSheetTenant(tenant); } }}><Navigation size={15} strokeWidth={1.8} /></span>
+                            )}
                           </div>
                           {init.audit && (
                           <div style={{ marginTop: 8, display: 'flex', flexWrap: 'wrap', gap: 4 }}>
@@ -2306,9 +2311,6 @@ export default function CustomerHome() {
                         )}
                         </div>
                       </button>
-                      {hasPlace(tenant) && (
-                        <button type="button" className="pxh-nav" onClick={() => setSheetTenant(tenant)} aria-label={`Map and directions for ${tenant.name}`}><Navigation size={14} /></button>
-                      )}
                       <button type="button" className={`pxh-heart${isFav ? ' on' : ''}`} data-fx="like" onClick={(e) => toggleFav(tenant.tenantId, e.currentTarget)} aria-label={isFav ? 'Remove from saved' : 'Save'} aria-pressed={isFav}>
                         <Heart size={14} fill={isFav ? 'currentColor' : 'none'} />
                       </button>

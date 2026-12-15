@@ -135,3 +135,4 @@ New `src/shared/lib/realtime.js`; used by `KitchenView.jsx` and `OperatorPortal.
 - New `src/features/guest/homeStudio.css` (imported in `CustomerHome.jsx`): flat, hairline, serif-display language matching the menu app; one gold accent.
 - Top bar, hero headline (serif), search, welcome card, uppercase gold-underline type tabs, ghost outlined chips, serif section titles, slimmer deal/tonight cards, larger place tiles.
 - Deep pass: compact Map pill and round Ask button (no content overlap), calmer tenant cards (no sparkles/shine/float, 16:7 cover, 22px serif name), tighter section rhythm.
+- Tenant card: icon action bar (Pickup / Reserve / Waitlist as icon pills + gold directions button), icon meta rows (pin, clock), removed the floating directions button.
