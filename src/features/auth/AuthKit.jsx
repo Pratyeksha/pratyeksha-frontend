@@ -184,8 +184,8 @@ export function PxHomeLink({ onClick }) {
 
 export function PxSecure({ text = 'Encrypted sign-in · your session is protected' }) {
   return (
-    <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 6, marginTop: 14, fontSize: 11, color: PX.faint }}>
-      <Lock size={11} />{text}
+    <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 6, marginTop: 14, fontSize: 11, color: PX.faint, textAlign: 'center', lineHeight: 1.5 }}>
+      <Lock size={11} style={{ flex: 'none' }} /><span>{text}</span>
     </div>
   );
 }

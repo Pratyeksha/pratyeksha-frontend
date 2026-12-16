@@ -200,3 +200,9 @@
 :root .pxh-welcome{margin-top:4px!important}
 :root .pxh-liveline{margin-top:18px!important}
 :root h1.pxh-hl span.pxh-w:last-child{font-style:italic!important;-webkit-text-fill-color:#e3d3b6!important;color:#e3d3b6!important}
+
+/* ===== Search dock: above the tenant list, pinned under the top bar ===== */
+:root .pxh-searchdock{position:sticky;top:calc(58px + env(safe-area-inset-top,0px));z-index:55;margin:14px -16px 6px;padding:8px 16px 10px;background:linear-gradient(180deg,rgba(10,10,10,.96) 70%,rgba(10,10,10,0));-webkit-backdrop-filter:blur(16px) saturate(1.2);backdrop-filter:blur(16px) saturate(1.2)}
+:root .pxh-searchdock .pxs{margin-top:0!important}
+:root .pxh-searchdock .pxs-box{height:50px!important;border-radius:16px!important}
+:root .pxh-searchdock .pxs-sur{width:50px!important;height:50px!important;border-radius:16px!important}

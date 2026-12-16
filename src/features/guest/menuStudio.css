@@ -288,3 +288,11 @@
 .pxb-cancel{display:block;margin:12px auto 0;border:0;background:none;color:rgba(246,236,216,.42);font:500 13px inherit;padding:8px 14px;cursor:pointer}
 .pxb-cancel:hover{color:#e3d3b6}
 @media(prefers-reduced-motion:reduce){.pxb-tick path{animation:none;stroke-dashoffset:0}}
+
+/* ===== bug fixes: search icon crowding, floating buttons covering cards ===== */
+:root .px-search{padding:0 14px!important;gap:10px}
+:root .px-search input{padding-left:0!important;min-width:0}
+:root div[style*="position: fixed"][style*="flex-direction: column"][style*="bottom: 30px"]{right:14px!important;gap:10px!important;opacity:.96}
+:root div[style*="position: fixed"][style*="flex-direction: column"][style*="bottom: 30px"]>div{width:46px!important;height:46px!important}
+:root div[style*="position: fixed"][style*="flex-direction: column"][style*="bottom: 30px"] svg{width:20px;height:20px}
+:root .px-traybar{right:76px!important}

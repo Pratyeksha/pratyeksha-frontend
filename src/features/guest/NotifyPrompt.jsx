@@ -22,9 +22,10 @@ export default function NotifyPrompt({ lang = 'en', tenantId, phone, delay = 500
     if (perm === 'granted') { resyncGuestPush(tenantId && phone ? [{ tenantId, phone: String(phone).replace(/\D/g, '') }] : []); return undefined; }
     if (perm === 'denied') return undefined;
     let snoozed = false;
+    try { if (sessionStorage.getItem('px_notify_seen')) return undefined; } catch { /* ignore */ }
     try { snoozed = Date.now() < Number(localStorage.getItem(KEY) || 0); } catch { /* ignore */ }
     if (snoozed) return undefined;
-    const id = setTimeout(() => setState(needsInstallForPush() ? 'ios' : 'ask'), delay);
+    const id = setTimeout(() => { try { sessionStorage.setItem('px_notify_seen', '1'); } catch { /* ignore */ } setState(needsInstallForPush() ? 'ios' : 'ask'); }, delay);
     return () => clearTimeout(id);
   }, [tenantId, phone, delay]);
 
@@ -34,8 +35,8 @@ export default function NotifyPrompt({ lang = 'en', tenantId, phone, delay = 500
     const r = await enableGuestPush(tenantId && phone ? [{ tenantId, phone: String(phone).replace(/\D/g, '') }] : []);
     setBusy(false);
     if (r === 'granted') { setState('done'); setTimeout(() => setState('hidden'), 2200); }
-    else if (r === 'denied') setState('blocked');
-    else snooze(1);
+    else if (r === 'denied') { snooze(365); setState('blocked'); setTimeout(() => setState('hidden'), 6000); }
+    else snooze(14);
   };
 
   if (state === 'hidden') return null;
@@ -47,7 +48,7 @@ export default function NotifyPrompt({ lang = 'en', tenantId, phone, delay = 500
         {state !== 'done' && <small>{state === 'blocked' ? t.blocked : state === 'ios' ? t.ios : t.body}</small>}
       </div>
       {state === 'ask' && (
-        <div className="pxn-act"><button type="button" className="pxn-go" onClick={allow} disabled={busy}>{t.allow}</button><button type="button" className="pxn-no" onClick={() => snooze(3)}>{t.later}</button></div>
+        <div className="pxn-act"><button type="button" className="pxn-go" onClick={allow} disabled={busy}>{t.allow}</button><button type="button" className="pxn-no" onClick={() => snooze(30)}>{t.later}</button></div>
       )}
       {(state === 'blocked' || state === 'ios') && <button type="button" className="pxn-x" aria-label={t.later} onClick={() => snooze(7)}><X size={16} /></button>}
     </div>,

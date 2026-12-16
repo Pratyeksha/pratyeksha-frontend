@@ -168,3 +168,16 @@ New `src/shared/lib/realtime.js`; used by `KitchenView.jsx` and `OperatorPortal.
 - On accept: registers `/sw.js`, subscribes to Web Push, and links the subscription to every restaurant/phone this device has used. Re-links quietly on later visits. Blocked -> tells how to unblock; iPhone -> explains Add to Home Screen (required by iOS).
 - Existing in-flow requests (phone entry, waitlist) are unchanged.
 - Server note: push needs VAPID_PUBLIC_KEY / VAPID_PRIVATE_KEY / VAPID_CONTACT_EMAIL set in the backend env, and a pushSubscription is only stored for phones that already exist as customers.
+
+## Deploy 28 — Ask for notifications once
+- Removed the automatic native permission request that fired on every counter-scan load.
+- The bell card shows once per session at most; once allowed it never appears again (the subscription is re-linked silently). "Not now" hides it for 30 days; a dismissed/blocked browser prompt for 14/365 days.
+
+## Deploy 29 — Customer Home search dock
+- The search bar (with voice + surprise-me) moved out of the header into a sticky dock directly above the tenant list (below Deals / Specials / Jump back in). It stays pinned under the top bar while scrolling the list. "Did you mean" now sits with it.
+
+## Deploy 30 — UI bug fixes
+- Menu app: search icon no longer touches the field edge; right-hand floating buttons are smaller (46px), tighter and closer to the edge so they cover less of the dish cards; tray bar adjusted to match.
+
+## Deploy 31 — Sign-in footer alignment
+- Auth footer note ("Protected sign-in…") keeps its lock icon aligned and centres wrapped text (Owner, Operator, Master admin sign-in).

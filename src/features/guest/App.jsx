@@ -3614,18 +3614,7 @@ const autoDownloadInvoicePDF = useCallback(() => {
   setTimeout(() => URL.revokeObjectURL(url), 60000);
 }, [restaurantData, finalBillItems, customerInfo, tableNumber, numberToWordsClient, approvedBill, billLines]);
 
-  // Add this useEffect to ask notification permission early, before order is placed
-useEffect(() => {
-  if (!isCounterScan) return;
-  if (!('Notification' in window)) return;
-  if (Notification.permission === 'default') {
-    // Small delay so page feels settled before asking
-    const t = setTimeout(() => {
-      Notification.requestPermission();
-    }, 2500);
-    return () => clearTimeout(t);
-  }
-}, [isCounterScan]);
+  // Notification permission is asked once, from a tap, by <NotifyPrompt/> (no automatic prompt on every load).
 // A double-tap sent two bill requests at once (two operator alerts, and the visit counted twice). One request at a time.
 const billRequestLockRef = useRef(false);
 const requestFinalBill = async () => {
