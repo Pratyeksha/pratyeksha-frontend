@@ -155,3 +155,10 @@ New `src/shared/lib/realtime.js`; used by `KitchenView.jsx` and `OperatorPortal.
 - Hero: greeting row, serif headline with italic last word, "N places live" line moved below it.
 - Menu app: tenant name scales by length (2-line clamp), lighter weight.
 - Waitlist / reservation / pickup confirmation: one compact screen (`BookingConfirm.jsx`), no prices or totals, ordered items only (top 3 + expand), fits a phone screen.
+
+## Deploy 25 — 3D dish screen
+- Left-aligned editorial header (restaurant eyebrow, serif dish name, veg/badge tags), left-aligned sections, one joined stats strip, pill language switch, quieter voice card.
+- Voice speed/pitch retuned for more natural, fluent EN/HI/MR delivery (the device's best installed voice is still chosen automatically).
+
+## Deploy 26 — Operator: table assignment
+- Fix: when the server refused a table ("still in use" / held by another party), the "Seat anyway?" confirmation opened *behind* the Assign Table modal (same z-index, earlier in the DOM), so the click looked like a silent failure. The confirmation now sits above it.

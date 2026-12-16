@@ -242,8 +242,8 @@ export const resolveVoice = (voices, code) => {
   return { voice: null, via: null };
 };
 
-const RATE = { en: 0.97, hi: 0.93, mr: 0.9 };
-const PITCH = 1.05; // a touch brighter than neutral; most natural voices ignore pitch and stay as they are
+const RATE = { en: 1.0, hi: 0.96, mr: 0.94 };
+const PITCH = 1.0; // a touch brighter than neutral; most natural voices ignore pitch and stay as they are
 
 const waitForVoices = (synth, timeoutMs = 1500) => new Promise((resolve) => {
   const have = synth.getVoices();

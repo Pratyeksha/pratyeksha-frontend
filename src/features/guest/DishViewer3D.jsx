@@ -164,6 +164,40 @@ const CSS = `
 .pxv-chefcard small{display:block;font-size:.68rem;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:#d3bfa2;margin-bottom:4px}
 .pxv-chefcard p{margin:0;font-size:.9rem;line-height:1.5;color:rgba(243,236,225,.85)}
 
+/* ===== v4: left-aligned editorial layout ===== */
+.pxv-top{grid-template-columns:44px 1fr;gap:12px;padding:calc(10px + env(safe-area-inset-top)) 16px 10px 12px;text-align:left;border-bottom:1px solid rgba(255,255,255,.06)}
+.pxv-topsp{display:none}
+.pxv-titlebox{align-items:flex-start;text-align:left}
+.pxv-eyebrow{font-size:.62rem;font-weight:700;letter-spacing:.24em;text-transform:uppercase;color:rgba(217,196,161,.7);margin:0 0 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.pxv-title{font-size:1.5rem;text-align:left}
+.pxv-tags{justify-content:flex-start;margin-top:7px}
+.pxv-dock{align-items:flex-start;padding:6px 18px 18px}
+.pxv-dockrow{justify-content:flex-start}
+.pxv-cap{justify-content:flex-start}
+.pxv-sheet{text-align:left;padding:22px 20px calc(36px + env(safe-area-inset-bottom));background:#0a0907}
+.pxv-grab{margin:-10px 0 18px 0}
+.pxv-h{font-size:.66rem;letter-spacing:.22em;color:#d3bfa2;margin-bottom:10px}
+.pxv-p{font-size:.98rem;line-height:1.7;color:rgba(243,236,225,.82);max-width:34em}
+.pxv-sec{border-bottom:1px solid rgba(255,255,255,.07)}
+.pxv-stats{display:flex;gap:0;border:1px solid rgba(255,255,255,.08);border-radius:16px;overflow:hidden;background:rgba(255,255,255,.025)}
+.pxv-stat{flex:1;align-items:flex-start;text-align:left;border:0;border-radius:0;background:none;padding:12px 14px;gap:3px;border-left:1px solid rgba(255,255,255,.07)}
+.pxv-stat:first-child{border-left:0}
+.pxv-stat svg{width:15px;height:15px;margin-bottom:3px}
+.pxv-stat b{font-size:.95rem}
+.pxv-stat small{font-size:.6rem;letter-spacing:.14em}
+.pxv-chip{background:none;border:1px solid rgba(211,191,162,.25);font-weight:500;font-size:.82rem}
+.pxv-chefcard{text-align:left}
+.pxv-voice{padding:16px;border-radius:22px;background:#12100c;border:1px solid rgba(211,191,162,.16)}
+.pxv-vhead{align-items:center;margin-bottom:12px}
+.pxv-vhead b{font-family:ui-serif,Georgia,serif;font-weight:600;font-size:1.05rem}
+.pxv-seg{background:rgba(255,255,255,.05);border-color:transparent;border-radius:999px;margin-bottom:14px}
+.pxv-seg button{border-radius:999px;height:38px;font-size:.84rem}
+.pxv-seg button[aria-checked=true]{background:linear-gradient(135deg,#f0e2c8,#cbb084);color:#1b1610;border-color:transparent}
+.pxv-player{gap:14px}
+.pxv-pstat{text-align:left}
+.pxv-text{text-align:left;max-height:150px;font-size:.95rem;line-height:1.8;background:rgba(255,255,255,.03);border-color:rgba(255,255,255,.06)}
+@media(min-width:760px){.pxv-top{padding-left:max(12px,calc((100vw - 640px)/2))}}
+
 `;
 
 const VegMark = ({ veg }) => (
@@ -308,6 +342,7 @@ export default function DishViewer3D({ item, language = 'en', primaryColor, rest
       <header className="pxv-top">
         <button ref={closeRef} type="button" className="pxv-back" aria-label={ui.close} onClick={onClose}><ChevronLeft size={22} strokeWidth={2} /></button>
         <div className="pxv-titlebox">
+          {restaurantName && <p className="pxv-eyebrow">{restaurantName}</p>}
           <h2 className="pxv-title">{title}</h2>
           <div className="pxv-tags">
             {item.isVeg !== undefined && <span className="pxv-tag"><VegMark veg={isVeg} />{isVeg ? ui.veg : ui.nonveg}</span>}

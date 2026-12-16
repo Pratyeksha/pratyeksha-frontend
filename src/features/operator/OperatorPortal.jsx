@@ -3728,7 +3728,7 @@ const renderMonthHeatmap = () => {
 </AnimatePresence>
       <AnimatePresence>
         {confirmModal.show && (
-          <div style={styles.modalBackdrop}>
+          <div style={{ ...styles.modalBackdrop, zIndex: 100000 }}>
             <motion.div initial={false} animate={{scale:1,opacity:1}} style={styles.confirmBox}>
               <h3 style={{color:'#fff',margin:'0 0 10px',fontSize:'1.1rem',fontWeight:'900'}}>{confirmModal.title}</h3>
               <p style={{color:'#c2c2c2',fontSize:'0.85rem',marginBottom:'25px',lineHeight:'1.5'}}>{confirmModal.subtitle}</p>
