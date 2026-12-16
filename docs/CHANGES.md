@@ -162,3 +162,9 @@ New `src/shared/lib/realtime.js`; used by `KitchenView.jsx` and `OperatorPortal.
 
 ## Deploy 26 — Operator: table assignment
 - Fix: when the server refused a table ("still in use" / held by another party), the "Seat anyway?" confirmation opened *behind* the Assign Table modal (same z-index, earlier in the DOM), so the click looked like a silent failure. The confirmation now sits above it.
+
+## Deploy 27 — Guest notifications
+- New `shared/lib/guestPush.js` + `NotifyPrompt` (bell card: "Turn on" / "Not now", EN/MR) on Customer Home and the menu app. Permission is requested from a real tap, so browsers no longer silently block it.
+- On accept: registers `/sw.js`, subscribes to Web Push, and links the subscription to every restaurant/phone this device has used. Re-links quietly on later visits. Blocked -> tells how to unblock; iPhone -> explains Add to Home Screen (required by iOS).
+- Existing in-flow requests (phone entry, waitlist) are unchanged.
+- Server note: push needs VAPID_PUBLIC_KEY / VAPID_PRIVATE_KEY / VAPID_CONTACT_EMAIL set in the backend env, and a pushSubscription is only stored for phones that already exist as customers.

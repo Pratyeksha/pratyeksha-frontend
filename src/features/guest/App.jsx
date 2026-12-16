@@ -1,3 +1,4 @@
+import NotifyPrompt from './NotifyPrompt.jsx';
 import { guestHeaders } from '../../shared/lib/guestVerify.js';
 import AllergenFilter from './AllergenFilter.jsx';
 import { PerksButton, ReviewPrompt } from './GuestPerks.jsx';
@@ -5095,7 +5096,7 @@ if (qrCheck === 'unverified') {
           <PrefsMenu lang={language} /><AllergenFilter avoid={avoidAllergens} onChange={setAvoidAllergens} lang={language} color={primaryColor} /><PerksButton tenantId={tenantId} lang={language} color={primaryColor} phone={customerPhone} avoid={avoidAllergens} /><CustomerExtras lang={language} banner={false} />
                     </div>
                   </section>
-                  <section className="sb-sec sb-hr"><PwaInstallButton kind="customer" compact /><SeatedTimer language={language} /></section>
+                  <section className="sb-sec sb-hr"><PwaInstallButton kind="customer" compact /><SeatedTimer language={language} /><NotifyPrompt lang={language} tenantId={tenantId} phone={customerInfo?.phone} /></section>
                   <section className="sb-sec sb-foot">
                     {!isLoading && filteredMenuItems.length > 0 && (
                       <p className="sb-end">{language === 'mr' ? 'मेनू इथे संपला. अजून काही हवे असेल तर वेटरला आजचे स्पेशल विचारा.' : 'That’s the whole menu. Still deciding? Ask your server for today’s special.'}</p>

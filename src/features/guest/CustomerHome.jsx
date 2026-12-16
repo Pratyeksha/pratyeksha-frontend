@@ -1,3 +1,4 @@
+import NotifyPrompt from './NotifyPrompt.jsx';
 import React, { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import axios from 'axios';
 import {
@@ -2355,6 +2356,7 @@ export default function CustomerHome() {
         )}
       </AnimatePresence>, document.body)}
 
+      <NotifyPrompt lang={lang} />
       {scanning && createPortal(<QrScanner onClose={() => setScanning(false)} onPath={(path) => { setScanning(false); try { if (/[?&]table=/.test(path)) sessionStorage.setItem('pratyeksha_fresh_scan', '1'); } catch { /* ignore */ } navigate(path); }} />, document.body)}
       {joinOpen && createPortal(<JoinSheet stats={platformStats} href={`${window.location.origin}/landing/demo`} onClose={() => setJoinOpen(false)} />, document.body)}
       {/* Portalled to <body>: <main> is transformed during pull-to-refresh, which would turn position:fixed into position:relative-to-main. */}

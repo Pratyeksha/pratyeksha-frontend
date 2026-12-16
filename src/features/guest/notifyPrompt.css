@@ -1,0 +1,12 @@
+.pxn{position:fixed;left:12px;right:12px;bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:8500;max-width:440px;margin:0 auto;display:flex;align-items:center;gap:12px;padding:14px;border-radius:22px;background:rgba(22,20,16,.94);backdrop-filter:saturate(180%) blur(22px);-webkit-backdrop-filter:saturate(180%) blur(22px);box-shadow:0 18px 50px -12px rgba(0,0,0,.7),inset 0 0 0 1px rgba(211,191,162,.2);color:#f6ecd8;font-family:-apple-system,BlinkMacSystemFont,Inter,system-ui,sans-serif;animation:pxnIn .5s cubic-bezier(.2,.8,.2,1) both}
+@keyframes pxnIn{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:none}}
+.pxn-ico{flex:none;width:40px;height:40px;border-radius:14px;display:grid;place-items:center;background:rgba(211,191,162,.14);color:#d9c4a1}
+.pxn-txt{flex:1;min-width:0}
+.pxn-txt b{display:block;font-size:14px;font-weight:600}
+.pxn-txt small{display:block;margin-top:2px;font-size:12px;line-height:1.4;color:rgba(246,236,216,.6)}
+.pxn-act{display:flex;flex-direction:column;gap:2px;align-items:stretch}
+.pxn-go{border:0;height:34px;padding:0 16px;border-radius:999px;background:linear-gradient(135deg,#f1e3c6,#d3bfa2 55%,#b99a6a);color:#1a140a;font:700 13px inherit;cursor:pointer}
+.pxn-go:disabled{opacity:.6}
+.pxn-no{border:0;background:none;color:rgba(246,236,216,.5);font:500 12px inherit;padding:4px;cursor:pointer}
+.pxn-x{flex:none;border:0;width:30px;height:30px;border-radius:50%;background:rgba(255,255,255,.08);color:#e3d3b6;display:grid;place-items:center;cursor:pointer}
+@media(prefers-reduced-motion:reduce){.pxn{animation:none}}
