@@ -182,3 +182,21 @@
 :root .pxh-mapwrap{grid-template-columns:minmax(0,1fr)!important}
 @media(min-width:860px){:root .pxh-mapwrap{grid-template-columns:minmax(0,1.5fr) minmax(300px,.8fr)!important}}
 :root .pxh-mapwrap>*,:root .pxm,:root .pxh-mapside{min-width:0}
+
+/* ===== Hero v3: greeting row, calm headline, live line ===== */
+:root .pxh-hero{padding:18px 4px 6px!important}
+:root .pxh-eyebrow{min-width:0}
+:root .pxh-eyebrow .fx-greet{display:inline-flex;align-items:center;gap:8px;font:600 12px/1 -apple-system,system-ui,sans-serif!important;letter-spacing:.2em!important;text-transform:uppercase;color:#d3bfa2!important}
+:root .pxh-eyebrow .fx-greet-i{color:#e3d3b6}
+:root .pxh-eyebrow .fx-greet span{color:rgba(246,236,216,.4)!important}
+:root h1.pxh-hl{font-size:clamp(30px,8.6vw,40px)!important;line-height:1.08!important;margin:22px 0 0!important;max-width:11em}
+:root .pxh-hl .pxh-w:last-child{font-style:italic;-webkit-text-fill-color:#e3d3b6!important;color:#e3d3b6!important}
+:root .pxh-bar{width:44px!important;height:2px!important;margin:16px 0 10px!important;background:linear-gradient(90deg,#e3d3b6,transparent)!important;border-radius:2px;overflow:hidden}
+:root .pxh-bar i{display:none!important}
+:root .pxh-liveline{display:flex;align-items:center;gap:9px;margin:0 0 20px;font:500 14px/1 -apple-system,system-ui,sans-serif;color:rgba(246,236,216,.55)}
+:root .pxh-liveline i{width:7px;height:7px;border-radius:50%;background:#e3d3b6;box-shadow:0 0 0 0 rgba(227,211,182,.55);animation:pxhLive 2.2s ease-out infinite}
+@keyframes pxhLive{70%,100%{box-shadow:0 0 0 9px rgba(227,211,182,0)}}
+:root .pxs-box{height:54px!important;border-radius:18px!important}
+:root .pxh-welcome{margin-top:4px!important}
+:root .pxh-liveline{margin-top:18px!important}
+:root h1.pxh-hl span.pxh-w:last-child{font-style:italic!important;-webkit-text-fill-color:#e3d3b6!important;color:#e3d3b6!important}

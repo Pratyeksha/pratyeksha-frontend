@@ -148,3 +148,10 @@ New `src/shared/lib/realtime.js`; used by `KitchenView.jsx` and `OperatorPortal.
 - Tapping a tenant card opens its detail screen (map, actions, services) instead of jumping straight into the menu.
 - Menu app: new glass context bar when arriving from waitlist / reservation / pickup.
 - Extra items sheet: flat serif redesign (text category tabs, hairline rows, round add buttons, glass checkout bar).
+
+## Deploy 24 — Map tab, scanner, hero, tenant name, compact confirmations
+- Customer Home: List | Map tab toggle restored; map uses free OpenStreetMap tiles (no key, with mirror fallback).
+- Scanner is portalled to `document.body`, so it opens full-screen without scrolling.
+- Hero: greeting row, serif headline with italic last word, "N places live" line moved below it.
+- Menu app: tenant name scales by length (2-line clamp), lighter weight.
+- Waitlist / reservation / pickup confirmation: one compact screen (`BookingConfirm.jsx`), no prices or totals, ordered items only (top 3 + expand), fits a phone screen.

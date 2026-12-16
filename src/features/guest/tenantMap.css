@@ -35,3 +35,4 @@
 .pxk-btn.primary{background:linear-gradient(135deg,#f1e3c6,#d3bfa2 55%,#b99a6a);color:#1a140a}
 .pxk-empty{position:absolute;inset:0;z-index:400;display:grid;place-items:center;color:rgba(246,236,216,.6);font-size:14px;pointer-events:none}
 @media(min-width:860px){.pxk-card{left:auto;width:380px}}
+.pxk-tiles{filter:invert(.92) hue-rotate(180deg) saturate(.5) brightness(.9) contrast(.95)}

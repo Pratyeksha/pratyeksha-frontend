@@ -1262,7 +1262,7 @@ export default function CustomerHome() {
   const [offersError, setOffersError] = useState('');
   const [scanning, setScanning] = useState(false);
   const [area, setArea] = useState(init.area);
-  const view = 'list';
+  const [view, setView] = useState('list');
   const [sort, setSort] = useState(() => { try { return localStorage.getItem(SORT_KEY) || 'recommended'; } catch { return 'recommended'; } });
   const [guestName] = useState(readGuestFirstName);
   const [showTop, setShowTop] = useState(false);
@@ -1942,19 +1942,15 @@ export default function CustomerHome() {
               The install button used to sit in the top bar, where it pushed the offers button off a 390px screen. */}
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
             <div className={`pxh-eyebrow ${lang === 'mr' ? 'mr' : 'en'}`}>
-              {guestName
-                ? <span>{greetingLine}</span>
-                : (!loading && tenants.length > 0)
-                  ? <><i className="pxh-live" /><span><AnimatedNumber value={tenants.length} /> {tenants.length === 1 && lang !== 'mr' ? 'place live now' : tr.heroLive}</span></>
-                  : null}
+              <TimeGreeting lang={lang} name={guestName || ''} />
             </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, flex: '0 0 auto' }}>
               <PwaInstallButton kind="customer" compact />
               <PrefsMenu lang={lang} /><CustomerExtras lang={lang} banner={false} topButton={false} toasts />
             </div>
           </div>
-          {!guestName && <div style={{ margin: '2px 0 6px' }}><TimeGreeting lang={lang} /></div>}
           <HeroLine lang={lang} />
+          {!loading && tenants.length > 0 && <div className="pxh-liveline"><i /><span><AnimatedNumber value={tenants.length} /> {tenants.length === 1 && lang !== 'mr' ? 'place live now' : tr.heroLive}</span></div>}
           {init.audit && !loading && tenants.length > 0 && (
             <div role="region" aria-label="Listing audit" style={{ marginTop: 12, padding: '10px 12px', border: '1px solid rgba(211,191,162,.4)', background: 'rgba(211,191,162,.08)', borderRadius: 14, display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10, fontSize: 11.5, color: 'rgba(255,255,255,.8)' }}>
               <b style={{ color: '#d3bfa2' }}>Audit mode</b>
@@ -2160,6 +2156,10 @@ export default function CustomerHome() {
                 <button type="button" className="pxh-share" onClick={shareView} aria-label={tr.shareView} title={tr.shareView}><Share2 size={12} /></button>
                 {linkMsg && <span role="status" style={{ marginLeft: 8, color: GOLD }}>{linkMsg}</span>}
               </div>
+              <div className="pxh-seg" role="tablist" aria-label="View">
+                <button type="button" role="tab" aria-selected={view === 'list'} className={view === 'list' ? 'on' : ''} onClick={() => setView('list')}><ListIcon size={13} /> {tr.list}</button>
+                <button type="button" role="tab" aria-selected={view === 'map'} className={view === 'map' ? 'on' : ''} onClick={() => setView('map')}><MapIcon size={13} /> {tr.map}</button>
+              </div>
               <label className="pxh-sort" title={tr.sort}>
                 <ArrowUpDown size={12} />
                 <select aria-label={tr.sort} value={sort} onChange={(e) => chooseSort(e.target.value)}>
@@ -2195,7 +2195,7 @@ export default function CustomerHome() {
               {hasFilters && <button type="button" onClick={resetFilters} style={{ marginTop: 14, border: '1px solid rgba(211,191,162,.28)', background: 'rgba(211,191,162,.08)', color: GOLD, borderRadius: 12, padding: '9px 16px', fontWeight: 900, cursor: 'pointer', fontFamily: 'inherit' }}>{tr.clear}</button>}
             </div>
           ) : (
-            <>
+            <div hidden={view === 'map'}>
               <div className="pxh-grid tiles">
                 {visible.map((tenant, i) => {
                   const features = tenant.config?.customerFeatures || {};
@@ -2263,16 +2263,15 @@ export default function CustomerHome() {
                   </button>
                 </div>
               )}
-            </>
+            </div>
           )}
         </section>
 
         {/* ── Map: every active outlet, logo markers, nearest distance ── */}
-        {!loading && !loadError && tenants.some(hasPlace) && (
-          <section id="pxg-map" className="pxh-mapsec" aria-label={tr.map} style={{ marginTop: 34, scrollMarginTop: 80 }}>
-            <div className="pxg-sec-head"><div><div className="pxg-kick">{lang === 'mr' ? 'आसपास' : 'Around you'}</div><h2>{tr.map}</h2></div></div>
+        {!loading && !loadError && view === 'map' && (
+          <section id="pxg-map" className="pxh-mapsec" aria-label={tr.map} style={{ marginTop: 12, scrollMarginTop: 80 }}>
             <Suspense fallback={<div className="pxk-wrap" style={{ height: 420 }} />}>
-              <TenantMap places={filtered.length ? filtered : tenants} pos={pos} locating={geoMsg === 'finding'} lang={lang} onLocate={locateOnly} onOpen={(t) => setSheetTenant(t)} directionsUrl={directionsUrl} />
+              <TenantMap places={filtered} pos={pos} locating={geoMsg === 'finding'} lang={lang} onLocate={locateOnly} onOpen={(t) => setSheetTenant(t)} directionsUrl={directionsUrl} />
             </Suspense>
           </section>
         )}
@@ -2316,6 +2315,10 @@ export default function CustomerHome() {
         )}
       </AnimatePresence>
       {/* ── Map & directions sheet ── */}
+      {!loading && !loadError && filtered.length > 0 && tenants.some(hasPlace) && !chatOpen && !sheetTenant && !showAllOffers && !scanning && createPortal(
+        <button type="button" className="pxh-viewfab" onClick={() => { setView(view === 'map' ? 'list' : 'map'); window.scrollTo({ top: 0, behavior: 'smooth' }); }} aria-label={view === 'map' ? tr.list : tr.map}>
+          {view === 'map' ? <ListIcon size={16} /> : <MapIcon size={16} />}<span>{view === 'map' ? tr.list : tr.map}</span>
+        </button>, document.body)}
       {createPortal(<AnimatePresence>
         {sheetTenant && (
           <motion.div role="dialog" aria-modal="true" aria-label={`Map of ${sheetTenant.name}`} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setSheetTenant(null)} style={{ position: 'fixed', inset: 0, zIndex: 1000, background: 'rgba(5,5,5,.82)', backdropFilter: 'blur(12px)', display: 'flex', alignItems: 'flex-end', justifyContent: 'center' }}>
@@ -2352,7 +2355,7 @@ export default function CustomerHome() {
         )}
       </AnimatePresence>, document.body)}
 
-      {scanning && <QrScanner onClose={() => setScanning(false)} onPath={(path) => { setScanning(false); try { if (/[?&]table=/.test(path)) sessionStorage.setItem('pratyeksha_fresh_scan', '1'); } catch { /* ignore */ } navigate(path); }} />}
+      {scanning && createPortal(<QrScanner onClose={() => setScanning(false)} onPath={(path) => { setScanning(false); try { if (/[?&]table=/.test(path)) sessionStorage.setItem('pratyeksha_fresh_scan', '1'); } catch { /* ignore */ } navigate(path); }} />, document.body)}
       {joinOpen && createPortal(<JoinSheet stats={platformStats} href={`${window.location.origin}/landing/demo`} onClose={() => setJoinOpen(false)} />, document.body)}
       {/* Portalled to <body>: <main> is transformed during pull-to-refresh, which would turn position:fixed into position:relative-to-main. */}
       {!chatOpen && !loading && tenants.length > 0 && createPortal(

@@ -34,6 +34,7 @@ import { ensureModelViewer } from './modelViewer.js';
 import DishViewer3D from './DishViewer3D.jsx';
 import { startInvoicePdf } from './invoicePdf.js';
 import EditBooking from './EditBooking.jsx';
+import BookingConfirm from './BookingConfirm.jsx';
 
 import SpoonForkIcon from '../../shared/ui/SpoonForkIcon.jsx';
 import UpiPay from './UpiPay.jsx';
@@ -4039,419 +4040,77 @@ if (isCounterScan && registrationStep !== 'menu') {
 // SCREEN: CONFIRM
 // ══════════════════════════════════════════
 if (registrationStep === 'confirm' && waitlistEntry) {
-
-  // ── RESERVATION CONFIRM — completely separate screen ──
-  if (waitlistEntry.mode === 'reservation') {
-    const resTime  = waitlistEntry.reservationTime ? new Date(waitlistEntry.reservationTime) : null;
-    const hasItems = waitlistEntry.items?.length > 0;
-    const isConf   = waitlistEntry.status === 'confirmed';
-    const tokenId  = waitlistEntry._id?.slice(-6)?.toUpperCase() || 'XXXXXX';
-
-
-    return (
-      <CustomerShell centered={false} scrollRef={scrollRef}>
-        {/* Top bar */}
-        <div style={{
-          position: 'sticky', top: 0, zIndex: 10,
-          background: PX.glassBar, backdropFilter: 'blur(14px)',
-          borderBottom: '1px solid rgba(211,191,162,0.07)',
-          padding: '14px 24px',
-          display: 'flex', alignItems: 'center', justifyContent: 'space-between'
-        }}>
-          <span style={{ fontSize: '0.52rem', fontWeight: '900', letterSpacing: '2.5px', textTransform: 'uppercase', color: 'rgba(211,191,162,0.62)' }}>
-            {restaurantData?.name}
-          </span>
-          <span style={{
-            fontSize: '0.52rem', fontWeight: '900', letterSpacing: '1.5px',
-            padding: '5px 12px', borderRadius: '24px',
-            background: 'rgba(211,191,162,0.05)', border: '1px solid rgba(211,191,162,0.1)',
-            color: 'rgba(211,191,162,0.62)',
-            display: 'inline-flex', alignItems: 'center', gap: '6px'
-          }}>
-            <CalendarClock size={11} color="rgba(211,191,162,0.4)" />
-            {language === 'mr' ? 'बुकिंग' : 'RESERVATION'}
-          </span>
-        </div>
-
-        <div style={{ padding: '32px 22px 80px', maxWidth: '420px', margin: '0 auto', width: '100%' }}>
-
-          {/* ── HERO ── */}
-          <SuccessHero icon={CalendarClock}
-            title={language === 'mr' ? 'बुकिंग झाली!' : 'Table Reserved!'}
-            subtitle={language === 'mr'
-              ? 'तुमची विनंती मिळाली. रेस्टॉरंट लवकरच कन्फर्म करेल.'
-              : `We've received your reservation at ${restaurantData?.name}. The restaurant will confirm shortly.`} />
-
-          {/* ── TOKEN CARD ── */}
-          <div style={{
-            background: '#111', border: '1px solid rgba(211,191,162,0.18)',
-            borderRadius: '26px', overflow: 'hidden', marginBottom: '14px', position: 'relative'
-          }}>
-            {/* Gold shimmer */}
-            <div style={{ position: 'absolute', top: 0, left: '15%', right: '15%', height: '1px', background: 'linear-gradient(90deg,transparent,rgba(211,191,162,0.5),transparent)' }} />
-            <div style={{ padding: '26px 24px', textAlign: 'center' }}>
-              <div style={{ fontSize: '0.48rem', fontWeight: '900', letterSpacing: '3px', color: 'rgba(211,191,162,0.62)', textTransform: 'uppercase', marginBottom: '12px' }}>
-                {language === 'mr' ? 'बुकिंग टोकन' : 'Booking Token'}
-              </div>
-              <div style={{ fontSize: '2.8rem', fontWeight: '900', color: '#d3bfa2', fontFamily: 'monospace', letterSpacing: '8px', lineHeight: 1, marginBottom: '14px' }}>
-                #{tokenId}
-              </div>
-              <div style={{
-                display: 'inline-flex', alignItems: 'center', gap: '7px', padding: '6px 16px', borderRadius: '99px',
-                background: isConf ? 'rgba(211,191,162,0.12)' : 'rgba(138,112,77,0.08)',
-                border: `1px solid ${isConf ? 'rgba(211,191,162,0.3)' : 'rgba(138,112,77,0.2)'}`,
-                marginBottom: '22px'
-              }}>
-                <div style={{ width: '6px', height: '6px', borderRadius: '50%', background: isConf ? '#d3bfa2' : '#8a704d' }} />
-                <span style={{ fontSize: '0.58rem', fontWeight: '900', color: isConf ? '#d3bfa2' : '#8a704d', letterSpacing: '1.2px', textTransform: 'uppercase' }}>
-                  {isConf ? (language === 'mr' ? 'कन्फर्म झाले' : 'CONFIRMED') : (language === 'mr' ? 'पेंडिंग' : 'PENDING CONFIRMATION')}
-                </span>
-              </div>
-
-              {/* Date / Time / Guests row */}
-              {resTime && (
-                <div style={{ display: 'flex', justifyContent: 'center', gap: '0', borderTop: '1px solid rgba(211,191,162,0.08)', paddingTop: '18px' }}>
-                  {[
-                    { icon: <CalendarClock size={11} color="rgba(211,191,162,0.35)" strokeWidth={1.5} />, label: language === 'mr' ? 'तारीख' : 'DATE', val: resTime.toLocaleDateString('en-IN',{ timeZone: 'Asia/Kolkata',weekday:'short',day:'numeric',month:'short'}) },
-                    { icon: <Clock3 size={11} color="rgba(211,191,162,0.35)" strokeWidth={1.5} />, label: language === 'mr' ? 'वेळ' : 'TIME', val: resTime.toLocaleTimeString([],{ timeZone: 'Asia/Kolkata',hour:'2-digit',minute:'2-digit',hour12:true}) },
-                    { icon: <Users size={11} color="rgba(211,191,162,0.35)" strokeWidth={1.5} />, label: language === 'mr' ? 'जण' : 'GUESTS', val: `${waitlistEntry.partySize}` },
-                  ].map((r, i, arr) => (
-                    <div key={i} style={{
-                      flex: 1, textAlign: 'center', padding: '0 6px',
-                      borderRight: i < arr.length - 1 ? '1px solid rgba(211,191,162,0.08)' : 'none'
-                    }}>
-                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '4px', marginBottom: '5px' }}>
-                        {r.icon}
-                        <span style={{ fontSize: '0.46rem', color: 'rgba(211,191,162,0.62)', fontWeight: '900', letterSpacing: '1.5px', textTransform: 'uppercase' }}>{r.label}</span>
-                      </div>
-                      <div style={{ fontSize: '0.78rem', fontWeight: '800', color: 'rgba(255,255,255,0.55)', fontFamily: 'monospace' }}>{r.val}</div>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-          </div>
-
-          {/* ── GUEST DETAILS ── */}
-          <div style={{ background: '#0a0a0a', border: '1px solid rgba(211,191,162,0.08)', borderRadius: '20px', overflow: 'hidden', marginBottom: '14px' }}>
-            <div style={{ padding: '12px 16px', background: 'rgba(211,191,162,0.03)', borderBottom: '1px solid rgba(211,191,162,0.06)', display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <CheckCircle2 size={12} color="rgba(211,191,162,0.4)" strokeWidth={1.5} />
-              <span style={{ fontSize: '0.5rem', fontWeight: '900', color: 'rgba(211,191,162,0.62)', letterSpacing: '2px', textTransform: 'uppercase' }}>
-                {language === 'mr' ? 'तपशील' : 'Reservation Details'}
-              </span>
-            </div>
-            <div style={{ padding: '14px 16px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
-              {[
-                { label: language === 'mr' ? 'नाव' : 'NAME', val: waitlistEntry.customerName, gold: true },
-                waitlistEntry.customerPhone && { label: language === 'mr' ? 'मोबाईल' : 'MOBILE', val: `+91 ${waitlistEntry.customerPhone}`, mono: true },
-                resTime && { label: language === 'mr' ? 'तारीख' : 'DATE', val: resTime.toLocaleDateString('en-IN',{ timeZone: 'Asia/Kolkata',weekday:'long',day:'numeric',month:'long'}) },
-                resTime && { label: language === 'mr' ? 'वेळ' : 'TIME', val: resTime.toLocaleTimeString([],{ timeZone: 'Asia/Kolkata',hour:'2-digit',minute:'2-digit',hour12:true}), mono: true },
-                { label: language === 'mr' ? 'जण' : 'GUESTS', val: `${waitlistEntry.partySize} ${waitlistEntry.partySize === 1 ? (language === 'mr' ? 'व्यक्ती' : 'person') : (language === 'mr' ? 'जण' : 'people')}` },
-                waitlistEntry.specialRequests && { label: language === 'mr' ? 'विशेष' : 'SPECIAL', val: `"${waitlistEntry.specialRequests}"`, italic: true },
-              ].filter(Boolean).map((r, i) => (
-                <div key={i} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '12px' }}>
-                  <span style={{ fontSize: '0.56rem', color: 'rgba(255,255,255,0.52)', fontWeight: '700', letterSpacing: '0.5px', flexShrink: 0, textTransform: 'uppercase' }}>{r.label}</span>
-                  <span style={{ fontSize: '0.76rem', fontWeight: r.gold ? '800' : '600', color: r.gold ? '#d3bfa2' : 'rgba(255,255,255,0.4)', fontFamily: r.mono ? 'monospace' : 'inherit', fontStyle: r.italic ? 'italic' : 'normal', textAlign: 'right', lineHeight: 1.4 }}>{r.val}</span>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          {/* ── PRE-ORDER SUMMARY — only when items exist ── */}
-          {hasItems && (
-            <div style={{ background: '#0a0a0a', border: '1px solid rgba(211,191,162,0.08)', borderRadius: '20px', overflow: 'hidden', marginBottom: '14px' }}>
-              <div style={{ padding: '12px 16px', background: 'rgba(211,191,162,0.03)', borderBottom: '1px solid rgba(211,191,162,0.06)', display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <UtensilsCrossed size={12} color="rgba(211,191,162,0.4)" strokeWidth={1.5} />
-                <span style={{ fontSize: '0.5rem', fontWeight: '900', color: 'rgba(211,191,162,0.62)', letterSpacing: '2px', textTransform: 'uppercase' }}>
-                  {language === 'mr' ? 'प्री-ऑर्डर' : 'Pre-Order'}
-                </span>
-              </div>
-              <div style={{ padding: '14px 16px' }}>
-                {waitlistEntry.items.map((item, i) => (
-                  <div key={i} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingBottom: i < waitlistEntry.items.length - 1 ? '10px' : '0', marginBottom: i < waitlistEntry.items.length - 1 ? '10px' : '0', borderBottom: i < waitlistEntry.items.length - 1 ? '1px solid rgba(255,255,255,0.04)' : 'none' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                      <span style={{ fontSize: '0.6rem', fontWeight: '900', fontFamily: 'monospace', color: 'rgba(211,191,162,0.62)', minWidth: '20px' }}>×{item.quantity}</span>
-                      <span style={{ fontSize: '0.78rem', color: 'rgba(255,255,255,0.5)', fontWeight: '500' }}>{item.name}</span>
-                      {item.portion && item.portion !== 'Single' && (
-                        <span style={{ fontSize: '0.56rem', color: 'rgba(211,191,162,0.62)', fontWeight: '700' }}>{item.portion}</span>
-                      )}
-                    </div>
-                    <span style={{ fontSize: '0.78rem', color: '#d3bfa2', fontWeight: '800', fontFamily: 'monospace' }}>₹{item.subtotal}</span>
-                  </div>
-                ))}
-                <div style={{ display: 'flex', justifyContent: 'space-between', paddingTop: '12px', marginTop: '10px', borderTop: '1px solid rgba(211,191,162,0.08)' }}>
-                  <span style={{ fontSize: '0.56rem', color: 'rgba(211,191,162,0.62)', fontWeight: '900', letterSpacing: '1.5px', textTransform: 'uppercase' }}>
-                    {language === 'mr' ? 'एकूण' : 'Total'}
-                  </span>
-                  <span style={{ fontSize: '1rem', color: '#d3bfa2', fontWeight: '900', fontFamily: 'monospace' }}>₹{waitlistEntry.totalAmount}</span>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* ── NOTIFICATION PILL ── */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '13px 15px', marginBottom: '20px', background: 'rgba(211,191,162,0.03)', border: '1px solid rgba(211,191,162,0.07)', borderRadius: '16px' }}>
-            <div style={{ width: '30px', height: '30px', borderRadius: '9px', flexShrink: 0, background: 'rgba(211,191,162,0.05)', border: '1px solid rgba(211,191,162,0.1)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-              <SpoonForkIcon size={13} color="rgba(211,191,162,0.45)" strokeWidth={1.5} />
-            </div>
-            <p style={{ margin: 0, fontSize: '0.68rem', color: 'rgba(255,255,255,0.52)', lineHeight: 1.65, fontWeight: '500' }}>
-              {language === 'mr' ? 'बुकिंग कन्फर्म झाल्यावर सूचना मिळेल.' : "You'll be notified when the restaurant confirms your booking."}
-            </p>
-          </div>
-
-          <EditBooking entry={waitlistEntry} kind="reservation" tenantId={tenantId} sessionId={sessionId} menuItems={allMenuItems} language={language} baseUrl={BASE_URL} onSaved={(e) => setWaitlistEntry((prev) => ({ ...prev, ...e, mode: 'reservation' }))} />
-
-          {/* ── DOWNLOAD PDF — always shown ── */}
-          <button type="button" onClick={downloadReservationPDF} style={{
-            width: '100%', padding: '17px',
-            background: PX.gold,
-            border: 'none', borderRadius: '18px',
-            color: '#0c0c0c', fontWeight: '900', fontSize: '0.86rem',
-            cursor: 'pointer', marginBottom: '10px',
-            display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '10px',
-            letterSpacing: '0.5px', textTransform: 'uppercase',
-            boxShadow: '0 8px 28px rgba(211,191,162,0.18)'
-          }}>
-            <ReceiptText size={16} strokeWidth={2} />
-            {language === 'mr' ? 'बुकिंग टोकन डाउनलोड करा' : 'Download Booking Token'}
-          </button>
-
-{/* ── PRE-ORDER CTA — only when NO items AND user didn't explicitly skip ── */}
-{!hasItems && !waitlistEntry._noPreorder && (
-  <button type="button" onClick={() => setRegistrationStep('menu')} style={{
-    width: '100%', padding: '15px',
-    background: 'rgba(211,191,162,0.07)',
-    border: '1px solid rgba(211,191,162,0.18)',
-    color: '#d3bfa2', borderRadius: '16px',
-    fontWeight: '900', fontSize: '0.82rem', cursor: 'pointer',
-    marginBottom: '10px', letterSpacing: '0.5px', textTransform: 'uppercase',
-    display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '9px'
-  }}>
-    <UtensilsCrossed size={15} strokeWidth={2.5} />
-    {language === 'mr' ? 'आधीच ऑर्डर द्या' : 'Add Pre-Order'}
-    <ChevronRight size={15} />
-  </button>
-)}
-
-          {/* ── CANCEL ── */}
-          <button type="button" onClick={() => {
-            if (waitlistEntry?._id) axios.delete(`${BASE_URL}/reservations/${waitlistEntry._id}`, { data: { tenantId: waitlistEntry.tenantId } }).catch(() => {});
-            try { sessionStorage.removeItem('pratyeksha_session'); } catch {}
-            const newId = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
-            try { sessionStorage.setItem('pratyeksha_session', newId); } catch {}
-            setWaitlistEntry(null); setRegistrationStep('mode'); setCounterMode(null);
-            customerInfoDraftRef.current = { name: '', phone: '' }; setCustomerInfo({ name: '', phone: '' }); setPartySize(1);
-            setReservationDate(''); setReservationTime(''); setSpecialRequests(''); setTablePreference('');
-            setCart({}); setSuggestions({});setRecommendedDishes([]);
-          }} style={{
-            width: '100%', background: 'transparent', border: '1px solid rgba(255,255,255,0.05)',
-            color: 'rgba(255,255,255,0.52)', fontSize: '0.68rem', cursor: 'pointer',
-            padding: '12px', borderRadius: '11px', fontWeight: '700', letterSpacing: '0.5px', transition: 'all 0.15s'
-          }}
-            onMouseEnter={e => { e.currentTarget.style.borderColor = 'rgba(211,191,162,0.12)'; e.currentTarget.style.color = 'rgba(211,191,162,0.3)'; }}
-            onMouseLeave={e => { e.currentTarget.style.borderColor = 'rgba(255,255,255,0.05)'; e.currentTarget.style.color = 'rgba(255,255,255,0.52)'; }}
-          >
-            {language === 'mr' ? 'बुकिंग रद्द करा' : 'Cancel Reservation'}
-          </button>
-        </div>
-      </CustomerShell>
-    );
+  const mr = language === 'mr';
+  const w = waitlistEntry;
+  const isRes = w.mode === 'reservation';
+  const isDineIn = w.mode === 'dine-in';
+  const hasItems = w.items?.length > 0;
+  const fmtT = (d) => new Date(d).toLocaleTimeString([], { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit', hour12: true });
+  const resTime = isRes && w.reservationTime ? new Date(w.reservationTime) : null;
+  const estWait = (Number(w.waitlistPosition) || 1) * 20;
+  const resetAll = () => {
+    try { sessionStorage.removeItem('pratyeksha_session'); } catch {}
+    const newId = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+    try { sessionStorage.setItem('pratyeksha_session', newId); } catch {}
+    setWaitlistEntry(null); setRegistrationStep('mode'); setCounterMode(null);
+    customerInfoDraftRef.current = { name: '', phone: '' }; setCustomerInfo({ name: '', phone: '' }); setPartySize(1);
+    setScheduledPickupTime(''); setReservationDate(''); setReservationTime('');
+    setSpecialRequests(''); setTablePreference('');
+    setCart({}); setSuggestions({}); setRecommendedDishes([]);
+  };
+  const facts = [
+    { icon: 'name', label: mr ? 'नाव' : 'Name', val: w.customerName },
+    w.customerPhone && { icon: 'phone', label: mr ? 'मोबाईल' : 'Mobile', val: `+91 ${w.customerPhone}` },
+    (isRes || isDineIn) && { icon: 'guests', label: mr ? 'जण' : 'Guests', val: `${w.partySize}` },
+    isRes && resTime && { icon: 'time', label: mr ? 'तारीख' : 'Date', val: resTime.toLocaleDateString('en-IN', { timeZone: 'Asia/Kolkata', weekday: 'short', day: 'numeric', month: 'short' }) },
+    w.specialRequests && { icon: 'note', label: mr ? 'विशेष' : 'Special', val: w.specialRequests, wide: true },
+  ].filter(Boolean);
+  let big, eyebrow, bigSub, status = null, title, subtitle;
+  if (isRes) {
+    eyebrow = mr ? 'वेळ' : 'Arrival';
+    big = resTime ? fmtT(resTime) : '—';
+    bigSub = `#${w._id?.slice(-6)?.toUpperCase() || 'XXXXXX'}`;
+    const ok = w.status === 'confirmed';
+    status = { ok, text: ok ? (mr ? 'कन्फर्म झाले' : 'Confirmed') : (mr ? 'पेंडिंग' : 'Pending') };
+    title = mr ? 'टेबल बुक झाले' : 'Table reserved';
+    subtitle = mr ? 'तुमचे बुकिंग नोंदवले गेले आहे.' : 'Your booking is in. See you soon.';
+  } else if (isDineIn) {
+    eyebrow = mr ? 'रांगेतील स्थान' : 'Queue position';
+    big = `#${w.waitlistPosition || 1}`;
+    bigSub = mr ? `अंदाजे ~${estWait} मिनिटे` : `~${estWait} min wait`;
+    title = mr ? 'तुम्ही रांगेत आहात' : "You're on the list";
+    subtitle = mr ? 'टेबल तयार होताच कळवू.' : "We'll let you know when your table is ready.";
+  } else {
+    eyebrow = w.scheduledPickupTime ? (mr ? 'पिकअप वेळ' : 'Pickup time') : (mr ? 'स्थिती' : 'Status');
+    big = w.scheduledPickupTime ? fmtT(w.scheduledPickupTime) : (mr ? 'मिळाली' : 'Received');
+    bigSub = mr ? 'तुमची ऑर्डर नोंदवली' : 'Your order is placed';
+    title = mr ? 'ऑर्डर नोंदवली' : 'Order placed';
+    subtitle = mr ? 'तयार झाल्यावर कळवू.' : "We'll notify you when it's ready.";
   }
-
- // ── DINE-IN / PICKUP CONFIRM ──
-  const isDineIn = waitlistEntry.mode === 'dine-in';
-  const hasItems = waitlistEntry.items?.length > 0;
-  const estWait  = (Number(waitlistEntry.waitlistPosition) || 1) * 20;
-
-
   return (
     <CustomerShell centered={false} scrollRef={scrollRef}>
-      {/* Top bar */}
-      <div style={{
-        position: 'sticky', top: 0, zIndex: 10,
-        background: PX.glassBar, backdropFilter: 'blur(12px)',
-        borderBottom: '1px solid rgba(211,191,162,0.07)',
-        padding: '14px 24px',
-        display: 'flex', alignItems: 'center', justifyContent: 'space-between'
-      }}>
-        <span style={{ fontSize: '0.52rem', fontWeight: '900', letterSpacing: '2.5px', textTransform: 'uppercase', color: 'rgba(211,191,162,0.62)' }}>
-          {restaurantData?.name}
-        </span>
-        <span style={{
-          fontSize: '0.52rem', fontWeight: '900', letterSpacing: '1.5px',
-          padding: '5px 12px', borderRadius: '24px',
-          background: 'rgba(211,191,162,0.05)', border: '1px solid rgba(211,191,162,0.1)',
-          color: 'rgba(211,191,162,0.62)',
-          display: 'inline-flex', alignItems: 'center', gap: '6px'
-        }}>
-          {isDineIn
-            ? <><Armchair size={11} color="rgba(211,191,162,0.4)" strokeWidth={1.5} /> {language === 'mr' ? 'वेटलिस्ट' : 'WAITLIST'}</>
-            : <><ShoppingBag size={11} color="rgba(211,191,162,0.4)" strokeWidth={1.5} /> {language === 'mr' ? 'पिकअप' : 'PICKUP'}</>
-          }
-        </span>
-      </div>
-
-      <div style={{ padding: '36px 24px 60px', maxWidth: '400px', margin: '0 auto', width: '100%' }}>
-
-        <SuccessHero icon={CheckCircle2}
-          title={language === 'mr' ? "तुम्ही रांगेत आहात!" : "You're All Set!"}
-          subtitle={language === 'mr' ? 'तुमची माहिती यशस्वीरित्या नोंदवली गेली आहे.' : "Your details are confirmed. Relax — we'll handle the rest."} />
-
-        {/* STATUS CARD */}
-        <div style={{
-          background: PX.card, border: '1px solid rgba(211,191,162,0.09)',
-          borderRadius: '26px', padding: '28px 24px', marginBottom: '14px',
-          textAlign: 'center', position: 'relative', overflow: 'hidden'
-        }}>
-          <div style={{ position: 'absolute', top: 0, left: '20%', right: '20%', height: '1px', background: 'linear-gradient(90deg,transparent,rgba(211,191,162,0.25),transparent)' }} />
-
-          {isDineIn ? (
-            <>
-              <p style={{ fontSize: '0.5rem', fontWeight: '900', letterSpacing: '3px', color: 'rgba(211,191,162,0.62)', textTransform: 'uppercase', marginBottom: '14px', margin: '0 0 14px' }}>
-                {language === 'mr' ? 'रांगेतील स्थान' : 'Queue Position'}
-              </p>
-              <div style={{ fontSize: '5rem', fontWeight: '900', color: '#d3bfa2', lineHeight: 1, fontFamily: 'monospace', marginBottom: '16px', letterSpacing: '-4px' }}>
-                #{waitlistEntry.waitlistPosition}
-              </div>
-              <div style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', padding: '8px 18px', borderRadius: '30px', background: 'rgba(211,191,162,0.05)', border: '1px solid rgba(211,191,162,0.1)' }}>
-                <Hourglass size={11} color="rgba(211,191,162,0.35)" strokeWidth={1.5} />
-                <span style={{ fontSize: '0.68rem', color: 'rgba(255,255,255,0.52)', fontWeight: '700' }}>
-                  {language === 'mr' ? `अंदाजे ~${estWait} मिनिटे` : `~${estWait} min estimated wait`}
-                </span>
-              </div>
-            </>
-          ) : waitlistEntry.scheduledPickupTime ? (
-            <>
-              <p style={{ fontSize: '0.5rem', fontWeight: '900', letterSpacing: '3px', color: 'rgba(211,191,162,0.62)', textTransform: 'uppercase', margin: '0 0 14px' }}>
-                {language === 'mr' ? 'पिकअप वेळ' : 'Pickup Time'}
-              </p>
-              <div style={{ fontSize: '3.6rem', fontWeight: '900', color: '#d3bfa2', fontFamily: 'monospace', letterSpacing: '-2px', marginBottom: '8px', lineHeight: 1 }}>
-                {new Date(waitlistEntry.scheduledPickupTime).toLocaleTimeString([],{ timeZone: 'Asia/Kolkata',hour:'2-digit',minute:'2-digit',hour12:true})}
-              </div>
-              <p style={{ fontSize: '0.66rem', color: 'rgba(255,255,255,0.52)', fontWeight: '600', margin: 0 }}>
-                {language === 'mr' ? 'ठरलेली वेळ' : 'Your scheduled slot'}
-              </p>
-            </>
-          ) : (
-            <>
-              <p style={{ fontSize: '0.5rem', fontWeight: '900', letterSpacing: '3px', color: 'rgba(211,191,162,0.62)', textTransform: 'uppercase', margin: '0 0 14px' }}>
-                {language === 'mr' ? 'पिकअप ऑर्डर' : 'Pickup Order'}
-              </p>
-              <ShoppingBag size={36} color="rgba(211,191,162,0.4)" strokeWidth={1} style={{ marginBottom: '10px' }} />
-              <p style={{ fontSize: '0.72rem', color: 'rgba(255,255,255,0.52)', fontWeight: '600', margin: 0 }}>
-                {language === 'mr' ? 'ऑर्डर नोंदवली गेली' : 'Order received'}
-              </p>
-            </>
-          )}
-        </div>
-
-        {/* CONFIRMATION DETAILS — single card, no duplicate */}
-        <div style={{ background: '#0a0a0a', border: '1px solid rgba(211,191,162,0.1)', borderRadius: '22px', overflow: 'hidden', marginBottom: '12px' }}>
-          <div style={{ padding: '12px 18px', background: 'rgba(211,191,162,0.04)', borderBottom: '1px solid rgba(211,191,162,0.07)', display: 'flex', alignItems: 'center', gap: '9px' }}>
-            <CheckCircle2 size={13} color="rgba(211,191,162,0.5)" strokeWidth={2} />
-            <span style={{ fontSize: '0.52rem', fontWeight: '900', color: 'rgba(211,191,162,0.62)', letterSpacing: '2px', textTransform: 'uppercase' }}>
-              {language === 'mr' ? 'पुष्टी तपशील' : 'Confirmation Details'}
-            </span>
-          </div>
-          <div style={{ padding: '16px 18px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
-            {[
-              { label: language === 'mr' ? 'नाव' : 'NAME',   val: waitlistEntry.customerName, gold: true },
-              waitlistEntry.customerPhone && { label: language === 'mr' ? 'मोबाईल' : 'MOBILE', val: `+91 ${waitlistEntry.customerPhone}`, mono: true },
-              { label: language === 'mr' ? 'प्रकार' : 'TYPE', val: isDineIn ? 'DINE-IN WAITLIST' : 'PICKUP', badge: true },
-              isDineIn && { label: language === 'mr' ? 'जण' : 'GUESTS', val: `${waitlistEntry.partySize}` },
-              !isDineIn && waitlistEntry.scheduledPickupTime && { label: language === 'mr' ? 'पिकअप वेळ' : 'PICKUP TIME', val: new Date(waitlistEntry.scheduledPickupTime).toLocaleTimeString([],{ timeZone: 'Asia/Kolkata',hour:'2-digit',minute:'2-digit',hour12:true}), mono: true, gold: true },
-              waitlistEntry.specialRequests && { label: language === 'mr' ? 'विशेष' : 'SPECIAL', val: `"${waitlistEntry.specialRequests}"`, italic: true },
-            ].filter(Boolean).map((row, i) => (
-              <div key={i} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <span style={{ fontSize: '0.6rem', color: 'rgba(255,255,255,0.52)', fontWeight: '700', letterSpacing: '0.5px' }}>{row.label}</span>
-                {row.badge
-                  ? <span style={{ fontSize: '0.6rem', fontWeight: '900', padding: '3px 10px', borderRadius: '24px', background: 'rgba(211,191,162,0.06)', border: '1px solid rgba(211,191,162,0.18)', color: '#8a704d' }}>{row.val}</span>
-                  : <span style={{ fontSize: '0.78rem', fontWeight: row.gold ? '800' : '600', color: row.gold ? '#d3bfa2' : 'rgba(255,255,255,0.4)', fontFamily: row.mono ? 'monospace' : 'inherit', fontStyle: row.italic ? 'italic' : 'normal' }}>{row.val}</span>
-                }
-              </div>
-            ))}
-          </div>
-        </div>
-
-        {/* PRE-ORDER SUMMARY — only when items exist */}
-        {hasItems && (
-          <div style={{ background: '#0c0c0c', border: '1px solid rgba(211,191,162,0.07)', borderRadius: '20px', padding: '18px', marginBottom: '12px' }}>
-            <p style={{ fontSize: '0.5rem', fontWeight: '900', letterSpacing: '2.5px', color: 'rgba(211,191,162,0.62)', textTransform: 'uppercase', marginBottom: '14px', margin: '0 0 14px' }}>
-              {language === 'mr' ? 'प्री-ऑर्डर' : 'Pre-Order'}
-            </p>
-            {waitlistEntry.items.map((item, i) => (
-              <div key={i} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingBottom: i < waitlistEntry.items.length - 1 ? '10px' : '0', marginBottom: i < waitlistEntry.items.length - 1 ? '10px' : '0', borderBottom: i < waitlistEntry.items.length - 1 ? '1px solid rgba(255,255,255,0.04)' : 'none' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                  <span style={{ fontSize: '0.6rem', fontWeight: '900', fontFamily: 'monospace', color: 'rgba(211,191,162,0.62)', minWidth: '18px' }}>×{item.quantity}</span>
-                  <span style={{ fontSize: '0.78rem', color: 'rgba(255,255,255,0.5)', fontWeight: '500' }}>{item.name}{item.portion && item.portion !== 'Single' ? ` (${item.portion})` : ''}</span>
-                </div>
-                <span style={{ fontSize: '0.78rem', color: '#d3bfa2', fontWeight: '800', fontFamily: 'monospace' }}>₹{item.subtotal}</span>
-              </div>
-            ))}
-            <div style={{ display: 'flex', justifyContent: 'space-between', paddingTop: '12px', marginTop: '8px', borderTop: '1px solid rgba(211,191,162,0.07)' }}>
-              <span style={{ fontSize: '0.58rem', color: 'rgba(211,191,162,0.62)', fontWeight: '900', letterSpacing: '1.5px', textTransform: 'uppercase' }}>Total</span>
-              <span style={{ fontSize: '1rem', color: '#d3bfa2', fontWeight: '900', fontFamily: 'monospace' }}>₹{waitlistEntry.totalAmount}</span>
-            </div>
-          </div>
-        )}
-
-        {/* NOTIFICATION PILL */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '14px 16px', marginBottom: '16px', background: 'rgba(211,191,162,0.03)', border: '1px solid rgba(211,191,162,0.07)', borderRadius: '18px' }}>
-          <div style={{ width: '32px', height: '32px', borderRadius: '9px', flexShrink: 0, background: 'rgba(211,191,162,0.06)', border: '1px solid rgba(211,191,162,0.1)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-            <SpoonForkIcon size={14} color="rgba(211,191,162,0.45)" strokeWidth={1.5} />
-          </div>
-          <p style={{ margin: 0, fontSize: '0.71rem', color: 'rgba(255,255,255,0.52)', lineHeight: 1.65, fontWeight: '500' }}>
-            {language === 'mr' ? 'टेबल / ऑर्डर तयार झाल्यावर सूचना मिळेल — पेज बंद केले तरीही.' : "You'll be notified when ready — even if you close this page."}
-          </p>
-        </div>
-
-<EditBooking entry={waitlistEntry} kind={isDineIn ? 'dine-in' : 'pickup'} tenantId={tenantId} sessionId={sessionId} menuItems={allMenuItems} language={language} baseUrl={BASE_URL} onSaved={(e) => setWaitlistEntry((prev) => ({ ...prev, ...e }))} />
-
-<button type="button" onClick={isDineIn ? downloadWaitlistToken : downloadPickupToken} style={{
-  width: '100%', padding: '17px',
-  background: PX.gold,
-  border: 'none', borderRadius: '18px',
-  color: '#0c0c0c', fontWeight: '900', fontSize: '0.86rem',
-  cursor: 'pointer', marginBottom: '10px',
-  display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '10px',
-  letterSpacing: '0.5px', textTransform: 'uppercase',
-  boxShadow: '0 8px 28px rgba(211,191,162,0.18)'
-}}>
-  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#0c0c0c" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
-    <polyline points="7 10 12 15 17 10"/>
-    <line x1="12" y1="15" x2="12" y2="3"/>
-  </svg>
-  {isDineIn
-    ? (language === 'mr' ? 'टोकन डाउनलोड करा' : 'Download Waitlist Token')
-    : (language === 'mr' ? 'पिकअप टोकन डाउनलोड करा' : 'Download Pickup Token')}
-</button>
-
-        {/* Cancel / Leave Queue */}
-        <button type="button" onClick={() => {
-          axios.delete(`${BASE_URL}/waitlist/session/${tenantId}/${sessionId}`).catch(() => {});
-          try { sessionStorage.removeItem('pratyeksha_session'); } catch {}
-          const newId = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
-          try { sessionStorage.setItem('pratyeksha_session', newId); } catch {}
-          setWaitlistEntry(null); setRegistrationStep('mode'); setCounterMode(null);
-          customerInfoDraftRef.current = { name: '', phone: '' }; setCustomerInfo({ name: '', phone: '' }); setPartySize(1);
-          setScheduledPickupTime(''); setReservationDate(''); setReservationTime('');
-          setSpecialRequests(''); setTablePreference('');
-          setCart({}); setSuggestions({});setRecommendedDishes([]);
-        }} style={{
-          width: '100%', background: 'transparent', border: '1px solid rgba(255,255,255,0.05)',
-          color: 'rgba(255,255,255,0.52)', fontSize: '0.7rem', cursor: 'pointer',
-          padding: '13px', borderRadius: '16px', fontWeight: '700', letterSpacing: '0.5px', transition: 'all 0.2s'
+      <BookingConfirm
+        kind={isRes ? 'reservation' : isDineIn ? 'waitlist' : 'pickup'}
+        language={language}
+        restaurantName={restaurantData?.name}
+        title={title} subtitle={subtitle} eyebrow={eyebrow} big={big} bigSub={bigSub} status={status}
+        facts={facts} items={hasItems ? w.items : []}
+        note={mr ? 'अपडेट्ससाठी हे पेज उघडे ठेवा.' : 'Keep this page open for live updates.'}
+        onDownload={isRes ? downloadReservationPDF : isDineIn ? downloadWaitlistToken : downloadPickupToken}
+        downloadLabel={isRes ? (mr ? 'बुकिंग टोकन' : 'Download token') : isDineIn ? (mr ? 'टोकन डाउनलोड' : 'Download token') : (mr ? 'पिकअप टोकन' : 'Download token')}
+        onAddOrder={isRes && !hasItems && !w._noPreorder ? () => setRegistrationStep('menu') : null}
+        addOrderLabel={mr ? 'ऑर्डर जोडा' : 'Pre-order'}
+        onCancel={() => {
+          if (isRes) { if (w._id) axios.delete(`${BASE_URL}/reservations/${w._id}`, { data: { tenantId: w.tenantId } }).catch(() => {}); }
+          else axios.delete(`${BASE_URL}/waitlist/session/${tenantId}/${sessionId}`).catch(() => {});
+          resetAll();
         }}
-          onMouseEnter={e => { e.currentTarget.style.borderColor = 'rgba(211,191,162,0.15)'; e.currentTarget.style.color = 'rgba(211,191,162,0.35)'; }}
-          onMouseLeave={e => { e.currentTarget.style.borderColor = 'rgba(255,255,255,0.05)'; e.currentTarget.style.color = 'rgba(255,255,255,0.52)'; }}
-        >
-          {language === 'mr' ? 'रद्द करा' : 'Leave Queue'}
-        </button>
+        cancelLabel={isRes ? (mr ? 'बुकिंग रद्द करा' : 'Cancel reservation') : (mr ? 'रद्द करा' : 'Leave queue')}
+      >
+        <EditBooking entry={w} kind={isRes ? 'reservation' : isDineIn ? 'dine-in' : 'pickup'} tenantId={tenantId} sessionId={sessionId} menuItems={allMenuItems} language={language} baseUrl={BASE_URL}
+          onSaved={(e) => setWaitlistEntry((prev) => ({ ...prev, ...e, ...(isRes ? { mode: 'reservation' } : {}) }))} />
+      </BookingConfirm>
 
-      </div>
-
-      {/* Reservation pre-order prompt — kept for when user taps ADD PRE-ORDER from reservation confirm */}
       <AnimatePresence>
         {reservationAskOrder && (
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
@@ -5391,7 +5050,7 @@ if (qrCheck === 'unverified') {
         <div className="px-hero">
           <div className="px-hero-txt">
             <span className="px-eyebrow">{language === 'mr' ? 'मेनू' : 'The menu'}</span>
-            <h1 className="px-h1" onClick={() => { window.scrollTo({ top: 0, behavior: 'smooth' }); }}>{restaurantData?.name || 'Restaurant'}</h1>
+            <h1 className="px-h1" data-len={(() => { const n = String(restaurantData?.name || '').length; return n > 26 ? 'xl' : n > 15 ? 'l' : 's'; })()} onClick={() => { window.scrollTo({ top: 0, behavior: 'smooth' }); }}>{restaurantData?.name || 'Restaurant'}</h1>
             <span className="px-rule" aria-hidden="true" />
           </div>
           <button type="button" className="px-menubtn" onClick={() => setSideOpen(true)} aria-label={language === 'mr' ? 'मेनू उघडा' : 'Open menu panel'} aria-expanded={sideOpen}>

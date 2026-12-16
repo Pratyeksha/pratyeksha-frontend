@@ -38,7 +38,11 @@ export default function TenantMap({ places, pos, onLocate, locating, onOpen, lan
   useEffect(() => {
     if (!box.current || map.current) return undefined;
     const m = L.map(box.current, { zoomControl: false, attributionControl: true, scrollWheelZoom: false, tap: true }).setView([16.7, 74.24], 12);
-    L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', { maxZoom: 19, subdomains: 'abcd', attribution: '&copy; OpenStreetMap &copy; CARTO' }).addTo(m);
+    // Free forever: OpenStreetMap standard tiles (no key, no account), toned dark in CSS. Falls back to a second free OSM mirror if blocked.
+    const mk = (url, sub) => L.tileLayer(url, { maxZoom: 19, subdomains: sub, className: 'pxk-tiles', attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors' });
+    let base = mk('https://tile.openstreetmap.org/{z}/{x}/{y}.png', 'abc').addTo(m);
+    let swapped = false;
+    base.on('tileerror', () => { if (swapped) return; swapped = true; m.removeLayer(base); base = mk('https://{s}.tile.openstreetmap.fr/hot/{z}/{x}/{y}.png', 'abc').addTo(m); });
     L.control.zoom({ position: 'bottomright' }).addTo(m);
     layer.current = L.layerGroup().addTo(m);
     map.current = m;
