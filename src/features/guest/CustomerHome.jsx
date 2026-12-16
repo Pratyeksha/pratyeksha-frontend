@@ -6,6 +6,7 @@ import {
   Navigation, Map as MapIcon, List as ListIcon, Copy, Share2, Crosshair, ExternalLink, Check, ArrowUp, ArrowUpDown, History, Phone, WifiOff, Leaf, Star,
   CalendarClock, Armchair, Mic, Square, TrendingUp, ChevronDown, BookOpenText, Zap }  from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
+const TenantMap = lazy(() => import('./TenantMap.jsx'));
 import { useLocation, useNavigate } from 'react-router-dom';
 import { createPortal } from 'react-dom';
 import PwaInstallButton from '../../shared/ui/PwaInstallButton.jsx';
@@ -1047,39 +1048,6 @@ function ReportListing({ t, tr }) {
 }
 
 /* ── Map explorer: real Google map for the selected place, floating info chip + snap carousel of nearby places ── */
-function MapStage({ places, sel, onSelect, pos, tr, lang }) {
-  const rail = useRef(null);
-  const mr = lang === 'mr';
-  useEffect(() => { const el = rail.current?.querySelector('[data-on="1"]'); if (el && rail.current) rail.current.scrollTo({ left: el.offsetLeft - 20, behavior: 'smooth' }); }, [sel.tenantId]);
-  return (
-    <div className="pxm">
-      <div className="pxm-map">
-        {hasPlace(sel) ? <iframe key={sel.tenantId} title={`Map of ${sel.name}`} src={embedUrl(sel)} loading="lazy" referrerPolicy="no-referrer-when-downgrade" allowFullScreen /> : <div className="pxm-empty"><MapPin size={26} strokeWidth={1.6} />{tr.noLocation}</div>}
-        <div className="pxm-top">
-          <span className="pxm-count"><MapPin size={14} strokeWidth={1.9} /> {places.length} {places.length === 1 && !mr ? 'place' : tr.places}</span>
-          {hasPlace(sel) && <a className="pxm-round" href={directionsUrl(sel)} target="_blank" rel="noreferrer" aria-label={mr ? 'मार्ग' : 'Directions'}><Navigation size={17} strokeWidth={1.9} /></a>}
-        </div>
-      </div>
-      <div className="pxm-rail" ref={rail} role="listbox" aria-label="Places">
-        {places.map((t) => {
-          const d = distanceKm(pos, t); const on = t.tenantId === sel.tenantId;
-          const st = statusLabel(openStatus(t.hours), tr); const best = bestOffer(t);
-          return (
-            <button type="button" key={t.tenantId} role="option" aria-selected={on} data-on={on ? 1 : 0} className={`pxm-card${on ? ' on' : ''}`} onClick={() => onSelect(t.tenantId)}>
-              <span className="pxm-ico">{isCafe(t) ? <Coffee size={18} strokeWidth={1.7} /> : <UtensilsCrossed size={18} strokeWidth={1.7} />}</span>
-              <span className="pxm-tx">
-                <b>{t.name}</b>
-                <small>{[areaOf(t), d != null ? fmtKm(d) : ''].filter(Boolean).join(' · ') || tr.noLocation}</small>
-                {(st || best) && <em>{st && <span><Clock size={11} strokeWidth={1.9} /> {st.text}</span>}{best && <span><Tag size={11} strokeWidth={1.9} /> {offerValue(best)}</span>}</em>}
-              </span>
-            </button>
-          );
-        })}
-      </div>
-    </div>
-  );
-}
-
 /* Teaser on the home list: stylised city map with live pins; tapping opens the map explorer */
 
 function PlaceDetail({ t, pos, onOrder, onService, tr, noMap = false, sf = { stores: {}, highlights: {} } }) {
@@ -1294,7 +1262,7 @@ export default function CustomerHome() {
   const [offersError, setOffersError] = useState('');
   const [scanning, setScanning] = useState(false);
   const [area, setArea] = useState(init.area);
-  const [view, setView] = useState('list');
+  const view = 'list';
   const [sort, setSort] = useState(() => { try { return localStorage.getItem(SORT_KEY) || 'recommended'; } catch { return 'recommended'; } });
   const [guestName] = useState(readGuestFirstName);
   const [showTop, setShowTop] = useState(false);
@@ -1312,7 +1280,6 @@ export default function CustomerHome() {
     trendTried.current = true;
     fetch(`${BASE_URL}/analytics/trending`).then((r) => (r.ok ? r.json() : null)).then((j) => { if (j && Array.isArray(j.terms)) setTrending(j.terms.slice(0, 8)); }).catch(() => {});
   }, [searchOpen]);
-  const [mapId, setMapId] = useState(null);
   const [sheetTenant, setSheetTenant] = useState(null);
   const [chatOpen, setChatOpen] = useState(false);
   const [joinOpen, setJoinOpen] = useState(false);
@@ -1800,11 +1767,20 @@ export default function CustomerHome() {
     );
   };
 
+  const locateOnly = () => {
+    if (geoMsg === 'finding') return;
+    if (!navigator.geolocation) { setGeoMsg('locNA'); return; }
+    setGeoMsg('finding');
+    navigator.geolocation.getCurrentPosition(
+      (p) => { setPos({ lat: p.coords.latitude, lng: p.coords.longitude }); setGeoMsg(''); },
+      (err) => { setGeoMsg(err?.code === 1 ? 'locDenied' : err?.code === 3 ? 'locTimeout' : 'locBusy'); },
+      { enableHighAccuracy: false, timeout: 10000, maximumAge: 120000 }
+    );
+  };
+
   // Any filter change goes back to the first page.
   useEffect(() => { setLimit(PAGE); }, [filter, service, favOnly, offersOnly, vegOnly, openOnly, incompleteOnly, query, area, nearMe, sort]);
 
-  // Map view keeps a valid selection as filters change.
-  const mapTenant = useMemo(() => filtered.find((t) => t.tenantId === mapId) || filtered[0] || null, [filtered, mapId]);
 
   const byId = useMemo(() => new Map(tenants.map((t) => [t.tenantId, t])), [tenants]);
   const jumpBack = useMemo(() => {
@@ -2193,10 +2169,6 @@ export default function CustomerHome() {
                   <option value="saved">{tr.sortSaved}</option>
                 </select>
               </label>
-              <div className="pxh-seg" role="tablist" aria-label="View">
-                <button type="button" role="tab" aria-selected={view === 'list'} className={view === 'list' ? 'on' : ''} onClick={() => setView('list')}><ListIcon size={13} /> {tr.list}</button>
-                <button type="button" role="tab" aria-selected={view === 'map'} className={view === 'map' ? 'on' : ''} onClick={() => setView('map')}><MapIcon size={13} /> {tr.map}</button>
-              </div>
             </div>
           )}
           {loading ? (
@@ -2223,29 +2195,6 @@ export default function CustomerHome() {
               {hasFilters && <button type="button" onClick={resetFilters} style={{ marginTop: 14, border: '1px solid rgba(211,191,162,.28)', background: 'rgba(211,191,162,.08)', color: GOLD, borderRadius: 12, padding: '9px 16px', fontWeight: 900, cursor: 'pointer', fontFamily: 'inherit' }}>{tr.clear}</button>}
             </div>
           ) : (
-            view === 'map' && mapTenant ? (
-              <div className="pxh-mapwrap">
-                <MapStage places={filtered} sel={mapTenant} onSelect={setMapId} pos={pos} tr={tr} lang={lang} />
-                <div className="pxh-mapside">
-                  <div className="pxh-maplist">
-                    {filtered.map((t) => {
-                      const km = distanceKm(pos, t);
-                      return (
-                        <button type="button" key={t.tenantId} className={`pxh-place${mapTenant.tenantId === t.tenantId ? ' on' : ''}`} onClick={() => setMapId(t.tenantId)} aria-pressed={mapTenant.tenantId === t.tenantId}>
-                          <Avatar t={t} size={40} radius={12} />
-                          <span style={{ minWidth: 0, flex: 1 }}>
-                            <span style={{ display: 'block', fontSize: 13, fontWeight: 800, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{t.name}</span>
-                            <span style={{ display: 'block', marginTop: 2, fontSize: 10.5, color: 'rgba(255,255,255,.45)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{areaOf(t) || 'Location not added'}</span>
-                          </span>
-                          {km != null && <span style={{ fontSize: 10.5, fontWeight: 900, color: GOLD }}>{fmtKm(km)}</span>}
-                        </button>
-                      );
-                    })}
-                  </div>
-                  <PlaceDetail key={mapTenant.tenantId} t={mapTenant} sf={sf} pos={pos} noMap onOrder={(x) => openTenant(x, 'map')} onService={(x, id) => openTenant(x, 'map', id)} tr={tr} />
-                </div>
-              </div>
-            ) : (
             <>
               <div className="pxh-grid tiles">
                 {visible.map((tenant, i) => {
@@ -2261,7 +2210,7 @@ export default function CustomerHome() {
                   return (
                     <motion.div key={tenant.tenantId} className={`pxh-card tile${featured ? ' featured' : ''}`} ref={imprRef} data-tid={tenant.tenantId} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: Math.min(i, 8) * 0.03, duration: 0.25 }} whileTap={{ scale: 0.985 }}>
                       {badge && <span className={`pxh-ribbon ${badge}`}>{badge === 'feat' ? <><Star size={9} fill="currentColor" /> {tr.featured}</> : tr.isNew}</span>}
-                      <button type="button" className="main" onClick={() => openTenant(tenant)} aria-label={`Open ${tenant.name}`}>
+                      <button type="button" className="main" onClick={() => (hasPlace(tenant) ? setSheetTenant(tenant) : openTenant(tenant))} aria-label={`Open ${tenant.name}`}>
                         <div className="pxh-tcover" style={{ '--tc': tileHue(tenant) }}>
                           <TileArt tenant={tenant} cafe={isCafe(tenant)} />
                           <span className="pxh-tshine" aria-hidden="true" />
@@ -2315,9 +2264,18 @@ export default function CustomerHome() {
                 </div>
               )}
             </>
-            )
           )}
         </section>
+
+        {/* ── Map: every active outlet, logo markers, nearest distance ── */}
+        {!loading && !loadError && tenants.some(hasPlace) && (
+          <section id="pxg-map" className="pxh-mapsec" aria-label={tr.map} style={{ marginTop: 34, scrollMarginTop: 80 }}>
+            <div className="pxg-sec-head"><div><div className="pxg-kick">{lang === 'mr' ? 'आसपास' : 'Around you'}</div><h2>{tr.map}</h2></div></div>
+            <Suspense fallback={<div className="pxk-wrap" style={{ height: 420 }} />}>
+              <TenantMap places={filtered.length ? filtered : tenants} pos={pos} locating={geoMsg === 'finding'} lang={lang} onLocate={locateOnly} onOpen={(t) => setSheetTenant(t)} directionsUrl={directionsUrl} />
+            </Suspense>
+          </section>
+        )}
 
         {/* ── How it works (first-time guests only) ── */}
         {showHow && (
@@ -2413,14 +2371,6 @@ export default function CustomerHome() {
           </Suspense>
         )}
       </AnimatePresence>, document.body)}
-      {!loading && !loadError && filtered.length > 0 && tenants.some(hasPlace) && !chatOpen && !sheetTenant && !showAllOffers && !scanning && createPortal(
-        <button type="button" className="pxh-viewfab" aria-label={view === 'map' ? tr.list : tr.map}
-          onClick={() => { setView(view === 'map' ? 'list' : 'map'); try { document.getElementById('pxg-places')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch { /* noop */ } }}>
-          {view === 'map' ? <ListIcon size={18} /> : <MapIcon size={18} />} <span>{view === 'map' ? tr.list : tr.map}</span>
-        </button>
-        ,
-        document.body
-      )}
       {showTop && (
         <button type="button" className="pxh-top" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })} aria-label={tr.backToTop}><ArrowUp size={18} /></button>
       )}

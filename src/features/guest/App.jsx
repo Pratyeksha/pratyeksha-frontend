@@ -5361,120 +5361,31 @@ if (qrCheck === 'unverified') {
         )}
       </AnimatePresence>
 {/* Counter mode context banner */}
-{isCounterScan && registrationStep === 'menu' && (
-  <div className="px-floor px-topbar" style={{
-    position: 'sticky', top: 0, zIndex: 1000,
-    background: 'rgba(14,14,14,0.97)',
-    backdropFilter: 'blur(12px)',
-    borderBottom: '1px solid rgba(211,191,162,0.07)',
-  }}>
-    <div style={{
-      display: 'flex', justifyContent: 'space-between', alignItems: 'center',
-      padding: '11px 18px',
-    }}>
-      {/* LEFT */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: '11px' }}>
-        <div style={{
-          width: '34px', height: '34px', borderRadius: '10px', flexShrink: 0,
-          background: 'rgba(211,191,162,0.06)',
-          border: '1px solid rgba(211,191,162,0.12)',
-          display: 'flex', alignItems: 'center', justifyContent: 'center'
-        }}>
-{counterMode === 'dine-in'
-            ? <Armchair size={16} color="rgba(211,191,162,0.7)" strokeWidth={1.5} />
-            : counterMode === 'reservation'
-            ? <CalendarClock size={16} color="rgba(211,191,162,0.7)" strokeWidth={1.5} />
-            : <ShoppingBag size={16} color="rgba(211,191,162,0.7)" strokeWidth={1.5} />}
-        </div>
-
-        <div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '7px', flexWrap: 'wrap' }}>
-{/* RIGHT: back */}
-
-{counterMode === 'dine-in' ? (
-  avgWaitData?.queueLength ? (
-    <>
-      <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-        <Hash size={9} color="rgba(211,191,162,0.4)" />
-        <span style={{ fontSize: '0.66rem', fontWeight: '900', color: '#d3bfa2' }}>
-          {avgWaitData.queueLength + 1} in queue
-        </span>
+{isCounterScan && registrationStep === 'menu' && (() => {
+  const mr = language === 'mr';
+  const resWhen = reservationDate && reservationTime
+    ? `${new Date(reservationDate + 'T00:00:00').toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })} · ${(() => { const [h, m] = reservationTime.split(':').map(Number); const hh = h % 12 || 12; return `${hh}:${String(m).padStart(2, '0')} ${h >= 12 ? 'PM' : 'AM'}`; })()}`
+    : '';
+  const title = counterMode === 'dine-in' ? (mr ? 'वेटलिस्ट' : 'Waitlist') : counterMode === 'reservation' ? (mr ? 'टेबल बुकिंग' : 'Reservation') : (mr ? 'पिकअप' : 'Pickup');
+  const detail = counterMode === 'dine-in'
+    ? (avgWaitData?.queueLength ? `${avgWaitData.queueLength + 1} ${mr ? 'रांगेत' : 'in queue'} · ~${avgWaitData.estimatedWait || 20} min` : (mr ? 'टेबल लवकरच' : 'Table ready soon'))
+    : counterMode === 'reservation'
+    ? (resWhen || (mr ? 'वेळ निवडा' : 'Pick a slot'))
+    : (scheduledPickupTime ? new Date(scheduledPickupTime).toLocaleTimeString([], { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit', hour12: true }) : (mr ? 'पिकअप ऑर्डर' : 'Pickup order'));
+  const Ico = counterMode === 'dine-in' ? Armchair : counterMode === 'reservation' ? CalendarClock : ShoppingBag;
+  const first = String(customerInfo?.name || '').trim().split(/\s+/)[0];
+  return (
+    <div className="px-floor px-topbar pxf-ctx">
+      <button type="button" className="pxf-back" onClick={() => setRegistrationStep('register')} aria-label={mr ? 'मागे' : 'Back'}><ArrowLeft size={18} strokeWidth={1.9} /></button>
+      <span className="pxf-ctx-ico"><Ico size={18} strokeWidth={1.8} /></span>
+      <div className="pxf-ctx-tx">
+        <b>{title}</b>
+        <small>{detail}{counterMode === 'dine-in' && partySize > 1 ? ` · ${partySize} pax` : ''}</small>
       </div>
-      <span style={{ fontSize: '0.55rem', color: 'rgba(211,191,162,0.62)' }}>·</span>
-      <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-        <Hourglass size={9} color="rgba(211,191,162,0.3)" strokeWidth={1.5} />
-        <span style={{ fontSize: '0.62rem', color: 'rgba(255,255,255,0.52)', fontWeight: '700' }}>
-          ~{avgWaitData.estimatedWait || 20} min
-        </span>
-      </div>
-    </>
-  ) : (
-    <div style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
-      <UserCheck size={10} color="rgba(211,191,162,0.4)" strokeWidth={1.5} />
-      <span style={{ fontSize: '0.66rem', fontWeight: '900', color: '#d3bfa2' }}>Waitlist</span>
+      {first && <span className="pxf-ctx-who"><Users size={13} strokeWidth={1.9} /> {first}</span>}
     </div>
-  )
-) : counterMode === 'reservation' ? (
-  <div style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
-    <CalendarClock size={10} color="rgba(211,191,162,0.4)" strokeWidth={1.5} />
-    <span style={{ fontSize: '0.66rem', fontWeight: '900', color: '#d3bfa2' }}>
-      {language === 'mr' ? 'बुकिंग' : 'RESERVATION'}
-      {reservationDate && reservationTime ? ` · ${new Date(reservationDate + 'T00:00:00').toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })} ${(() => { const [h, m] = reservationTime.split(':').map(Number); return h > 12 ? `${h-12}:${m.toString().padStart(2,'0')} PM` : `${h}:${m.toString().padStart(2,'0')} AM`; })()}` : ''}
-    </span>
-  </div>
-) : scheduledPickupTime ? (
-  <div style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
-    <Clock3 size={10} color="rgba(211,191,162,0.4)" strokeWidth={1.5} />
-    <span style={{ fontSize: '0.66rem', fontWeight: '900', color: '#d3bfa2' }}>
-      Pickup {new Date(scheduledPickupTime).toLocaleTimeString([], { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit', hour12: true })}
-    </span>
-  </div>
-) : (
-  <div style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
-    <Package size={10} color="rgba(211,191,162,0.4)" strokeWidth={1.5} />
-    <span style={{ fontSize: '0.66rem', fontWeight: '900', color: '#d3bfa2' }}>{language === 'mr' ? 'पिकअप ऑर्डर' : 'Pickup Order'}</span>
-  </div>
-)}
-          </div>
-
-          <div style={{ display: 'flex', alignItems: 'center', gap: '5px', marginTop: '2px' }}>
-            <Users size={9} color="rgba(211,191,162,0.2)" />
-            <span style={{ fontSize: '0.58rem', color: 'rgba(255,255,255,0.52)', fontWeight: '600' }}>
-              {customerInfo.name}
-              {counterMode === 'dine-in' && partySize > 1 && ` · ${partySize} pax`}
-            </span>
-          </div>
-        </div>
-      </div>
-
-      {/* RIGHT: back */}
-      <button type="button"
-        onClick={() => setRegistrationStep('register')}
-        style={{
-          display: 'flex', alignItems: 'center', gap: '5px',
-          padding: '7px 12px',
-          background: 'rgba(211,191,162,0.05)',
-          border: '1px solid rgba(211,191,162,0.1)',
-          color: 'rgba(211,191,162,0.62)',
-          borderRadius: '9px', fontSize: '0.58rem', fontWeight: '900',
-          cursor: 'pointer', letterSpacing: '0.5px', flexShrink: 0,
-          transition: 'all 0.15s'
-        }}
-        onMouseEnter={e => {
-          e.currentTarget.style.borderColor = 'rgba(211,191,162,0.22)';
-          e.currentTarget.style.color = 'rgba(211,191,162,0.7)';
-        }}
-        onMouseLeave={e => {
-          e.currentTarget.style.borderColor = 'rgba(211,191,162,0.1)';
-          e.currentTarget.style.color = 'rgba(211,191,162,0.4)';
-        }}
-      >
-        <ArrowLeft size={11} strokeWidth={2} />
-        BACK
-      </button>
-    </div>
-  </div>
-)}
+  );
+})()}
 
       <header style={styles.header} className="px-head">
         <div className="px-hero">

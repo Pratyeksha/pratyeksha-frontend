@@ -142,3 +142,9 @@ New `src/shared/lib/realtime.js`; used by `KitchenView.jsx` and `OperatorPortal.
 - `shared/ui/StatusPage.jsx` (+ `statusPage.css`): one animated status page (404, offline with auto-recover, 500, 403, 503, 201 success, invalid QR, restaurant not found, timeout), EN/MR. Used by the router wildcard (real 404 instead of redirect), the app error boundary, `InvalidQrScreen`, guest "restaurant not found", and the owner connection error.
 - Customer Home: new map section (map, swipeable place-card rail, detail below), new top-bar Scan pill and full-screen scanner (corner frame, sweep line, torch, always available with fallback hint), no green/red anywhere (status, live dots, veg marks, chat, offline toast).
 - Menu app: waitlist / reservation / pickup screens get a glass top bar and a serif title header.
+
+## Customer Home map + menu bar + extras
+- Customer Home now has two sections: the tenant list and a full interactive map (`TenantMap.jsx`, Leaflet + CARTO dark tiles, `leaflet` added to package.json). Each active outlet is a marker with the crossed spoon-and-fork logo and its bold name; tapping one flies to it, draws a dotted line from the guest, and shows distance with a "Nearest" tag, Directions and View details. "Find nearest" asks for location. The List/Map toggle and floating Map button were removed.
+- Tapping a tenant card opens its detail screen (map, actions, services) instead of jumping straight into the menu.
+- Menu app: new glass context bar when arriving from waitlist / reservation / pickup.
+- Extra items sheet: flat serif redesign (text category tabs, hairline rows, round add buttons, glass checkout bar).

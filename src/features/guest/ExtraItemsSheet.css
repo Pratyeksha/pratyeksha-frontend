@@ -80,3 +80,52 @@
 .xt-cta::after{content:'';position:absolute;top:0;bottom:0;left:-60%;width:40%;transform:skewX(-18deg);background:linear-gradient(100deg,transparent,rgba(255,255,255,.4),transparent);animation:fxSweep 3.4s ease-in-out infinite}
 .xt-cta:disabled{opacity:.7;cursor:wait}
 @media(prefers-reduced-motion:reduce){.xt-cta::after,.xt-spin,.xt-card.flash::after{animation:none}}
+
+/* ===== v2: flat, calm, premium (matches menu + home) ===== */
+.xt .xt-glow{display:none}
+.xt .xt-head{padding:max(14px,env(safe-area-inset-top)) 18px 6px;align-items:flex-start;gap:12px}
+.xt .xt-head-ico{display:none}
+.xt .xt-head-txt small{font:600 11px/1 -apple-system,system-ui,sans-serif;letter-spacing:.28em;color:#d3bfa2;margin:8px 0 8px}
+.xt .xt-head-txt h2{font:600 clamp(30px,9vw,38px)/1.05 ui-serif,Georgia,serif;letter-spacing:-.02em;background:none;-webkit-text-fill-color:#f6ecd8;color:#f6ecd8}
+.xt .xt-head-txt p{margin:8px 0 0;font:400 15px/1.45 -apple-system,system-ui,sans-serif;color:rgba(246,236,216,.58);white-space:normal}
+.xt .xt-x{width:38px;height:38px;border:0;background:rgba(255,255,255,.09);color:#e3d3b6;margin-top:2px}
+.xt .xt-search{height:46px;margin:12px 18px 6px;border:0;background:rgba(255,255,255,.08);border-radius:14px}
+.xt .xt-search:focus-within{box-shadow:0 0 0 1.5px rgba(211,191,162,.55);background:rgba(255,255,255,.09)}
+.xt .xt-search input{font:400 16px -apple-system,system-ui,sans-serif}
+.xt .xt-chips{gap:22px;padding:6px 18px 0;border-bottom:1px solid rgba(255,255,255,.08);margin:0}
+.xt .xt-chip{padding:10px 0 12px;border:0;border-radius:0;background:none;gap:6px;font:600 12px/1 -apple-system,system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:rgba(246,236,216,.45);position:relative}
+.xt .xt-chip svg{display:none}
+.xt .xt-chip em{background:none;padding:0;color:rgba(246,236,216,.35);font-size:11px;font-weight:600}
+.xt .xt-chip.on{background:none;color:#f6ecd8;box-shadow:none}
+.xt .xt-chip.on em{background:none;color:#d3bfa2}
+.xt .xt-chip.on::after{content:'';position:absolute;left:0;right:0;bottom:-1px;height:2px;border-radius:2px;background:#e3d3b6}
+.xt .xt-body{padding:6px 18px 0}
+.xt .xt-group{margin-bottom:8px}
+.xt .xt-group-h{margin:20px 0 4px}
+.xt .xt-group-ico{display:none}
+.xt .xt-group-h b{font:600 22px/1 ui-serif,Georgia,serif;letter-spacing:-.01em;text-transform:none;color:#f6ecd8}
+.xt .xt-group-h i{display:none}
+.xt .xt-group-h small{margin-left:auto;font-size:12px;color:rgba(246,236,216,.4)}
+.xt .xt-grid{display:flex;flex-direction:column;gap:0}
+.xt .xt-card{display:flex;align-items:center;gap:14px;padding:14px 2px;border:0;border-bottom:1px solid rgba(255,255,255,.08);border-radius:0;background:none;box-shadow:none;transform:none}
+.xt .xt-card.sel{background:none;border-bottom-color:rgba(211,191,162,.35)}
+.xt .xt-ico{width:48px;height:48px;border-radius:50%;background:rgba(255,255,255,.07);color:#d3bfa2;display:grid;place-items:center;position:relative;flex:none}
+.xt .xt-card.sel .xt-ico{background:linear-gradient(135deg,#f1e3c6,#d3bfa2 55%,#b99a6a);color:#1a140a}
+.xt .xt-count{background:#0b0b0b;color:#e3d3b6;border:1.5px solid #e3d3b6}
+.xt .xt-info b{font:500 16px/1.25 -apple-system,system-ui,sans-serif;color:#f6ecd8}
+.xt .xt-price{font:600 15px ui-serif,Georgia,serif;color:#e3d3b6}
+.xt .xt-unit{font-size:12px;color:rgba(246,236,216,.45)}
+.xt .xt-tag{border-radius:999px;font-size:10.5px;font-weight:600;letter-spacing:.04em;padding:2px 8px;background:rgba(255,255,255,.09);color:#e3d3b6;border:0}
+.xt .xt-add{width:auto;height:36px;padding:0 16px 0 12px;border:0;border-radius:999px;background:rgba(255,255,255,.1);color:#f6ecd8;font:600 13px -apple-system,system-ui,sans-serif;gap:6px}
+.xt .xt-add:active{background:#e3d3b6;color:#1a140a}
+.xt .xt-step{height:36px;border-radius:999px;border:0;background:rgba(255,255,255,.1)}
+.xt .xt-step button{color:#e3d3b6}
+.xt .xt-foot{border:0;border-radius:26px 26px 0 0;background:rgba(18,17,15,.96);backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);box-shadow:0 -14px 40px -12px rgba(0,0,0,.8)}
+.xt .xt-sum-badge{background:#e3d3b6;color:#1a140a}
+.xt .xt-cta{border-radius:999px;background:linear-gradient(135deg,#f1e3c6,#d3bfa2 55%,#b99a6a);color:#1a140a;box-shadow:none}
+.xt .xt-empty-ico{background:rgba(255,255,255,.07);color:#d3bfa2}
+.xt .xt-card::before,.xt .xt-card::after{display:none!important}
+.xt .xt-add,.xt .xt-step{box-shadow:none!important}
+.xt .xt-search{padding:0 14px!important;gap:10px}
+.xt .xt-search svg{flex:none;margin:0!important}
+.xt .xt-search input{padding:0!important;text-indent:0}

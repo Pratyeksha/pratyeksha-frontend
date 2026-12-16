@@ -224,3 +224,11 @@
 .pxf-chips svg{color:#d3bfa2}
 @keyframes pxfIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){.pxf-hero{animation:none}}
+
+/* menu context bar (arrived from waitlist / reservation / pickup) */
+.pxf-ctx{position:sticky;top:0;z-index:1000;display:flex;align-items:center;gap:12px;padding:calc(10px + env(safe-area-inset-top,0px)) 14px 10px;background:rgba(10,10,10,.84);backdrop-filter:saturate(180%) blur(20px);-webkit-backdrop-filter:saturate(180%) blur(20px);border-bottom:1px solid rgba(255,255,255,.07)}
+.pxf-ctx-ico{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;flex:none;background:linear-gradient(135deg,#f1e3c6,#d3bfa2 55%,#b99a6a);color:#1a140a}
+.pxf-ctx-tx{flex:1;min-width:0;line-height:1.2}
+.pxf-ctx-tx b{display:block;font:600 16px/1.15 ui-serif,Georgia,serif;color:#f6ecd8;letter-spacing:-.01em}
+.pxf-ctx-tx small{display:block;margin-top:2px;font-size:12.5px;color:rgba(227,211,182,.8);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pxf-ctx-who{flex:none;display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 12px;border-radius:999px;background:rgba(255,255,255,.08);font-size:12px;font-weight:600;color:#e3d3b6;max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
