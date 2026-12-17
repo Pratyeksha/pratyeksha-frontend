@@ -48,11 +48,13 @@ function Login({ onDone }) {
 
 function Dash({ token, onOut }) {
   const [me, setMe] = useState(null); const [range, setRange] = useState('today'); const [sum, setSum] = useState(null); const [err, setErr] = useState('');
-  const [month, setMonth] = useState(new Date(Date.now() + 19800000).toISOString().slice(0, 7)); const [fin, setFin] = useState(null); const [finBusy, setFinBusy] = useState(false);
+  const [month, setMonth] = useState(new Date(Date.now() + 19800000).toISOString().slice(0, 7)); const [fin, setFin] = useState(null); const [finBusy, setFinBusy] = useState(false); const [ins, setIns] = useState(null); const [gc, setGc] = useState(null);
   const H = { headers: { Authorization: `Bearer ${token}` } };
   const fail = useCallback((e) => { if (e?.response?.status === 401) onOut(); else setErr(e?.response?.data?.error || 'Could not load right now.'); }, [onOut]);
   useEffect(() => { api.get('/api/manager/auth/verify', H).then((r) => setMe(r.data)).catch(fail); /* eslint-disable-next-line */ }, []);
   useEffect(() => { setErr(''); api.get('/api/manager/summary', { ...H, params: { range } }).then((r) => setSum(r.data)).catch(fail); /* eslint-disable-next-line */ }, [range]);
+  useEffect(() => { setIns(null); api.get('/api/manager/insights', { ...H, params: { range } }).then((r) => setIns(r.data)).catch(() => {}); /* eslint-disable-next-line */ }, [range]);
+  useEffect(() => { api.get('/api/manager/customers', H).then((r) => setGc(r.data)).catch(() => {}); /* eslint-disable-next-line */ }, []);
   const loadFin = async () => { setFinBusy(true); try { setFin((await api.get('/api/manager/finance', { ...H, params: { month }, timeout: 60000 })).data); } catch (e) { fail(e); } setFinBusy(false); };
   const top = sum?.outlets?.[0]?.revenue || 0;
   const card = { background: C.card, border: `1px solid ${C.line}`, borderRadius: 18, padding: 16 };
@@ -84,6 +86,22 @@ function Dash({ token, onOut }) {
               </div>))}
           </div>
         </>)}
+        {gc && (
+          <div style={card}>
+            <div style={{ fontWeight: 700 }}>Guests</div>
+            <div style={{ fontSize: 13, color: C.dim, marginTop: 6, lineHeight: 1.7 }}>{gc.uniqueGuests.toLocaleString('en-IN')} unique guests, {gc.inSeveralOutlets.toLocaleString('en-IN')} visit more than one outlet.</div>
+            {gc.outlets.map((o, i) => <div key={o.tenantId} style={{ display: 'flex', justifyContent: 'space-between', gap: 10, padding: '8px 0', borderTop: i ? `1px solid ${C.line}` : 'none', fontSize: 12.5 }}><span>{o.name}</span><span style={{ color: C.dim }}>{o.guests} guests · {o.repeatGuests} came back</span></div>)}
+          </div>
+        )}
+        {ins && (
+          <div style={card}>
+            <div style={{ fontWeight: 700 }}>Best sellers</div>
+            {ins.topDishes.length === 0 ? <div style={{ fontSize: 12.5, color: C.dim, marginTop: 8 }}>No settled orders in this period yet.</div> : ins.topDishes.slice(0, 8).map((x, i) => (
+              <div key={x.name} style={{ display: 'flex', justifyContent: 'space-between', gap: 10, padding: '9px 0', borderTop: i ? `1px solid ${C.line}` : 'none', fontSize: 13 }}><span>{i + 1}. {x.name}</span><span style={{ color: C.dim }}>{x.qty} sold</span></div>
+            ))}
+            {ins.lowStock.length > 0 && <div style={{ marginTop: 12, paddingTop: 10, borderTop: `1px solid ${C.line}`, fontSize: 12.5, color: C.dim, lineHeight: 1.7 }}><b style={{ color: C.txt }}>Running low:</b> {ins.lowStock.map((o) => `${o.name} (${o.items.map((i) => i.name).join(', ')})`).join(' · ')}</div>}
+          </div>
+        )}
         <div style={card}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
             <div style={{ fontWeight: 700 }}>Profit and GST</div>

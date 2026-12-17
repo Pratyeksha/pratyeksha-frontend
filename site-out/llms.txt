@@ -1,0 +1,28 @@
+# Pratyeksha
+
+> Pratyeksha is a restaurant and café management system from Kolhapur, Maharashtra, India. It connects a QR menu and ordering app for guests, a kitchen display, a manager portal and an owner app in one live system: GST billing, UPI payments, inventory, staff, and guest marketing. Guests install nothing. The menu works in English and Marathi.
+
+Pratyeksha is for both restaurants and cafés. Pricing is confirmed by the team after a short conversation; no public price list.
+
+## Pages
+
+- [Pratyeksha: One System for Your Restaurant or Café](https://example.test/landing): QR ordering, kitchen display, GST billing, stock, staff and guest marketing in one live system for restaurants and cafés. No app for guests. English and Marathi.
+- [Features: QR Ordering, Kitchen Display, Billing, Stock | Pratyeksha](https://example.test/landing/features): Every feature in the five Pratyeksha modules: guest discovery, QR menu and ordering, kitchen display, manager portal and the owner app, explained in plain language.
+- [Restaurant Software: Tables, Kitchen, Billing & Profit | Pratyeksha](https://example.test/landing/restaurants): Run a restaurant from one screen: table floor map, course-by-course kitchen, split bills, Swiggy and Zomato orders, GST invoices, stock costing and live profit.
+- [Café Software: Orders, Pickup, Stock & Regulars | Pratyeksha](https://example.test/landing/cafes): Built for cafés: guests order from the table, pickup and waitlist, chai-time reminders, wastage and stock tracking, happy hours and regulars who come back.
+- [About Pratyeksha: Built in Kolhapur for Indian Restaurants & Cafés](https://example.test/landing/about): Pratyeksha is a restaurant and café system crafted in Kolhapur, Maharashtra: GST billing, UPI payments, English and Marathi, built for how Indian kitchens really run.
+- [Book a Private Demo | Pratyeksha](https://example.test/landing/demo): See Pratyeksha with your own menu. Book a private demo for your restaurant or café and we will show the modules that matter most to you.
+
+## The five modules
+
+- [CustomerHome](https://example.test/landing/features#discovery): A public "where should I eat?" page. Guests discover your restaurant or café, see what is on today and reach you in a tap.
+- [Menu App](https://example.test/landing/features#menu): Guests scan the table code and everything opens in their browser: browse, order, call for service, get the bill and pay. Nothing to install.
+- [Kitchen Display](https://example.test/landing/features#kitchen): A live screen for any tablet, TV or computer. It replaces paper slips, shouted orders and sticky notes.
+- [Operator Portal](https://example.test/landing/features#operator): One screen for your manager, cashier and floor team to run orders, billing, menu, stock, staff and the daily close.
+- [Owner App](https://example.test/landing/features#owner): Live sales, profit and alerts on your phone, for one outlet or many. It installs like an app, with no app store.
+
+## Optional
+
+- [Full text for AI models](https://example.test/llms-full.txt)
+- [Privacy Policy](https://example.test/privacy)
+- [Terms of Service](https://example.test/terms)

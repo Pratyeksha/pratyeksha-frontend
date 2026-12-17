@@ -3075,6 +3075,208 @@ const ReportsPage = () => {
    EXECUTIVE INSIGHTS — compact owner decision centre
    ════════════════════════════════════════════════════════════ */
 // One account for a multi-outlet business. Outlets that share a group are read together on the server (one request), and one sign-in opens all of them.
+
+/* ── All outlets: extra tools (best sellers + low stock, keep prices in step, copy settings) ── */
+const grpInp = { width: '100%', padding: '11px 12px', borderRadius: 10, border: `1px solid ${T.border}`, background: 'rgba(255,255,255,0.03)', color: T.textHigh, fontSize: 13, boxSizing: 'border-box' };
+const grpBtn = (off) => ({ background: T.primary, color: '#1a140a', border: 0, borderRadius: 10, padding: '11px', fontSize: 13, fontWeight: 800, cursor: 'pointer', opacity: off ? .5 : 1 });
+
+const GroupInsightsCard = ({ range }) => {
+  const [d, setD] = useState(null);
+  const [err, setErr] = useState('');
+  useEffect(() => {
+    let live = true; setErr('');
+    api.get('/api/owner/group/insights', { params: { range }, timeout: 30000 }).then(r => { if (live) setD(r.data); }).catch(e => { if (live) setErr(e?.response?.data?.error || 'Could not load best sellers.'); });
+    return () => { live = false; };
+  }, [range]);
+  if (err) return <Card><div style={{ fontSize: 12.5, color: T.textMed }}>{err}</div></Card>;
+  if (!d) return null;
+  const top = d.topDishes[0]?.qty || 1;
+  return (
+    <Card>
+      <div style={{ fontWeight: 800, fontSize: 13.5 }}>Best sellers, all outlets</div>
+      <div style={{ fontSize: 11.5, color: T.textMed, marginTop: 3 }}>Plates sold in the period selected above. Tap a dish to see which outlet sells it.</div>
+      {d.topDishes.length === 0 ? <div style={{ fontSize: 12.5, color: T.textLow, marginTop: 12 }}>No settled orders in this period yet.</div> : (
+        <div style={{ display: 'grid', marginTop: 10 }}>
+          {d.topDishes.map((x, i) => (
+            <details key={x.name} style={{ borderTop: i ? `1px solid ${T.border}` : 'none', padding: '9px 0' }}>
+              <summary style={{ cursor: 'pointer', listStyle: 'none', display: 'grid', gap: 5 }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10, fontSize: 13 }}><span style={{ fontWeight: 700 }}>{i + 1}. {x.name}</span><span style={{ color: T.textMed }}>{x.qty} sold · ₹{x.revenue.toLocaleString('en-IN')}</span></div>
+                <div style={{ height: 4, borderRadius: 4, background: 'rgba(255,255,255,0.06)' }}><div style={{ width: `${Math.max(4, Math.round((x.qty / top) * 100))}%`, height: '100%', borderRadius: 4, background: T.primary }} /></div>
+              </summary>
+              <div style={{ display: 'grid', gap: 3, marginTop: 8, fontSize: 12, color: T.textMed }}>
+                {x.outlets.map(o => <div key={o.tenantId} style={{ display: 'flex', justifyContent: 'space-between' }}><span>{o.name}</span><span>{o.qty}</span></div>)}
+              </div>
+            </details>
+          ))}
+        </div>
+      )}
+      {d.lowStock.length > 0 && (
+        <div style={{ marginTop: 14, paddingTop: 12, borderTop: `1px solid ${T.border}` }}>
+          <div style={{ fontWeight: 800, fontSize: 13 }}>Running low</div>
+          <div style={{ display: 'grid', gap: 10, marginTop: 8 }}>
+            {d.lowStock.map(o => (
+              <div key={o.tenantId}>
+                <div style={{ fontSize: 12.5, fontWeight: 700 }}>{o.name} <span style={{ color: T.textLow, fontWeight: 500 }}>· {o.count} item{o.count === 1 ? '' : 's'}</span></div>
+                <div style={{ fontSize: 12, color: T.textMed, marginTop: 2, lineHeight: 1.6 }}>{o.items.map(i => `${i.name} (${i.currentStock}${i.unit ? ' ' + i.unit : ''})`).join(', ')}{o.count > o.items.length ? '…' : ''}</div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+    </Card>
+  );
+};
+
+const useGroupPush = (rows) => {
+  const [f, setF] = useState({ from: '', to: [] });
+  const [out, setOut] = useState('');
+  const [busy, setBusy] = useState(false);
+  const pick = (id) => setF(x => ({ ...x, to: x.to.includes(id) ? x.to.filter(y => y !== id) : [...x.to, id] }));
+  const names = (id) => rows.find(o => o.tenantId === id)?.name || id;
+  return { f, setF, out, setOut, busy, setBusy, pick, names };
+};
+const GroupPushPicker = ({ rows, g }) => (
+  <>
+    <select style={grpInp} value={g.f.from} onChange={e => { g.setF({ from: e.target.value, to: g.f.to.filter(x => x !== e.target.value) }); g.setOut(''); }}>
+      <option value="">Use this outlet as the model…</option>
+      {rows.map(r => <option key={r.tenantId} value={r.tenantId}>{r.name || r.tenantId}</option>)}
+    </select>
+    {g.f.from && (
+      <div style={{ display: 'grid', gap: 6 }}>
+        <div style={{ fontSize: 11.5, color: T.textMed }}>Apply to:</div>
+        {rows.filter(r => r.tenantId !== g.f.from).map(r => (
+          <label key={r.tenantId} style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: 13 }}><input type="checkbox" checked={g.f.to.includes(r.tenantId)} onChange={() => { g.pick(r.tenantId); g.setOut(''); }} />{r.name || r.tenantId}</label>
+        ))}
+      </div>
+    )}
+  </>
+);
+
+const GroupSyncCard = ({ rows }) => {
+  const g = useGroupPush(rows);
+  const [what, setWhat] = useState({ prices: true, availability: false });
+  const run = async (dryRun) => {
+    g.setBusy(true); g.setOut('');
+    try {
+      const r = await api.post('/api/owner/group/sync-items', { fromTenantId: g.f.from, toTenantIds: g.f.to, ...what, dryRun });
+      g.setOut((dryRun ? 'Would change: ' : 'Done. ') + r.data.results.map(x => `${g.names(x.tenantId)}: ${what.prices ? `${x.priceChanged} price${x.priceChanged === 1 ? '' : 's'}` : ''}${what.prices && what.availability ? ', ' : ''}${what.availability ? `${x.availabilityChanged} availability` : ''}`).join(' · '));
+    } catch (e) { g.setOut(e?.response?.data?.error || 'Could not sync the dishes.'); }
+    g.setBusy(false);
+  };
+  const off = !g.f.from || !g.f.to.length || g.busy || (!what.prices && !what.availability);
+  return (
+    <Card>
+      <div style={{ fontWeight: 800, fontSize: 13.5 }}>Keep prices and availability the same</div>
+      <div style={{ fontSize: 11.5, color: T.textMed, marginTop: 3, lineHeight: 1.6 }}>Makes the chosen outlets match your model outlet. Dishes are matched by name; dishes an outlet doesn't have are left alone. Use "Preview" first.</div>
+      <div style={{ display: 'grid', gap: 10, marginTop: 12 }}>
+        <GroupPushPicker rows={rows} g={g} />
+        <label style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: 12.5 }}><input type="checkbox" checked={what.prices} onChange={e => setWhat(w => ({ ...w, prices: e.target.checked }))} />Prices</label>
+        <label style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: 12.5 }}><input type="checkbox" checked={what.availability} onChange={e => setWhat(w => ({ ...w, availability: e.target.checked }))} />Available / not available today</label>
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+          <button type="button" disabled={off} onClick={() => run(true)} style={{ ...grpBtn(off), background: 'transparent', color: T.primary, border: `1px solid ${T.border}` }}>Preview</button>
+          <button type="button" disabled={off} onClick={() => { if (window.confirm('Update these outlets now? Guests see the new prices straight away.')) run(false); }} style={grpBtn(off)}>{g.busy ? 'Working…' : 'Apply'}</button>
+        </div>
+        {g.out && <div style={{ fontSize: 12, color: T.textMed, lineHeight: 1.6 }}>{g.out}</div>}
+      </div>
+    </Card>
+  );
+};
+
+const GroupSettingsCard = ({ rows }) => {
+  const g = useGroupPush(rows);
+  const [opts, setOpts] = useState([]);
+  const [sel, setSel] = useState([]);
+  useEffect(() => { api.get('/api/owner/group/copyable-settings').then(r => setOpts(r.data || [])).catch(() => {}); }, []);
+  const off = !g.f.from || !g.f.to.length || !sel.length || g.busy;
+  return (
+    <Card>
+      <div style={{ fontWeight: 800, fontSize: 13.5 }}>Copy settings to other outlets</div>
+      <div style={{ fontSize: 11.5, color: T.textMed, marginTop: 3, lineHeight: 1.6 }}>Billing and kitchen rules only. GSTIN, FSSAI, address, UPI and bank details are never copied.</div>
+      <div style={{ display: 'grid', gap: 10, marginTop: 12 }}>
+        <GroupPushPicker rows={rows} g={g} />
+        <div style={{ display: 'grid', gap: 6 }}>
+          {opts.map(o => <label key={o.id} style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: 12.5 }}><input type="checkbox" checked={sel.includes(o.id)} onChange={() => setSel(s => s.includes(o.id) ? s.filter(x => x !== o.id) : [...s, o.id])} />{o.label}</label>)}
+        </div>
+        <button type="button" disabled={off} onClick={async () => {
+          if (!window.confirm('Replace these settings on the chosen outlets? Their bills change from now on.')) return;
+          g.setBusy(true); g.setOut('');
+          try { const r = await api.post('/api/owner/group/copy-settings', { fromTenantId: g.f.from, toTenantIds: g.f.to, groups: sel }); g.setOut(`Copied to ${r.data.outlets} outlet${r.data.outlets === 1 ? '' : 's'}: ${r.data.copied.join(', ')}.`); }
+          catch (e) { g.setOut(e?.response?.data?.error || 'Could not copy the settings.'); }
+          g.setBusy(false);
+        }} style={grpBtn(off)}>{g.busy ? 'Copying…' : 'Copy settings'}</button>
+        {g.out && <div style={{ fontSize: 12, color: T.textMed, lineHeight: 1.6 }}>{g.out}</div>}
+      </div>
+    </Card>
+  );
+};
+
+
+const GroupOffersCard = ({ rows }) => {
+  const g = useGroupPush(rows);
+  const off = !g.f.from || !g.f.to.length || g.busy;
+  return (
+    <Card>
+      <div style={{ fontWeight: 800, fontSize: 13.5 }}>Copy offers to other outlets</div>
+      <div style={{ fontSize: 11.5, color: T.textMed, marginTop: 3, lineHeight: 1.6 }}>Copies the model outlet's active offers. Offers with the same title are skipped, and use counts start again from 0.</div>
+      <div style={{ display: 'grid', gap: 10, marginTop: 12 }}>
+        <GroupPushPicker rows={rows} g={g} />
+        <button type="button" disabled={off} onClick={async () => {
+          g.setBusy(true); g.setOut('');
+          try { const r = await api.post('/api/owner/group/copy-offers', { fromTenantId: g.f.from, toTenantIds: g.f.to }); g.setOut(r.data.results.map(x => `${g.names(x.tenantId)}: ${x.added} added, ${x.skipped} already there`).join(' · ')); }
+          catch (e) { g.setOut(e?.response?.data?.error || 'Could not copy the offers.'); }
+          g.setBusy(false);
+        }} style={grpBtn(off)}>{g.busy ? 'Copying…' : 'Copy offers'}</button>
+        {g.out && <div style={{ fontSize: 12, color: T.textMed, lineHeight: 1.6 }}>{g.out}</div>}
+      </div>
+    </Card>
+  );
+};
+
+const GroupGuestsCard = () => {
+  const [d, setD] = useState(null);
+  useEffect(() => { api.get('/api/owner/group/customers', { timeout: 30000 }).then(r => setD(r.data)).catch(() => {}); }, []);
+  if (!d) return null;
+  const pct = d.uniqueGuests ? Math.round((d.inSeveralOutlets / d.uniqueGuests) * 100) : 0;
+  return (
+    <Card>
+      <div style={{ fontWeight: 800, fontSize: 13.5 }}>Guests across outlets</div>
+      <div style={{ fontSize: 11.5, color: T.textMed, marginTop: 3 }}>Guests are matched by phone number.</div>
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, marginTop: 12 }}>
+        {[['Unique guests', d.uniqueGuests.toLocaleString('en-IN')], ['Visit 2+ outlets', `${d.inSeveralOutlets.toLocaleString('en-IN')} (${pct}%)`]].map(([l, v]) => (
+          <div key={l} style={{ padding: 12, borderRadius: 12, background: 'rgba(255,255,255,0.03)', border: `1px solid ${T.border}` }}><div style={{ fontSize: 10.5, color: T.textLow, letterSpacing: '.12em', textTransform: 'uppercase' }}>{l}</div><div style={{ fontSize: 20, fontWeight: 800, marginTop: 4 }}>{v}</div></div>
+        ))}
+      </div>
+      <div style={{ display: 'grid', marginTop: 12 }}>
+        {d.outlets.map((o, i) => <div key={o.tenantId} style={{ display: 'flex', justifyContent: 'space-between', gap: 10, padding: '8px 0', borderTop: i ? `1px solid ${T.border}` : 'none', fontSize: 12.5 }}><span>{o.name}</span><span style={{ color: T.textMed }}>{o.guests} guests · {o.repeatGuests} came back</span></div>)}
+      </div>
+      {d.topShared.length > 0 && (
+        <div style={{ marginTop: 12, paddingTop: 10, borderTop: `1px solid ${T.border}` }}>
+          <div style={{ fontWeight: 800, fontSize: 13 }}>Best guests who visit several outlets</div>
+          {d.topShared.map((t, i) => <div key={t.phone} style={{ padding: '8px 0', borderTop: i ? `1px solid ${T.border}` : 'none', fontSize: 12.5 }}><div style={{ display: 'flex', justifyContent: 'space-between', gap: 10 }}><b>{t.name} <span style={{ color: T.textLow, fontWeight: 500 }}>{t.phone}</span></b><span>₹{t.spend.toLocaleString('en-IN')}</span></div><div style={{ color: T.textMed, marginTop: 2 }}>{t.outlets.join(', ')} · {t.visits} visits</div></div>)}
+        </div>
+      )}
+    </Card>
+  );
+};
+
+const GroupAttention = ({ rows, range }) => {
+  const items = [];
+  rows.forEach(r => {
+    const n = r.name || r.tenantId;
+    if (r.waiterCalls > 0) items.push(`${n}: ${r.waiterCalls} guest call${r.waiterCalls === 1 ? '' : 's'} waiting`);
+    if (r.lowStock > 0) items.push(`${n}: ${r.lowStock} stock item${r.lowStock === 1 ? '' : 's'} running low`);
+    if (r.prevRevenue > 2000 && r.change <= -25) items.push(`${n}: sales are down ${Math.abs(r.change)}% on the previous ${range === 'today' ? 'day' : range === 'week' ? 'week' : 'month'}`);
+  });
+  if (range === 'today' && rows.some(r => r.bills > 0)) rows.filter(r => r.bills === 0 && r.isActive).forEach(r => items.push(`${r.name || r.tenantId}: no bills yet today`));
+  if (!items.length) return null;
+  return (
+    <Card>
+      <div style={{ fontWeight: 800, fontSize: 13.5 }}>Needs your attention</div>
+      <div style={{ display: 'grid', gap: 6, marginTop: 8 }}>{items.slice(0, 8).map(t => <div key={t} style={{ fontSize: 12.5, color: T.textMed, lineHeight: 1.5 }}>• {t}</div>)}</div>
+    </Card>
+  );
+};
+
 const GroupOverviewPage = () => {
   const { tenantId, setOutlet, authStatus } = useOwner();
   const [range, setRange] = useState('today');
@@ -3152,6 +3354,7 @@ const GroupOverviewPage = () => {
             <KpiCard icon={ChefHat} label="LIVE ORDERS" value={sum.total.liveOrders} sub="across outlets right now" />
             <KpiCard icon={Package} label="LOW STOCK" value={sum.total.lowStock} sub="items to reorder" tone={sum.total.lowStock ? 'danger' : 'default'} />
           </div>
+          {rows.length > 1 && <GroupAttention rows={rows} range={range} />}
           <Card padded={false}>
             {rows.map((r, i) => (
               <div key={r.tenantId} style={{ padding: '14px 18px', borderTop: i ? `1px solid ${T.border}` : 'none', display: 'grid', gap: 10 }}>
@@ -3209,6 +3412,8 @@ const GroupOverviewPage = () => {
           )}
         </Card>
       )}
+      {rows.length > 1 && <GroupInsightsCard range={range} />}
+      {rows.length > 1 && <GroupGuestsCard />}
       {rows.length > 1 && (
         <Card>
           <div style={{ fontWeight: 800, fontSize: 13.5 }}>Copy menu to other outlets</div>
@@ -3239,6 +3444,9 @@ const GroupOverviewPage = () => {
           </div>
         </Card>
       )}
+      {rows.length > 1 && <GroupSyncCard rows={rows} />}
+      {rows.length > 1 && <GroupSettingsCard rows={rows} />}
+      {rows.length > 1 && <GroupOffersCard rows={rows} />}
       {rows.length > 1 && (
         <Card>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>

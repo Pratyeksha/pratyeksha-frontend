@@ -1,0 +1,122 @@
+# Pratyeksha. Search engines and AI answer engines are welcome on the public pages.
+# Private apps (owner, operator, kitchen, master admin) and the API are not for crawlers.
+User-agent: *
+Allow: /
+Disallow: /thank-you
+Disallow: /api/
+Disallow: /owner
+Disallow: /operator
+Disallow: /kitchen
+Disallow: /master-admin
+
+# AI search and assistant crawlers: allowed explicitly so the product can be described accurately in AI answers.
+# To keep content out of AI model training while staying in search, change Google-Extended, GPTBot, ClaudeBot, Applebot-Extended and CCBot to Disallow: /
+User-agent: GPTBot
+Allow: /
+Disallow: /thank-you
+Disallow: /api/
+Disallow: /owner
+Disallow: /operator
+Disallow: /kitchen
+Disallow: /master-admin
+
+User-agent: OAI-SearchBot
+Allow: /
+Disallow: /thank-you
+Disallow: /api/
+Disallow: /owner
+Disallow: /operator
+Disallow: /kitchen
+Disallow: /master-admin
+
+User-agent: ChatGPT-User
+Allow: /
+Disallow: /thank-you
+Disallow: /api/
+Disallow: /owner
+Disallow: /operator
+Disallow: /kitchen
+Disallow: /master-admin
+
+User-agent: ClaudeBot
+Allow: /
+Disallow: /thank-you
+Disallow: /api/
+Disallow: /owner
+Disallow: /operator
+Disallow: /kitchen
+Disallow: /master-admin
+
+User-agent: Claude-SearchBot
+Allow: /
+Disallow: /thank-you
+Disallow: /api/
+Disallow: /owner
+Disallow: /operator
+Disallow: /kitchen
+Disallow: /master-admin
+
+User-agent: Claude-User
+Allow: /
+Disallow: /thank-you
+Disallow: /api/
+Disallow: /owner
+Disallow: /operator
+Disallow: /kitchen
+Disallow: /master-admin
+
+User-agent: PerplexityBot
+Allow: /
+Disallow: /thank-you
+Disallow: /api/
+Disallow: /owner
+Disallow: /operator
+Disallow: /kitchen
+Disallow: /master-admin
+
+User-agent: Perplexity-User
+Allow: /
+Disallow: /thank-you
+Disallow: /api/
+Disallow: /owner
+Disallow: /operator
+Disallow: /kitchen
+Disallow: /master-admin
+
+User-agent: Google-Extended
+Allow: /
+Disallow: /thank-you
+Disallow: /api/
+Disallow: /owner
+Disallow: /operator
+Disallow: /kitchen
+Disallow: /master-admin
+
+User-agent: Applebot-Extended
+Allow: /
+Disallow: /thank-you
+Disallow: /api/
+Disallow: /owner
+Disallow: /operator
+Disallow: /kitchen
+Disallow: /master-admin
+
+User-agent: Amazonbot
+Allow: /
+Disallow: /thank-you
+Disallow: /api/
+Disallow: /owner
+Disallow: /operator
+Disallow: /kitchen
+Disallow: /master-admin
+
+User-agent: CCBot
+Allow: /
+Disallow: /thank-you
+Disallow: /api/
+Disallow: /owner
+Disallow: /operator
+Disallow: /kitchen
+Disallow: /master-admin
+
+Sitemap: https://example.test/sitemap.xml

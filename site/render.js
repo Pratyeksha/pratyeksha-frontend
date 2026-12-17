@@ -129,7 +129,8 @@ function faqBlock(items, { id = 'faq', title = 'Questions owners ask', lead = ''
 function field(label, name, { type = 'text', req = false, ph = '', auto = '', hint = '' } = {}) {
   return `<label class="fld"><span>${esc(label)}${req ? '' : ' <i style="font-weight:400;color:var(--muted)">(optional)</i>'}</span><input type="${type}" name="${name}"${req ? ' required' : ''}${ph ? ` placeholder="${esc(ph)}"` : ''}${auto ? ` autocomplete="${auto}"` : ''}${type === 'tel' ? ' inputmode="numeric"' : ''}><em class="err" role="alert">${esc(hint || 'Please check this field.')}</em></label>`;
 }
-const typeSelect = () => `<label class="fld"><span>Business type</span><select name="type">${BUSINESS_TYPES.map((t) => `<option>${esc(t)}</option>`).join('')}</select></label>`;
+const chipGroup = (label, name, opts, { multi = false, pick = '' } = {}) => `<fieldset class="opts" data-opts="${name}"><legend>${esc(label)}</legend><div class="opts-row">${opts.map((o, i) => `<label class="opt"><input type="${multi ? 'checkbox' : 'radio'}" name="${name}" value="${esc(o)}"${!multi && (pick ? o === pick : false) ? ' checked' : ''}><span>${esc(o)}</span></label>`).join('')}</div></fieldset>`;
+const typeSelect = () => chipGroup('I run a', 'type', BUSINESS_TYPES, { pick: 'Restaurant' });
 
 function quickForm(id = 'quick') {
   return `<form class="form" id="${id}" data-form="signup" novalidate>
@@ -148,12 +149,14 @@ function quickForm(id = 'quick') {
 
 function fullForm() {
   return `<form class="form" id="demo-form" data-form="demo" novalidate>
-  <h2>Book a private demo</h2><p class="sub">A short call, and we show Pratyeksha with your own menu.</p>
+  <div class="form-prog" aria-hidden="true"><i></i></div>
+  <h2>Book a private demo</h2><p class="sub">Tap your options, add three details, done. It takes about 30 seconds.</p>
   ${typeSelect()}
-  <div class="row2">${field('Your name', 'name', { req: true, auto: 'name', hint: 'Enter your name.' })}${field('Restaurant or caf\u00e9 name', 'business', { req: true, auto: 'organization', hint: 'Enter the name of your place.' })}</div>
-  <div class="row2">${field('Mobile number', 'phone', { type: 'tel', req: true, auto: 'tel-national', ph: '10-digit number', hint: 'Enter a 10-digit mobile number.' })}${field('Email', 'email', { type: 'email', auto: 'email', hint: 'Enter a valid email.' })}</div>
-  <div class="row2">${field('City', 'city', { auto: 'address-level2' })}${field('Number of tables', 'tables', { type: 'number', ph: 'e.g. 12' })}</div>
-  <label class="fld"><span>What slows you down today? <i style="font-weight:400;color:var(--muted)">(optional)</i></span><textarea name="message" rows="3" placeholder="Orders, billing, stock, staff\u2026"></textarea></label>
+  ${chipGroup('Number of tables', 'tables', ['Up to 10', '11 to 25', '26 to 50', 'More than 50'], { pick: '11 to 25' })}
+  ${chipGroup('What would help most? (pick any)', 'pain', ['Faster orders', 'Billing and GST', 'Stock control', 'Staff and payroll', 'Daily reports', 'More than one outlet'], { multi: true })}
+  ${chipGroup('Best time for a call', 'slot', ['Morning', 'Afternoon', 'Evening', 'Any time'], { pick: 'Any time' })}
+  <div class="row2">${field('Your name', 'name', { req: true, auto: 'name', hint: 'Enter your name.' })}${field('Mobile number', 'phone', { type: 'tel', req: true, auto: 'tel-national', ph: '10-digit number', hint: 'Enter a 10-digit mobile number.' })}</div>
+  <div class="row2">${field('Restaurant or caf\u00e9 name', 'business', { req: true, auto: 'organization', hint: 'Enter the name of your place.' })}${field('City', 'city', { auto: 'address-level2' })}</div>
   <input class="hp" type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
   <label class="consent"><input type="checkbox" name="consent" required><span>I agree to be contacted about Pratyeksha. See the <a href="/privacy">Privacy Policy</a>.</span></label>
   <button class="btn btn--primary" type="submit">Request my demo ${ic('arrow')}</button>

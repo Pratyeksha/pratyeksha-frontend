@@ -81,7 +81,7 @@ const llms = files.get('/llms.txt').body; ok(llms.startsWith('# Pratyeksha') && 
 for (const m of llms.matchAll(/\]\((https:\/\/www\.example\.com[^)]*)\)/g)) ok(hasFile(m[1].replace(BASE, '')), `llms.txt link resolves: ${m[1]}`);
 const full = files.get('/llms-full.txt').body; ok(MODULES.every((m) => full.includes(m.name)) && FAQ.every(([q]) => full.includes(q)), 'llms-full.txt covers every module and every FAQ');
 const css = [...files].find(([k]) => /site-.*\.css$/.test(k))[1].body, js = [...files].find(([k]) => /site-.*\.js$/.test(k))[1].body;
-ok(Buffer.byteLength(css) < 60 * 1024, `CSS under 60 KB (is ${(Buffer.byteLength(css) / 1024).toFixed(0)} KB)`); ok(Buffer.byteLength(js) < 12 * 1024, `JS under 12 KB (is ${(Buffer.byteLength(js) / 1024).toFixed(1)} KB)`);
+ok(Buffer.byteLength(css) < 60 * 1024, `CSS under 60 KB (is ${(Buffer.byteLength(css) / 1024).toFixed(0)} KB)`); ok(Buffer.byteLength(js) < 20 * 1024, `JS under 20 KB (is ${(Buffer.byteLength(js) / 1024).toFixed(1)} KB)`);
 ok(!/https:\/\/fonts\.(googleapis|gstatic)\.com/.test(css), 'fonts are self-hosted (no third-party font request)');
 
 sec('Colour contrast (WCAG AA, 4.5:1 for text)');

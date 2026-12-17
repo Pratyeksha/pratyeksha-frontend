@@ -216,3 +216,20 @@ Frontend:
 
 ## Deploy 38 — Operator and kitchen follow menu copies
 - Operator portal and kitchen screen now reload menu and categories when an outlet menu is copied in (`menu_refresh`).
+
+## Deploy 39 — More multi-outlet tools
+- All outlets page: **Best sellers, all outlets** (top 10 dishes with each outlet's share, plus which stock items are running low at each outlet), **Keep prices and availability the same** (match prices and/or "available today" to a model outlet by dish name, with a Preview first), **Copy settings to other outlets** (GST rates, service charge, discount limits, approval rules, kitchen timing, aggregator commission; never GSTIN, FSSAI, address, UPI or bank).
+- Outlet managers see Best sellers and low stock on their read-only page.
+- Backend: `GET /api/owner/group/insights`, `POST /api/owner/group/sync-items`, `GET /api/owner/group/copyable-settings`, `POST /api/owner/group/copy-settings`, `GET /api/manager/insights`. All limited to outlets in the owner's group; support-view sessions are read-only.
+
+## Deploy 40 — Offers, guests and attention list for multi-outlet owners
+- All outlets page: **Needs your attention** (guest calls waiting, low stock, sales down 25%+, no bills yet today), **Guests across outlets** (unique guests by phone, how many visit 2+ outlets, repeat guests per outlet, best shared guests), **Copy offers to other outlets** (add-only, same title skipped, use counts reset).
+- Managers see the guest summary (phone numbers masked).
+- Backend: `POST /api/owner/group/copy-offers`, `GET /api/owner/group/customers`, `GET /api/manager/customers`.
+- Combos are not copied: they point at dish IDs that differ per outlet.
+
+## Deploy 41 — Landing site motion and a faster demo form
+- Motion (site/site.css, site/site.js): header and hero text animate in on load; headings reveal word by word; italic words shimmer; boxes fade in with a stagger and from alternating sides; cards, personas and phone stages tilt toward the pointer with a moving glare; primary buttons shine on hover, pulse softly, and pull toward the pointer; hero phone and cards zoom in on scroll, parallax, and the floating cards drift with the mouse; dark sections get a pointer spotlight; scroll progress bar; eased scrolling for on-page links; custom cursor (dot + trailing ring that grows over links and boxes, click ripple).
+- Everything is off for visitors who prefer reduced motion; the cursor and tilt only run with a mouse. Pages read the same without JavaScript.
+- Demo form (`/landing/demo`): tap options for business type, number of tables, what would help most (any), and best time to call; then name, mobile, business name (city optional). Email and free text removed; a progress bar fills as you go. Same API (`/demo-request`); choices are sent in `type`, `tables` and `message`. The quick form on the home page uses the same business-type options.
+- Site quality gate: JS size limit raised from 12 KB to 20 KB.
