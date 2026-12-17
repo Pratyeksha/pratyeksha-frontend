@@ -15,6 +15,7 @@ const OperatorPortal = lazy(() => import('./features/operator/OperatorPortal.jsx
 const KitchenView = withMotion(() => import('./features/kitchen/KitchenView.jsx'))
 const PratyekshaMasterAdmin = lazy(() => import('./features/master/PratyekshaMasterAdmin.jsx'))
 const Pratyeksha = withMotion(() => import('./features/landing/Pratyeksha.jsx'))
+const ManagerApp = lazy(() => import('./features/manager/ManagerApp.jsx'))
 const OwnerApp = lazy(() => import('./features/owner/OwnerApp.jsx'))
 const OwnerLauncher = lazy(() => import('./features/owner/OwnerApp.jsx').then((m) => ({ default: m.OwnerLauncher })))
 const CustomerHome = withMotion(() => import('./features/guest/CustomerHome.jsx'))
@@ -149,6 +150,7 @@ createRoot(document.getElementById('root')).render(
 
         {/* 5a. Owner App Launcher — this is what the installed PWA icon opens
                (web manifest start_url is "/owner/", with no tenant segment) */}
+        <Route path="/manager" element={<ManagerApp />} />
         <Route path="/owner" element={<OwnerLauncher />} />
 
         {/* 5b. Owner App Route (Live Dashboard, P&L, Inventory, Staff, etc.) */}

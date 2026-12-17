@@ -181,3 +181,35 @@ New `src/shared/lib/realtime.js`; used by `KitchenView.jsx` and `OperatorPortal.
 
 ## Deploy 31 — Sign-in footer alignment
 - Auth footer note ("Protected sign-in…") keeps its lock icon aligned and centres wrapped text (Owner, Operator, Master admin sign-in).
+
+## Deploy 32 — Multi-outlet owners (one account, many outlets)
+Backend (needs the new backend zip):
+- Tenant gets `groupId` / `groupName`. Outlets with the same groupId are one business.
+- `verifyOwnerTenantMatch` now also allows any outlet in the token's group (support-view tokens stay locked to one outlet).
+- New owner endpoints: `GET /api/owner/group/outlets`, `GET /api/owner/group/summary?range=today|week|month` (revenue, bills, avg bill, vs previous period, live orders, low stock, waiter calls per outlet, in one request), `POST /api/owner/group/link` (needs the other outlet's owner login; rate-limited), `POST /api/owner/group/unlink`, `PUT /api/owner/group/name`.
+Frontend:
+- Top bar outlet menu lists your other outlets and switches without signing in again.
+- "All outlets" page: Today / 7 days / Month, totals, ranked outlets with bars, Open / Remove, and an "Add outlet" form.
+- A login saved for one outlet is reused automatically for the others in its group.
+
+## Deploy 33 — Master Admin: outlet groups
+- Client Control › "Outlet groups": create a group from two or more outlets, rename/edit it, or dissolve it. Outlets in a group share one owner sign-in (see Deploy 32). Changes reach owners within ~30 s.
+- Backend: `GET/POST /api/admin/master/control/groups`, `DELETE .../groups/:groupId`; the client list now carries `groupId` / `groupName`. Every change is written to the access log.
+
+## Deploy 34 — Copy menu between outlets
+- `POST /api/owner/group/copy-menu` (owner, group outlets only): copies categories and dishes from one outlet to others. Add-only: same-named dishes/categories are reused or skipped; nothing is overwritten or deleted; stock/out-of-stock state and "related items" links are not copied. Optional "copy prices".
+- All outlets page: "Copy menu to other outlets" card.
+
+## Deploy 35 — Combined profit and GST
+- `GET /api/owner/group/finance?month=YYYY-MM`: each outlet's revenue, net sales, GST, food cost, staff, expenses, wastage, aggregator commission and net profit (same calculation as the single-outlet P&L), plus the business total.
+- All outlets page: month picker, side-by-side table with a Total row, and Download CSV.
+
+## Deploy 36 — Outlet managers (read-only, some outlets)
+- Owner › All outlets › "Outlet managers": add a manager (name, username, password, which outlets), pause/resume, set a new password (optionally reset their authenticator; signs them out everywhere), remove.
+- Managers sign in at `/manager` with password + authenticator code (same two-factor step as owners) and see Today / 7 days / Month revenue per assigned outlet and the Profit and GST table. Read-only: no menu, settings, staff pay or password access.
+- Backend: `GroupManager` collection; `/api/owner/group/managers*` (owner), `/api/manager/auth/login|verify`, `/api/manager/summary|finance`. Manager tokens use their own secret and `role: 'groupmgr'`, so every owner/operator route rejects them. Each request re-reads the manager, so pausing, removing or a password change cuts access at once, and only outlets still in the group are visible.
+- Summary and finance logic is now shared between owner and manager endpoints.
+
+## Deploy 37 — Copy menu: live update
+- After a menu copy the server clears the cached guest menu/category lists for each target outlet and sends a `menu_refresh` event; open guest menus reload the menu within a second (no manual refresh).
+- Category IDs follow the app's own `cat_<name>` style; the copy keeps the source ID, reuses a same-named category, and only adds a suffix when the same ID already means a different category.

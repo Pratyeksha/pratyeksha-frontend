@@ -1,0 +1,131 @@
+{
+ "privacy": {
+  "updated": "24 September 2026",
+  "intro": "A clear explanation of how Pratyeksha handles information across its website, product enquiries and customer-facing experiences.",
+  "contactLabel": "Privacy questions?",
+  "sections": [
+   {
+    "title": "Information we collect",
+    "paras": [
+     "Pratyeksha may receive information you voluntarily provide when you contact us, request a demo, communicate with our team or use a product feature. This can include your name, business name, phone number, email address, outlet information and the contents of your enquiry.",
+     "When the platform is used by a restaurant or café, operational information may also be processed on behalf of that business, such as menu, order, inventory, billing or customer-experience data configured by the business."
+    ]
+   },
+   {
+    "title": "Purpose, notice & lawful processing",
+    "paras": [
+     "We collect only the information reasonably needed for the stated purpose, such as responding to a demo request, arranging a walkthrough, providing requested services, maintaining security or meeting legal obligations. Where consent is the basis for processing, the notice explains the purpose before the information is submitted and consent is requested through a clear affirmative action.",
+     "You may withdraw consent where processing is based on consent. Withdrawal will not affect processing already carried out lawfully before withdrawal, and some services may no longer be available where the information is necessary for the requested service."
+    ]
+   },
+   {
+    "title": "Sharing & service providers",
+    "paras": [
+     "We may share information with trusted technology and service providers that help us operate the website or platform, such as hosting, database, analytics, communication and infrastructure providers. They receive only the information reasonably necessary for the service they provide.",
+     "We may also disclose information where required by law, to protect rights and safety, prevent abuse or fraud, or as part of a business transfer such as a merger, acquisition or restructuring."
+    ]
+   },
+   {
+    "title": "Cookies & analytics",
+    "paras": [
+     "Pratyeksha may use cookies, local storage or similar technologies to keep the website functional, remember preferences, understand usage and improve the experience. Third-party analytics or embedded services may use their own technologies subject to their respective policies.",
+     "You can control cookies through your browser settings. Disabling some technologies may affect certain website functions."
+    ]
+   },
+   {
+    "title": "Security, retention & incidents",
+    "paras": [
+     "We use reasonable technical and organisational safeguards designed to protect personal data against unauthorised access, loss, misuse or alteration. If a personal-data breach occurs, we will follow the notification and response obligations applicable to us under the DPDP framework and other applicable law.",
+     "Personal data is retained only for as long as reasonably necessary for the stated purpose, contractual or operational needs, dispute resolution, legal obligations and applicable retention requirements, after which it is deleted or anonymised where appropriate."
+    ]
+   },
+   {
+    "title": "Your rights & grievance redressal",
+    "paras": [
+     "Subject to applicable law, you may request access to information about your personal data, correction or updating of inaccurate data, erasure where retention is not required, withdrawal of consent where consent is the processing basis, and grievance redressal. Requests can be made using the contact details below. We may verify a request before acting on it.",
+     "For privacy questions or grievances, contact hello.pratyeksha@gmail.com. We will maintain a readily available channel for privacy-related requests and respond within the period required by applicable law."
+    ]
+   },
+   {
+    "title": "Children's privacy",
+    "paras": [
+     "Pratyeksha is designed for businesses and general audiences and is not directed at children. We do not knowingly request personal information from children for independent account creation. If you believe a child has provided information to us, contact us so we can review and take appropriate action."
+    ]
+   },
+   {
+    "title": "Changes & contact",
+    "paras": [
+     "We may update this policy when our services, technology or legal obligations change. The latest version will be posted on this page with its updated date."
+    ]
+   }
+  ]
+ },
+ "terms": {
+  "updated": "24 September 2026",
+  "intro": "The terms that govern access to the Pratyeksha website, platform information, demos and related services.",
+  "contactLabel": "Questions about these terms?",
+  "sections": [
+   {
+    "title": "Acceptance",
+    "paras": [
+     "By accessing the Pratyeksha website or requesting and using its services, you agree to these Terms of Use. If you are using Pratyeksha for a business, you confirm that you are authorised to act for that business."
+    ]
+   },
+   {
+    "title": "Using the website",
+    "paras": [
+     "You may use the website for lawful purposes, including learning about Pratyeksha, contacting our team and requesting a product demonstration. You must not misuse the website, interfere with its operation, attempt unauthorised access, introduce malicious code or use automated activity that places unreasonable load on our systems."
+    ]
+   },
+   {
+    "title": "Accounts & enquiries",
+    "paras": [
+     "Information submitted through a demo or contact form should be accurate and current. A demo request does not by itself create a customer contract, subscription or guarantee of service availability.",
+     "Any paid service, subscription, implementation, support level or commercial commitment is governed by the applicable order form, proposal, agreement or service terms provided to the customer."
+    ]
+   },
+   {
+    "title": "Intellectual property",
+    "paras": [
+     "The Pratyeksha name, branding, website design, visual system, original content, software, interfaces and related materials are owned by or licensed to Pratyeksha and are protected by applicable intellectual-property laws. You may not copy, modify, distribute or commercially exploit them without permission."
+    ]
+   },
+   {
+    "title": "Third-party services",
+    "paras": [
+     "Pratyeksha may integrate with or link to third-party services. Those services are governed by their own terms and privacy policies. We are not responsible for third-party services outside our control."
+    ]
+   },
+   {
+    "title": "Availability",
+    "paras": [
+     "We aim to keep the website and platform reliable, but services may occasionally be unavailable because of maintenance, updates, infrastructure issues, network conditions or circumstances beyond our reasonable control."
+    ]
+   },
+   {
+    "title": "Disclaimers",
+    "paras": [
+     "Website content is provided for general informational purposes. Features, integrations, pricing, availability and product capabilities may change. Nothing on the website constitutes financial, legal, tax, accounting or other professional advice."
+    ]
+   },
+   {
+    "title": "Liability",
+    "paras": [
+     "To the extent permitted by applicable law, Pratyeksha will not be responsible for indirect, incidental, special or consequential losses arising from use of the website or information on it. Nothing in these terms excludes liability that cannot lawfully be excluded."
+    ]
+   },
+   {
+    "title": "Governing law",
+    "paras": [
+     "These terms are intended to be governed by the laws applicable in India, subject to any mandatory rights or protections available to you under applicable law. Any contractual dispute will be handled in the jurisdiction agreed in the applicable customer agreement."
+    ]
+   },
+   {
+    "title": "Changes & contact",
+    "paras": [
+     "We may update these terms as the website or services evolve. Continued use after an updated version is published constitutes acceptance of the updated terms to the extent permitted by law."
+    ]
+   }
+  ]
+ }
+}

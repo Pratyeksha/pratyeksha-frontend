@@ -1558,6 +1558,7 @@ document.addEventListener('visibilitychange', onMenuVis);
     socket.on('connect', () => { if (_seenConnect) refetchSoon(); _seenConnect = true; });
 
 socket.on("combos_updated", () => { refetchSoon(); });
+socket.on("menu_refresh", () => { refetchSoon(); }); // e.g. the owner copied a menu from another outlet
 
 socket.on("menu_updated", (updatedItem) => {
   if (updatedItem && updatedItem.tenantId === tenantId) {
@@ -1674,6 +1675,7 @@ return () => {
   socket.off("menu_updated");
   socket.off("combos_updated");
   socket.off('menu_bulk_updated');
+  socket.off('menu_refresh');
   socket.off("extra_item_updated");
   socket.off("extra_item_out_of_stock");
   socket.off("order_status_updated");

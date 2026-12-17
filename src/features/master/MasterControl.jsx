@@ -9,7 +9,7 @@ import { K, MONO, errMsg, fmtD, fmtDT, useLoad, useDebounced, Btn, Pill, Tile, S
 import { MaDonut, MaGauge } from './masterCharts.jsx';
 
 const api = (path, opts = {}) => axios({ url: `${API_BASE_URL}/admin/master/control${path}`, method: opts.method || 'GET', data: opts.body, params: opts.params, responseType: opts.responseType });
-const TABS = [['access', 'Access'], ['flags', 'Feature flags'], ['viewas', 'View as client'], ['limits', 'Limits'], ['health', 'Setup health'], ['links', 'Links'], ['export', 'Export & offboarding'], ['audit', 'Audit log']];
+const TABS = [['access', 'Access'], ['flags', 'Feature flags'], ['viewas', 'View as client'], ['groups', 'Outlet groups'], ['limits', 'Limits'], ['health', 'Setup health'], ['links', 'Links'], ['export', 'Export & offboarding'], ['audit', 'Audit log']];
 const tone = (s) => (s === 'active' ? 'gold' : s === 'expired' ? 'warn' : 'dim');
 const statusLabel = (s) => ({ active: 'Active', suspended: 'Suspended', expired: 'Expired', inactive: 'Inactive' }[s] || s);
 const copy = async (text) => { try { await navigator.clipboard.writeText(text); return true; } catch { return false; } };
@@ -301,8 +301,39 @@ function Audit() {
   </>);
 }
 
+/* ───── multi-outlet groups ───── */
+function Groups() {
+  const { data, error, reload } = useLoad(() => api('/groups').then((r) => r.data));
+  const [f, setF] = useState(null); const [err, setErr] = useState('');
+  if (!data) return error ? <ErrorLine text={error} /> : <Empty text="Loading…" />;
+  const open = (g) => { setErr(''); setF(g ? { groupId: g.groupId, name: g.groupName, picked: g.outlets.map((o) => o.tenantId) } : { groupId: '', name: '', picked: [] }); };
+  const pool = [...(f?.groupId ? data.groups.find((g) => g.groupId === f.groupId)?.outlets || [] : []), ...data.ungrouped];
+  const toggle = (id) => setF({ ...f, picked: f.picked.includes(id) ? f.picked.filter((x) => x !== id) : [...f.picked, id] });
+  const save = async () => { try { await api('/groups', { method: 'POST', body: { groupId: f.groupId || undefined, name: f.name, tenantIds: f.picked } }); setF(null); reload(); } catch (e) { setErr(errMsg(e)); } };
+  const dissolve = async (g) => { if (!window.confirm(`Dissolve "${g.groupName || g.groupId}"? Each outlet keeps its own login and data.`)) return; try { await api(`/groups/${g.groupId}`, { method: 'DELETE' }); reload(); } catch (e) { setErr(errMsg(e)); } };
+  return (<>
+    <ErrorLine text={err || error} />
+    <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+      <div style={{ fontSize: 11.5, color: K.faint, maxWidth: 560 }}>Outlets in a group share one owner sign-in: the owner logs in to any of them and can switch between all, with a combined overview.</div>
+      <Btn kind="primary" onClick={() => open(null)}>New group</Btn>
+    </div>
+    {data.groups.length === 0 && <Section><Empty text="No multi-outlet groups yet." /></Section>}
+    {data.groups.map((g) => (
+      <Section key={g.groupId} title={g.groupName || g.groupId} hint={`${g.outlets.length} outlets`} right={<div style={{ display: 'flex', gap: 6 }}><Btn small kind="quiet" onClick={() => open(g)}>Edit</Btn><Btn small kind="quiet" onClick={() => dissolve(g)}>Dissolve</Btn></div>}>
+        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>{g.outlets.map((o) => <Pill key={o.tenantId} tone="dim">{o.name}{o.city ? ` · ${o.city}` : ''}</Pill>)}</div>
+      </Section>
+    ))}
+    {f && <Modal title={f.groupId ? 'Edit group' : 'New group'} onClose={() => setF(null)}><ErrorLine text={err} /><div style={{ display: 'grid', gap: 10 }}>
+      <Field label="Business name"><input value={f.name} maxLength={80} onChange={(e) => setF({ ...f, name: e.target.value })} style={inputStyle} placeholder="Spice Garden Group" /></Field>
+      <Field label={`Outlets (${f.picked.length} selected)`}>
+        <div style={{ maxHeight: 220, overflowY: 'auto', display: 'grid', gap: 5 }}>{pool.map((o) => <label key={o.tenantId} style={{ fontSize: 13, display: 'flex', gap: 8, alignItems: 'center' }}><input type="checkbox" checked={f.picked.includes(o.tenantId)} onChange={() => toggle(o.tenantId)} />{o.name}{o.city ? ` · ${o.city}` : ''}</label>)}</div>
+      </Field>
+      <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}><Btn kind="quiet" onClick={() => setF(null)}>Cancel</Btn><Btn kind="primary" onClick={save} disabled={f.picked.length < 2}>Save</Btn></div></div></Modal>}
+  </>);
+}
+
 export default function MasterControl() {
   const [tab, setTab] = useState('access');
-  const view = { access: <Access />, flags: <Flags />, viewas: <ViewAs />, limits: <Limits />, health: <Health />, links: <Links />, export: <ExportTab />, audit: <Audit /> }[tab];
+  const view = { access: <Access />, flags: <Flags />, viewas: <ViewAs />, groups: <Groups />, limits: <Limits />, health: <Health />, links: <Links />, export: <ExportTab />, audit: <Audit /> }[tab];
   return <Screen icon={ShieldCheck} title="Client Control" subtitle="Access, feature flags, support view, limits, setup health and audit" tabs={TABS} tab={tab} onTab={setTab}>{view}</Screen>;
 }

@@ -360,6 +360,21 @@ function OwnerProvider({ tenantId, children }) {
       if (m) { stored = decodeURIComponent(m[1]); viaSupport = true; }
     } catch (e) {}
     if (!viaSupport) { try { stored = localStorage.getItem(tokenKeyFor(outlet)); } catch (e) {} }
+    // One owner account for a multi-outlet business: a login saved for another outlet of the same group already opens this one.
+    if (!stored && !viaSupport) {
+      let keys = [];
+      try { keys = Object.keys(localStorage).filter(k => k.startsWith('pratyeksha_owner_token_') && k !== tokenKeyFor(outlet)); } catch (e) {}
+      for (const k of keys) {
+        let t = null;
+        try { t = localStorage.getItem(k); } catch (e) {}
+        if (!t) continue;
+        try {
+          const g = await axios.get(`${API_BASE}/api/owner/group/outlets`, { headers: { Authorization: `Bearer ${t}` }, timeout: 8000 });
+          if (cancelled()) return;
+          if ((g.data?.outlets || []).some(o => o.tenantId === outlet)) { stored = t; try { localStorage.setItem(tokenKeyFor(outlet), t); } catch (e) {} break; }
+        } catch (e) { /* that saved login is not usable: try the next one */ }
+      }
+    }
     setSupportView(false);
 
     if (stored) {
@@ -1305,7 +1320,7 @@ const NAV_GROUPS = ['Overview', 'Money', 'Operations', 'Guests & growth', 'Accou
 const NAV_ITEMS = [
   { key: 'dashboard', label: 'Dashboard', icon: LayoutDashboard, group: 'Overview', desc: 'Live sales, tables and kitchen at a glance' },
   { key: 'alerts', label: 'Alerts', icon: Bell, group: 'Overview', desc: 'What needs your attention right now' },
-  { key: 'group', label: 'All outlets', icon: Store, group: 'Overview', desc: 'Today and this month across every outlet you are signed in to' },
+  { key: 'group', label: 'All outlets', icon: Store, group: 'Overview', desc: 'Compare every outlet and add new ones' },
   { key: 'insights', label: 'Executive Insights', icon: Gauge, badge: true, group: 'Overview', desc: 'One-page snapshot across every part of the business' },
   { key: 'revenue', label: 'Revenue & Sales', icon: TrendingUp, group: 'Money', desc: 'Where the money comes from, and how you are pacing' },
   { key: 'pnl', label: 'P&L', icon: PieIcon, group: 'Money', desc: 'Profit after food cost, staff and GST' },
@@ -1573,7 +1588,14 @@ const BottomNav = ({ onMore }) => {
 };
 
 const TopBar = ({ onMenu }) => {
-  const { tenantId, connected } = useOwner();
+  const { tenantId, connected, setOutlet, authStatus } = useOwner();
+  const [groupOutlets, setGroupOutlets] = useState([]);
+  useEffect(() => {
+    if (authStatus !== 'authed') return undefined;
+    let live = true;
+    api.get('/api/owner/group/outlets').then(r => { if (live) setGroupOutlets(r.data?.outlets || []); }).catch(() => { if (live) setGroupOutlets([]); });
+    return () => { live = false; };
+  }, [tenantId, authStatus]);
   const location = useLocation();
   // `includes('/menu')` matched the outlet id too (e.g. /owner/menu_house/dashboard titled the page "Menu Intelligence"): compare the page segment only.
   const pageKey = location.pathname.split('/')[3];
@@ -1628,7 +1650,23 @@ const TopBar = ({ onMenu }) => {
               border: `1px solid ${T.borderStrong}`, borderRadius: 14, padding: 6, zIndex: 60, boxShadow: T.glowHover
             }}>
               <div style={{ padding: '8px 10px', fontSize: 10.5, color: T.textLow, fontWeight: 800, letterSpacing: 1 }}>CURRENT OUTLET</div>
-              <div style={{ padding: '9px 10px', fontSize: 12.5, fontWeight: 600, color: T.primary, background: T.primarySoft, borderRadius: 9, overflowWrap: 'anywhere' }}>{tenantId}</div>
+              <div style={{ padding: '9px 10px', fontSize: 12.5, fontWeight: 600, color: T.primary, background: T.primarySoft, borderRadius: 9, overflowWrap: 'anywhere' }}>{(groupOutlets.find(o => o.tenantId === tenantId)?.name) || tenantId}</div>
+              {groupOutlets.filter(o => o.tenantId !== tenantId).length > 0 && (
+                <>
+                  <div style={{ padding: '10px 10px 6px', fontSize: 10.5, color: T.textLow, fontWeight: 800, letterSpacing: 1 }}>YOUR OTHER OUTLETS</div>
+                  <div style={{ maxHeight: 220, overflowY: 'auto' }}>
+                    {groupOutlets.filter(o => o.tenantId !== tenantId).map(o => (
+                      <button key={o.tenantId} type="button" role="menuitem" onClick={() => { setOutletMenuOpen(false); setOutlet(o.tenantId); }} className="pown-btn" style={{
+                        width: '100%', display: 'block', padding: '9px 10px', borderRadius: 9, background: 'transparent', color: T.textHigh, textAlign: 'left', fontSize: 12.5, fontWeight: 600
+                      }}>{o.name || o.tenantId}{o.city ? <span style={{ display: 'block', fontSize: 11, color: T.textLow, fontWeight: 500 }}>{o.city}</span> : null}</button>
+                    ))}
+                  </div>
+                </>
+              )}
+              <button type="button" role="menuitem" onClick={() => { setOutletMenuOpen(false); navigate(`/owner/${tenantId}/group`); }} className="pown-btn" style={{
+                width: '100%', marginTop: 4, display: 'flex', alignItems: 'center', gap: 8, padding: '10px', borderRadius: 9,
+                background: 'transparent', color: T.primary, fontSize: 12.5, fontWeight: 700, textAlign: 'left'
+              }}><Store size={14} /> All outlets overview</button>
               {/* The old menu ended with a greyed-out "+ Add outlet" that did nothing; this one does what it says. */}
               <button type="button" role="menuitem" onClick={switchOutlet} className="pown-btn" style={{
                 width: '100%', marginTop: 4, display: 'flex', alignItems: 'center', gap: 8, padding: '10px', borderRadius: 9,
@@ -3036,61 +3074,228 @@ const ReportsPage = () => {
 /* ════════════════════════════════════════════════════════════
    EXECUTIVE INSIGHTS — compact owner decision centre
    ════════════════════════════════════════════════════════════ */
-// One screen for owners with more than one outlet. Each outlet keeps its own owner login (no shared access is created): this page reads the
-// outlets you are already signed in to on THIS device, asks each one for its own snapshot with its own token, and adds them up.
+// One account for a multi-outlet business. Outlets that share a group are read together on the server (one request), and one sign-in opens all of them.
 const GroupOverviewPage = () => {
-  const { tenantId, setOutlet } = useOwner();
-  const [rows, setRows] = useState([]);
+  const { tenantId, setOutlet, authStatus } = useOwner();
+  const [range, setRange] = useState('today');
+  const [sum, setSum] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [err, setErr] = useState('');
+  const [showLink, setShowLink] = useState(false);
+  const [form, setForm] = useState({ tenantId: '', username: '', password: '', groupName: '' });
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState('');
+  const [fin, setFin] = useState({ month: new Date(Date.now() + 19800000).toISOString().slice(0, 7), data: null, busy: false, err: '' });
+  const [mg, setMg] = useState({ list: null, open: false, f: { name: '', username: '', password: '', outletIds: [] }, busy: false, msg: '' });
+  const loadMg = useCallback(async () => { try { const r = await api.get('/api/owner/group/managers'); setMg(m => ({ ...m, list: r.data.managers || [] })); } catch (e) { setMg(m => ({ ...m, list: [] })); } }, []);
+  useEffect(() => { if (authStatus === 'authed' && (sum?.outlets?.length || 0) > 1) loadMg(); }, [authStatus, sum?.outlets?.length, loadMg]);
+  const mgCall = async (fn, ok) => { setMg(m => ({ ...m, busy: true, msg: '' })); try { await fn(); setMg(m => ({ ...m, busy: false, msg: ok || '' })); loadMg(); return true; } catch (e) { setMg(m => ({ ...m, busy: false, msg: e?.response?.data?.error || 'That did not work. Please try again.' })); return false; } };
+  const [cp, setCp] = useState({ from: '', to: [], prices: true, busy: false, out: '' });
+  const money = (n) => `₹${Math.round(n || 0).toLocaleString('en-IN')}`;
   const load = useCallback(async () => {
-    setLoading(true);
-    let ids = [tenantId];
-    try { ids = [...new Set([tenantId, ...Object.keys(localStorage).filter(k => k.startsWith('pratyeksha_owner_token_')).map(k => k.slice('pratyeksha_owner_token_'.length))])]; } catch (e) { /* storage unavailable: current outlet only */ }
-    const out = await Promise.all(ids.map(async (id) => {
-      let token = null;
-      try { token = localStorage.getItem(tokenKeyFor(id)); } catch (e) { /* ignore */ }
-      if (!token) return { id, state: 'signin' };
-      try {
-        const r = await axios.get(`${API_BASE}/api/owner/insights/${id}`, { headers: { Authorization: `Bearer ${token}` }, timeout: 15000 });
-        return { id, state: 'ok', d: r.data };
-      } catch (e) { return { id, state: e?.response?.status === 401 || e?.response?.status === 403 ? 'signin' : 'error' }; }
-    }));
-    setRows(out); setLoading(false);
-  }, [tenantId]);
-  useEffect(() => { load(); }, [load]);
-  const ok = rows.filter(r => r.state === 'ok');
-  const sum = (f) => ok.reduce((a, r) => a + (Number(f(r.d)) || 0), 0);
-  const money = (n) => `₹${Math.round(n).toLocaleString('en-IN')}`;
+    setLoading(true); setErr('');
+    try { const r = await api.get('/api/owner/group/summary', { params: { range }, timeout: 20000 }); setSum(r.data); }
+    catch (e) { setErr(e?.response?.data?.error || 'Could not load your outlets right now.'); }
+    setLoading(false);
+  }, [range]);
+  useEffect(() => { if (authStatus === 'authed') load(); }, [load, authStatus, tenantId]);
+  const loadFin = useCallback(async (month) => {
+    setFin(f => ({ ...f, busy: true, err: '' }));
+    try { const r = await api.get('/api/owner/group/finance', { params: { month }, timeout: 60000 }); setFin(f => ({ ...f, data: r.data, busy: false })); }
+    catch (e) { setFin(f => ({ ...f, busy: false, err: e?.response?.data?.error || 'Could not build the combined report.' })); }
+  }, []);
+  const csv = () => {
+    const d = fin.data; if (!d) return;
+    const head = ['Outlet', 'Revenue', 'Net sales', 'GST', 'Food cost', 'Staff', 'Expenses', 'Wastage', 'Aggregator commission', 'Net profit'];
+    const line = (r, n) => [n, r.revenue, r.netSales, r.gstPaid, r.foodCost, r.staffCost, r.operatingExpenses, r.wastageCost, r.aggregatorCommission, r.netProfit];
+    const rowsCsv = [head, ...d.outlets.map(r => line(r, r.name || r.tenantId)), line(d.total, 'TOTAL')].map(r => r.map(c => `"${String(c).replace(/"/g, '""')}"`).join(',')).join('\n');
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([rowsCsv], { type: 'text/csv' })); a.download = `all-outlets-${d.month}.csv`; document.body.appendChild(a); a.click(); a.remove();
+  };
+  const link = async (e) => {
+    e.preventDefault(); setBusy(true); setMsg('');
+    try {
+      const r = await api.post('/api/owner/group/link', form);
+      setMsg(`${r.data?.outlet?.name || form.tenantId} added.`); setForm({ tenantId: '', username: '', password: '', groupName: form.groupName }); setShowLink(false); load();
+    } catch (e2) { setMsg(e2?.response?.data?.error || 'Could not add that outlet.'); }
+    setBusy(false);
+  };
+  const unlink = async (id) => {
+    if (!window.confirm(`Remove ${id} from this group? It keeps its own login and data.`)) return;
+    try { await api.post('/api/owner/group/unlink', { tenantId: id }); load(); } catch (e) { setMsg(e?.response?.data?.error || 'Could not remove that outlet.'); }
+  };
+  const rows = sum?.outlets || [];
+  const top = rows[0]?.revenue || 0;
+  const tabs = [['today', 'Today'], ['week', '7 days'], ['month', 'This month']];
+  const inp = { width: '100%', padding: '11px 12px', borderRadius: 10, border: `1px solid ${T.border}`, background: 'rgba(255,255,255,0.03)', color: T.textHigh, fontSize: 13, boxSizing: 'border-box' };
+  const chg = (c) => (c === 0 ? '—' : `${c > 0 ? '▲' : '▼'} ${Math.abs(c)}%`);
   return (
     <div className="pown-fade-in" style={{ display: 'grid', gap: 16 }}>
       <Card>
-        <Badge tone="gold">All outlets</Badge>
-        <div style={{ fontSize: 12, color: T.textMed, marginTop: 8, lineHeight: 1.6 }}>Every outlet has its own login. This page lists the outlets you are signed in to on this device and adds them up; to include another outlet, open it once and sign in.</div>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12, flexWrap: 'wrap' }}>
+          <div>
+            <Badge tone="gold">{sum?.groupName || 'All outlets'}</Badge>
+            <div style={{ fontSize: 12, color: T.textMed, marginTop: 8, lineHeight: 1.6, maxWidth: 520 }}>One owner login for every outlet. Switch outlets from the top bar, or compare them all here.</div>
+          </div>
+          <div role="tablist" style={{ display: 'inline-flex', gap: 4, padding: 4, borderRadius: 12, background: 'rgba(255,255,255,0.04)', border: `1px solid ${T.border}` }}>
+            {tabs.map(([k, l]) => (
+              <button key={k} type="button" role="tab" aria-selected={range === k} onClick={() => setRange(k)} className="pown-btn" style={{ padding: '8px 13px', borderRadius: 9, fontSize: 12, fontWeight: 700, background: range === k ? T.primary : 'transparent', color: range === k ? '#1a140a' : T.textMed }}>{l}</button>
+            ))}
+          </div>
+        </div>
       </Card>
-      {loading ? <Card><div style={{ fontSize: 12, color: T.textLow }}>Loading outlets…</div></Card> : (
+      {err ? <Card><div style={{ fontSize: 12.5, color: T.textMed }}>{err} <button type="button" onClick={load} style={{ background: 'none', border: 0, color: T.primary, fontWeight: 700, cursor: 'pointer' }}>Retry</button></div></Card>
+        : (loading && !sum) ? <Card><div style={{ fontSize: 12, color: T.textLow }}>Loading outlets…</div></Card> : sum && (
         <>
           <div className="pown-kpi-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(165px,1fr))', gap: 12 }}>
-            <KpiCard hero icon={IndianRupee} label="TODAY (ALL)" value={money(sum(d => d.today?.revenue))} sub={`${sum(d => d.today?.orders)} bills in ${ok.length} outlet${ok.length === 1 ? '' : 's'}`} />
-            <KpiCard icon={TrendingUp} label="MONTH (ALL)" value={money(sum(d => d.month?.revenue))} sub={`${sum(d => d.month?.orders)} orders`} />
-            <KpiCard icon={Package} label="LOW STOCK (ALL)" value={sum(d => d.inventory?.lowStock)} sub="items across outlets" tone={sum(d => d.inventory?.lowStock) ? 'danger' : 'default'} />
+            <KpiCard hero icon={IndianRupee} label="REVENUE (ALL)" value={money(sum.total.revenue)} sub={`${chg(sum.total.change)} vs previous · ${rows.length} outlet${rows.length === 1 ? '' : 's'}`} />
+            <KpiCard icon={TrendingUp} label="BILLS" value={sum.total.bills} sub={`Avg bill ${money(sum.total.avgBill)}`} />
+            <KpiCard icon={ChefHat} label="LIVE ORDERS" value={sum.total.liveOrders} sub="across outlets right now" />
+            <KpiCard icon={Package} label="LOW STOCK" value={sum.total.lowStock} sub="items to reorder" tone={sum.total.lowStock ? 'danger' : 'default'} />
           </div>
           <Card padded={false}>
-            <div style={{ display: 'grid' }}>
-              {rows.map(r => (
-                <div key={r.id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, padding: '14px 18px', borderTop: `1px solid ${T.border}` }}>
-                  <div>
-                    <div style={{ fontWeight: 800, fontSize: 13 }}>{r.id}{r.id === tenantId ? ' · current' : ''}</div>
-                    {r.state === 'ok'
-                      ? <div style={{ fontSize: 11.5, color: T.textMed, marginTop: 3 }}>Today {money(r.d.today?.revenue || 0)} · Month {money(r.d.month?.revenue || 0)} · {r.d.inventory?.lowStock || 0} low-stock</div>
-                      : <div style={{ fontSize: 11.5, color: T.textLow, marginTop: 3 }}>{r.state === 'signin' ? 'Sign in to this outlet to include it.' : 'Could not load this outlet right now.'}</div>}
+            {rows.map((r, i) => (
+              <div key={r.tenantId} style={{ padding: '14px 18px', borderTop: i ? `1px solid ${T.border}` : 'none', display: 'grid', gap: 10 }}>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
+                  <div style={{ minWidth: 0 }}>
+                    <div style={{ fontWeight: 800, fontSize: 13.5, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{i === 0 && rows.length > 1 && r.revenue > 0 ? '🏆 ' : ''}{r.name || r.tenantId}{r.tenantId === tenantId ? ' · current' : ''}</div>
+                    <div style={{ fontSize: 11.5, color: T.textLow, marginTop: 2 }}>{[r.area, r.city].filter(Boolean).join(', ') || r.tenantId}</div>
                   </div>
-                  {r.id !== tenantId && <button type="button" onClick={() => setOutlet(r.id)} style={{ background: 'transparent', color: T.primary, border: `1px solid ${T.border}`, borderRadius: 10, padding: '8px 12px', fontSize: 11.5, fontWeight: 700, cursor: 'pointer' }}>Open</button>}
+                  <div style={{ textAlign: 'right', flexShrink: 0 }}>
+                    <div style={{ fontWeight: 800, fontSize: 15 }}>{money(r.revenue)}</div>
+                    <div style={{ fontSize: 11.5, color: T.textMed }}>{chg(r.change)}</div>
+                  </div>
                 </div>
-              ))}
-            </div>
+                <div style={{ height: 5, borderRadius: 4, background: 'rgba(255,255,255,0.06)', overflow: 'hidden' }}><div style={{ width: `${top ? Math.max(2, Math.round((r.revenue / top) * 100)) : 0}%`, height: '100%', background: T.primary, borderRadius: 4 }} /></div>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap' }}>
+                  <div style={{ fontSize: 11.5, color: T.textMed }}>{r.bills} bills · avg {money(r.avgBill)} · {r.liveOrders} live · {r.lowStock} low stock{r.waiterCalls ? ` · ${r.waiterCalls} waiter call${r.waiterCalls === 1 ? '' : 's'}` : ''}</div>
+                  <div style={{ display: 'flex', gap: 8 }}>
+                    {r.tenantId !== tenantId && <button type="button" onClick={() => setOutlet(r.tenantId)} style={{ background: 'transparent', color: T.primary, border: `1px solid ${T.border}`, borderRadius: 10, padding: '7px 12px', fontSize: 11.5, fontWeight: 700, cursor: 'pointer' }}>Open</button>}
+                    {r.tenantId !== tenantId && rows.length > 1 && <button type="button" onClick={() => unlink(r.tenantId)} style={{ background: 'transparent', color: T.textLow, border: 0, fontSize: 11.5, cursor: 'pointer' }}>Remove</button>}
+                  </div>
+                </div>
+              </div>
+            ))}
           </Card>
         </>
       )}
+      {rows.length > 1 && (
+        <Card>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+            <div><div style={{ fontWeight: 800, fontSize: 13.5 }}>Profit and GST, all outlets</div><div style={{ fontSize: 11.5, color: T.textMed, marginTop: 3 }}>One month, every outlet side by side.</div></div>
+            <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+              <input type="month" value={fin.month} max={new Date(Date.now() + 19800000).toISOString().slice(0, 7)} onChange={e => setFin(f => ({ ...f, month: e.target.value, data: null }))} style={{ ...inp, width: 'auto', padding: '8px 10px' }} />
+              <button type="button" disabled={fin.busy || !fin.month} onClick={() => loadFin(fin.month)} style={{ background: T.primary, color: '#1a140a', border: 0, borderRadius: 10, padding: '9px 14px', fontSize: 12.5, fontWeight: 800, cursor: 'pointer', opacity: fin.busy ? .6 : 1 }}>{fin.busy ? 'Working…' : 'Show'}</button>
+            </div>
+          </div>
+          {fin.err && <div style={{ fontSize: 12, color: T.textMed, marginTop: 10 }}>{fin.err}</div>}
+          {fin.data && (
+            <div style={{ marginTop: 14, overflowX: 'auto' }}>
+              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12.5, minWidth: 560 }}>
+                <thead><tr style={{ color: T.textLow, textAlign: 'right' }}>{['Outlet', 'Revenue', 'GST', 'Food cost', 'Staff', 'Expenses', 'Net profit'].map((h, i) => <th key={h} style={{ padding: '6px 8px', fontWeight: 700, fontSize: 11, textAlign: i ? 'right' : 'left' }}>{h}</th>)}</tr></thead>
+                <tbody>
+                  {[...fin.data.outlets.map(r => ({ ...r, label: r.name || r.tenantId })), { ...fin.data.total, label: 'Total', ok: true, strong: true }].map(r => (
+                    <tr key={r.label + (r.tenantId || '')} style={{ borderTop: `1px solid ${T.border}`, fontWeight: r.strong ? 800 : 500 }}>
+                      <td style={{ padding: '9px 8px' }}>{r.label}</td>
+                      {r.ok ? [r.revenue, r.gstPaid, r.foodCost, r.staffCost, r.operatingExpenses, r.netProfit].map((v, i) => <td key={i} style={{ padding: '9px 8px', textAlign: 'right', color: i === 5 && v < 0 ? T.danger || '#e5776b' : undefined }}>{money(v)}</td>) : <td colSpan={6} style={{ padding: '9px 8px', textAlign: 'right', color: T.textLow }}>Could not load</td>}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 10, flexWrap: 'wrap', gap: 8 }}>
+                <div style={{ fontSize: 11.5, color: T.textMed }}>Net margin {fin.data.total.netMarginPct}% on sales without GST.</div>
+                <button type="button" onClick={csv} style={{ background: 'transparent', color: T.primary, border: `1px solid ${T.border}`, borderRadius: 10, padding: '7px 12px', fontSize: 11.5, fontWeight: 700, cursor: 'pointer' }}>Download CSV</button>
+              </div>
+            </div>
+          )}
+        </Card>
+      )}
+      {rows.length > 1 && (
+        <Card>
+          <div style={{ fontWeight: 800, fontSize: 13.5 }}>Copy menu to other outlets</div>
+          <div style={{ fontSize: 11.5, color: T.textMed, marginTop: 3, lineHeight: 1.6 }}>Adds dishes and categories the other outlets don't have yet. Dishes with the same name are skipped, and nothing is changed or deleted.</div>
+          <div style={{ display: 'grid', gap: 10, marginTop: 12 }}>
+            <select style={inp} value={cp.from} onChange={e => setCp({ ...cp, from: e.target.value, to: cp.to.filter(x => x !== e.target.value), out: '' })}>
+              <option value="">Copy from…</option>
+              {rows.map(r => <option key={r.tenantId} value={r.tenantId}>{r.name || r.tenantId}</option>)}
+            </select>
+            {cp.from && (
+              <div style={{ display: 'grid', gap: 6 }}>
+                {rows.filter(r => r.tenantId !== cp.from).map(r => (
+                  <label key={r.tenantId} style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: 13 }}>
+                    <input type="checkbox" checked={cp.to.includes(r.tenantId)} onChange={() => setCp({ ...cp, out: '', to: cp.to.includes(r.tenantId) ? cp.to.filter(x => x !== r.tenantId) : [...cp.to, r.tenantId] })} />{r.name || r.tenantId}
+                  </label>
+                ))}
+                <label style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: 12.5, color: T.textMed }}><input type="checkbox" checked={cp.prices} onChange={e => setCp({ ...cp, prices: e.target.checked })} />Copy prices too (otherwise set at 0 to fill in per outlet)</label>
+              </div>
+            )}
+            <button type="button" disabled={!cp.from || !cp.to.length || cp.busy} onClick={async () => {
+              setCp(c => ({ ...c, busy: true, out: '' }));
+              try {
+                const r = await api.post('/api/owner/group/copy-menu', { fromTenantId: cp.from, toTenantIds: cp.to, copyPrices: cp.prices });
+                setCp(c => ({ ...c, busy: false, to: [], out: (r.data.results || []).map(x => `${rows.find(o => o.tenantId === x.tenantId)?.name || x.tenantId}: ${x.dishesAdded} added, ${x.dishesSkipped} already there`).join(' · ') }));
+              } catch (e) { setCp(c => ({ ...c, busy: false, out: e?.response?.data?.error || 'Could not copy the menu.' })); }
+            }} style={{ background: T.primary, color: '#1a140a', border: 0, borderRadius: 10, padding: '11px', fontSize: 13, fontWeight: 800, cursor: 'pointer', opacity: (!cp.from || !cp.to.length || cp.busy) ? .5 : 1 }}>{cp.busy ? 'Copying…' : 'Copy menu'}</button>
+            {cp.out && <div style={{ fontSize: 12, color: T.textMed }}>{cp.out}</div>}
+          </div>
+        </Card>
+      )}
+      {rows.length > 1 && (
+        <Card>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+            <div><div style={{ fontWeight: 800, fontSize: 13.5 }}>Outlet managers</div><div style={{ fontSize: 11.5, color: T.textMed, marginTop: 3, lineHeight: 1.6 }}>Read-only revenue and profit for the outlets you choose. They sign in at <b>/manager</b> with a password and an authenticator code.</div></div>
+            <button type="button" onClick={() => setMg(m => ({ ...m, open: !m.open, msg: '' }))} style={{ background: T.primary, color: '#1a140a', border: 0, borderRadius: 10, padding: '9px 14px', fontSize: 12.5, fontWeight: 800, cursor: 'pointer' }}>{mg.open ? 'Close' : '+ Add manager'}</button>
+          </div>
+          {mg.open && (
+            <form onSubmit={async (e) => { e.preventDefault(); const ok = await mgCall(() => api.post('/api/owner/group/managers', mg.f), 'Manager added. Share the username and password with them privately.'); if (ok) setMg(m => ({ ...m, open: false, f: { name: '', username: '', password: '', outletIds: [] } })); }} style={{ display: 'grid', gap: 10, marginTop: 14 }}>
+              <input style={inp} placeholder="Name" value={mg.f.name} onChange={e => setMg(m => ({ ...m, f: { ...m.f, name: e.target.value } }))} />
+              <input style={inp} placeholder="Username (letters, numbers, . _ -)" value={mg.f.username} autoCapitalize="none" onChange={e => setMg(m => ({ ...m, f: { ...m.f, username: e.target.value } }))} required />
+              <input style={inp} type="password" placeholder="Password (8+ characters, letters and numbers)" value={mg.f.password} onChange={e => setMg(m => ({ ...m, f: { ...m.f, password: e.target.value } }))} required />
+              <div style={{ display: 'grid', gap: 6 }}>
+                <div style={{ fontSize: 11.5, color: T.textMed }}>Can see these outlets:</div>
+                {rows.map(r => <label key={r.tenantId} style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: 13 }}><input type="checkbox" checked={mg.f.outletIds.includes(r.tenantId)} onChange={() => setMg(m => ({ ...m, f: { ...m.f, outletIds: m.f.outletIds.includes(r.tenantId) ? m.f.outletIds.filter(x => x !== r.tenantId) : [...m.f.outletIds, r.tenantId] } }))} />{r.name || r.tenantId}</label>)}
+              </div>
+              <button type="submit" disabled={mg.busy || !mg.f.outletIds.length} style={{ background: T.primary, color: '#1a140a', border: 0, borderRadius: 10, padding: '11px', fontSize: 13, fontWeight: 800, cursor: 'pointer', opacity: (mg.busy || !mg.f.outletIds.length) ? .5 : 1 }}>{mg.busy ? 'Adding…' : 'Add manager'}</button>
+            </form>
+          )}
+          {(mg.list || []).length > 0 && (
+            <div style={{ marginTop: 14, display: 'grid' }}>
+              {mg.list.map(m => (
+                <div key={m.id} style={{ borderTop: `1px solid ${T.border}`, padding: '12px 0', display: 'grid', gap: 8 }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10, alignItems: 'baseline' }}>
+                    <div style={{ minWidth: 0 }}><b style={{ fontSize: 13 }}>{m.name || m.username}</b> <span style={{ fontSize: 11.5, color: T.textLow }}>@{m.username}{m.active ? '' : ' · paused'}</span></div>
+                    <div style={{ fontSize: 11, color: T.textLow }}>{m.lastLoginAt ? `Last in ${new Date(m.lastLoginAt).toLocaleDateString('en-IN')}` : 'Not signed in yet'}</div>
+                  </div>
+                  <div style={{ fontSize: 11.5, color: T.textMed }}>{m.outletIds.map(id => rows.find(r => r.tenantId === id)?.name || id).join(', ')}</div>
+                  <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap' }}>
+                    {[
+                      [m.active ? 'Pause' : 'Resume', () => mgCall(() => api.put(`/api/owner/group/managers/${m.id}`, { active: !m.active }))],
+                      ['New password', async () => { const pw = window.prompt(`New password for ${m.username} (8+ characters, letters and numbers)`); if (!pw) return; const rt = window.confirm('Also reset their authenticator? Choose OK if they lost their phone.'); await mgCall(() => api.post(`/api/owner/group/managers/${m.id}/password`, { password: pw, resetTwoFactor: rt }), 'Password changed. They are signed out everywhere.'); }],
+                      ['Remove', async () => { if (window.confirm(`Remove ${m.username}? They lose access immediately.`)) await mgCall(() => api.delete(`/api/owner/group/managers/${m.id}`)); }]
+                    ].map(([l, f]) => <button key={l} type="button" onClick={f} style={{ background: 'none', border: 0, padding: 0, color: l === 'Remove' ? T.textLow : T.primary, fontSize: 12, fontWeight: 700, cursor: 'pointer' }}>{l}</button>)}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+          {mg.msg && <div style={{ fontSize: 12, color: T.textMed, marginTop: 10 }}>{mg.msg}</div>}
+        </Card>
+      )}
+      <Card>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+          <div><div style={{ fontWeight: 800, fontSize: 13.5 }}>Add another outlet</div><div style={{ fontSize: 11.5, color: T.textMed, marginTop: 3 }}>Use that outlet's ID and its owner login once. After that, one sign-in opens both.</div></div>
+          <button type="button" onClick={() => setShowLink(v => !v)} style={{ background: T.primary, color: '#1a140a', border: 0, borderRadius: 10, padding: '9px 14px', fontSize: 12.5, fontWeight: 800, cursor: 'pointer' }}>{showLink ? 'Close' : '+ Add outlet'}</button>
+        </div>
+        {showLink && (
+          <form onSubmit={link} style={{ display: 'grid', gap: 10, marginTop: 14 }}>
+            <input style={inp} placeholder="Outlet ID (e.g. spice-garden-baner)" value={form.tenantId} onChange={e => setForm({ ...form, tenantId: e.target.value })} autoCapitalize="none" required />
+            <input style={inp} placeholder="That outlet's owner username or email" value={form.username} onChange={e => setForm({ ...form, username: e.target.value })} autoCapitalize="none" required />
+            <input style={inp} type="password" placeholder="That outlet's owner password" value={form.password} onChange={e => setForm({ ...form, password: e.target.value })} required />
+            {!sum?.groupName && <input style={inp} placeholder="Business name (optional, e.g. Spice Garden Group)" value={form.groupName} onChange={e => setForm({ ...form, groupName: e.target.value })} />}
+            <button type="submit" disabled={busy} style={{ background: T.primary, color: '#1a140a', border: 0, borderRadius: 10, padding: '11px', fontSize: 13, fontWeight: 800, cursor: 'pointer', opacity: busy ? .6 : 1 }}>{busy ? 'Adding…' : 'Add outlet'}</button>
+          </form>
+        )}
+        {msg && <div style={{ fontSize: 12, color: T.textMed, marginTop: 10 }}>{msg}</div>}
+      </Card>
     </div>
   );
 };
