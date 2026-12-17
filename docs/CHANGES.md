@@ -213,3 +213,6 @@ Frontend:
 ## Deploy 37 — Copy menu: live update
 - After a menu copy the server clears the cached guest menu/category lists for each target outlet and sends a `menu_refresh` event; open guest menus reload the menu within a second (no manual refresh).
 - Category IDs follow the app's own `cat_<name>` style; the copy keeps the source ID, reuses a same-named category, and only adds a suffix when the same ID already means a different category.
+
+## Deploy 38 — Operator and kitchen follow menu copies
+- Operator portal and kitchen screen now reload menu and categories when an outlet menu is copied in (`menu_refresh`).

@@ -4,7 +4,7 @@ import { BrowserRouter, Routes, Route, Navigate, useParams, useLocation } from '
 import './index.css'
 import './shared/ui/themeScroll.css'
 // Every screen is its own download: a guest opening the menu no longer pulls the owner dashboard, kitchen board or admin tools.
-/* Guest, kitchen and landing screens use framer-motion; the owner / operator / master portals use `motion` and mount their own
+/* Guest and kitchen screens use framer-motion; the owner / operator / master portals use `motion` and mount their own
    MotionConfig. The reduced-motion provider is therefore attached per route (loaded together with the screen) instead of around the
    whole app, so a portal never downloads the framer-motion copy it does not use. */
 const withMotion = (load) => lazy(() => Promise.all([load(), import('./shared/ui/MotionRoot.jsx')]).then(([m, r]) => ({
@@ -14,8 +14,19 @@ const App = withMotion(() => import('./features/guest/App.jsx'))
 const OperatorPortal = lazy(() => import('./features/operator/OperatorPortal.jsx'))
 const KitchenView = withMotion(() => import('./features/kitchen/KitchenView.jsx'))
 const PratyekshaMasterAdmin = lazy(() => import('./features/master/PratyekshaMasterAdmin.jsx'))
-const Pratyeksha = withMotion(() => import('./features/landing/Pratyeksha.jsx'))
-const ManagerApp = lazy(() => import('./features/manager/ManagerApp.jsx'))
+// The marketing site (/landing, /landing/features, /privacy, /terms, /thank-you ...) is pre-rendered static HTML generated from /site at build time,
+// and the host serves those files before this app ever loads. This route is only reached by a client-side navigation from inside the app (for example a
+// link rendered by the router): it does one full page load so the static page is fetched. A session flag stops any chance of a redirect loop.
+const StaticSite = () => {
+  const key = 'px-static-site-hop'
+  const looped = typeof sessionStorage !== 'undefined' && sessionStorage.getItem(key) === window.location.pathname
+  if (!looped) {
+    try { sessionStorage.setItem(key, window.location.pathname) } catch { /* private mode */ }
+    window.location.replace(window.location.pathname + window.location.search + window.location.hash)
+    return null
+  }
+  return <p style={{ padding: 32, fontFamily: 'system-ui' }}>This page is served as a static page. <a href="/">Back to the app</a></p>
+}
 const OwnerApp = lazy(() => import('./features/owner/OwnerApp.jsx'))
 const OwnerLauncher = lazy(() => import('./features/owner/OwnerApp.jsx').then((m) => ({ default: m.OwnerLauncher })))
 const CustomerHome = withMotion(() => import('./features/guest/CustomerHome.jsx'))
@@ -27,7 +38,6 @@ import { loaderMessageFor } from './shared/lib/loaderMessages.js'
 import { SubscriptionGate, installSubscriptionInterceptor } from './features/auth/SubscriptionGate.jsx'
 import { installRequestOptimizer } from './shared/lib/requestOptimizer.js'
 import PlatformNotice from './features/auth/PlatformNotice.jsx'
-import StatusPage from './shared/ui/StatusPage.jsx'
 import './shared/ui/premium-polish.css'
 import { installErrorReporter } from './shared/lib/errorReporter.js'
 installErrorReporter()
@@ -80,7 +90,9 @@ class AppErrorBoundary extends React.Component {
   componentDidCatch(error) { console.error('[ui-error-boundary]', error); }
   render() {
     if (!this.state.hasError) return this.props.children;
-    return <StatusPage variant={typeof navigator !== 'undefined' && navigator.onLine === false ? 'offline' : 'error'} onRetry={() => window.location.reload()} />;
+    return <div style={{minHeight:'100vh',display:'grid',placeItems:'center',padding:24,background:'#0e0e0e',color:'#f7f3eb',fontFamily:'system-ui,sans-serif',textAlign:'center'}}>
+      <div><h1 style={{fontSize:20,marginBottom:8,color:"#f7f3eb"}}>Something went wrong</h1><p style={{opacity:.7}}>Please refresh the page. Your saved data remains on the server.</p><button type="button" onClick={() => window.location.reload()} style={{marginTop:16,padding:'10px 16px',borderRadius:8,border:'1px solid #d3bfa2',background:'#d3bfa2',color:'#111',fontWeight:700,cursor:'pointer'}}>Refresh</button></div>
+    </div>;
   }
 }
 
@@ -135,8 +147,11 @@ createRoot(document.getElementById('root')).render(
       <PlatformNotice />
       <Suspense fallback={<BrandLoader message={loaderMessageFor(window.location.pathname)} />}>
       <Routes>
-        {/* 1. 🌐 Pratyeksha Landing Page */}
-        <Route path="/landing/*" element={<Pratyeksha />} />
+        {/* 1. 🌐 Marketing site: static pages, see StaticSite above */}
+        <Route path="/landing/*" element={<StaticSite />} />
+        <Route path="/privacy" element={<StaticSite />} />
+        <Route path="/terms" element={<StaticSite />} />
+        <Route path="/thank-you" element={<StaticSite />} />
 
         {/* 2. Master Admin (SaaS Control) */}
         <Route path="/master-admin" element={<PratyekshaMasterAdmin />} />
@@ -150,7 +165,6 @@ createRoot(document.getElementById('root')).render(
 
         {/* 5a. Owner App Launcher — this is what the installed PWA icon opens
                (web manifest start_url is "/owner/", with no tenant segment) */}
-        <Route path="/manager" element={<ManagerApp />} />
         <Route path="/owner" element={<OwnerLauncher />} />
 
         {/* 5b. Owner App Route (Live Dashboard, P&L, Inventory, Staff, etc.) */}
@@ -167,7 +181,7 @@ createRoot(document.getElementById('root')).render(
         <Route path="/" element={<CustomerHome />} />
 
         {/* 9. Default fallback → customer PWA home */}
-        <Route path="*" element={<StatusPage variant="notfound" actions={[{ label: 'Go home', href: '/', primary: true, icon: 'home' }, { label: 'Go back', onClick: () => window.history.back(), icon: 'back' }]} />} />
+        <Route path="*" element={<Navigate to="/" replace />} />
 
       </Routes>
       </Suspense>

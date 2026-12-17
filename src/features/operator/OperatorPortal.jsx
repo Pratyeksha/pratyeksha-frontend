@@ -965,6 +965,11 @@ socket.on("menu_updated", (updatedItem) => {
     return [...prev, updatedItem];
   });
 }); 
+socket.on('menu_refresh', () => {
+  // Outlet menu was copied in from another outlet: reload menu and categories.
+  axios.get(`${BASE_URL}/menu/${tenantId}`).then(r => setMenuItems(asArr(r.data))).catch(() => {});
+  axios.get(`${BASE_URL}/categories/${tenantId}`).then(r => setCategories(asArr(r.data))).catch(() => {});
+});
 socket.on('menu_bulk_updated', (items) => {
   // Previously the Operator never listened to this event and only caught up through the full menu refetch on each order refresh.
   if (Array.isArray(items)) setMenuItems(items);
@@ -1154,7 +1159,7 @@ socket.on('aggregator_session_restored', (data) => {
       [
         'new_order', 'staff_wiped_live', 'inventory_updated', 'low_stock_alert',
         'inventory_expiry_alert', 'ingredient_out_of_stock', 'new_waiter_request',
-        'menu_updated', 'menu_bulk_updated', 'menu_item_restored', 'table_occupied_live', 'menu_item_deleted',
+        'menu_updated', 'menu_bulk_updated', 'menu_refresh', 'menu_item_restored', 'table_occupied_live', 'menu_item_deleted',
         'new_waitlist_entry', 'new_reservation', 'tables_updated', 'upi_payment_claimed', 'upi_payment_failed', 'reservation_updated', 'waitlist_cancelled',
         'waitlist_assigned', 'waitlist_updated', 'pickup_ready', 'bill_requested',
         'order_voided', 'order_status_updated', 'order_modification_detected', 'aggregator_order_incoming',

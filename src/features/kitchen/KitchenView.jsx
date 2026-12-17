@@ -1293,6 +1293,10 @@ const KitchenViewInner = () => {
     socket.on('menu_item_deleted', ({ itemId } = {}) => { if (itemId) setMenuItems(prev => prev.filter(i => String(i._id) !== String(itemId))); });
     socket.on('menu_item_restored', ({ itemId, item } = {}) => { if (itemId && item) setMenuItems(prev => prev.map(i => String(i._id) === String(itemId) ? { ...i, ...item } : i)); });
     socket.on('menu_bulk_updated', items => { if (Array.isArray(items)) setMenuItems(items); });
+    socket.on('menu_refresh', () => {
+      axios.get(`${BASE_URL}/menu/${tenantId}`).then(r => setMenuItems(r.data || [])).catch(() => {});
+      axios.get(`${BASE_URL}/categories/${tenantId}`).then(r => setCategories(r.data || [])).catch(() => {});
+    });
 
     // A tablet that slept / lost Wi-Fi can have a socket that is dead without ever firing "disconnect", so tickets sent in
     // the meantime never appeared. Resync when the screen wakes up, and keep a safety net while it is visible:
@@ -1311,7 +1315,7 @@ const KitchenViewInner = () => {
       clearInterval(safetyPoll);
       clearTimeout(reconcileRef.current);
       abortRef.current?.abort(); // stop downloads that nobody is waiting for any more
-      ['tenant_data_changed', 'new_order', 'kds_item_cross_sync', 'kds_item_timing_updated', 'order_modification_detected', 'order_status_updated', 'order_voided', 'menu_updated', 'menu_item_deleted', 'menu_item_restored', 'menu_bulk_updated']
+      ['tenant_data_changed', 'new_order', 'kds_item_cross_sync', 'kds_item_timing_updated', 'order_modification_detected', 'order_status_updated', 'order_voided', 'menu_updated', 'menu_item_deleted', 'menu_item_restored', 'menu_bulk_updated', 'menu_refresh']
         .forEach(ev => socket.off(ev));
       socket.off('connect', joinRestaurant);
       socket.disconnect();
