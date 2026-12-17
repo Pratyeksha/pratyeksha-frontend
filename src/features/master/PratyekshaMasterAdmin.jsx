@@ -2445,7 +2445,7 @@ function PratyekshaMasterAdminInner() {
                   <SectionLabel icon={Store}>Business Information</SectionLabel>
                   <div className="p-form-grid">
                     <LabeledInput label="Restaurant / Café Name" required>
-                      <input className="p-inp" style={inp} placeholder="Jay Ambe Fusion" value={onboarding.name} onChange={e=>setOnboarding(p=>({...p,name:e.target.value}))} />
+                      <input className="p-inp" style={inp} placeholder="Restaurant name" value={onboarding.name} onChange={e=>setOnboarding(p=>({...p,name:e.target.value}))} />
                     </LabeledInput>
                     <LabeledInput label="Business Type" required>
                       <select className="p-inp" style={{...inp,cursor:'pointer'}} value={onboarding.businessType} onChange={e=>setOnboarding(p=>({...p,businessType:e.target.value}))}>
@@ -2502,7 +2502,7 @@ function PratyekshaMasterAdminInner() {
                   <SectionLabel icon={ShieldCheck}>Admin Credentials</SectionLabel>
                   <div className="p-form-grid">
                     <LabeledInput label="Username" required hint="Used to login to operator portal">
-                      <input className="p-inp" style={inp} placeholder="jay_ambe_admin" value={onboarding.username} onChange={e=>setOnboarding(p=>({...p,username:e.target.value.toLowerCase().replace(/\s/g,'_')}))} />
+                      <input className="p-inp" style={inp} placeholder="Owner login username" value={onboarding.username} onChange={e=>setOnboarding(p=>({...p,username:e.target.value.toLowerCase().replace(/\s/g,'_')}))} />
                     </LabeledInput>
                     <LabeledInput label="Password" required>
                       <div style={{ position:'relative' }}>
@@ -2549,7 +2549,7 @@ function PratyekshaMasterAdminInner() {
                       <input className="p-inp" style={inp} placeholder="https://g.page/..." value={onboarding.googleReview} onChange={e=>setOnboarding(p=>({...p,googleReview:e.target.value}))} />
                     </LabeledInput>
                     <LabeledInput label="Instagram Handle">
-                      <input className="p-inp" style={inp} placeholder="@jayambefusion" value={onboarding.instaId} onChange={e=>setOnboarding(p=>({...p,instaId:e.target.value}))} />
+                      <input className="p-inp" style={inp} placeholder="@restaurant_handle" value={onboarding.instaId} onChange={e=>setOnboarding(p=>({...p,instaId:e.target.value}))} />
                     </LabeledInput>
                   </div>
                   <div style={{ marginTop:14, padding:12, border:`1px solid ${C.border}`, borderRadius:9, display:'grid', gap:9 }}>

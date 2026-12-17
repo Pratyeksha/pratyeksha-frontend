@@ -132,36 +132,29 @@ function field(label, name, { type = 'text', req = false, ph = '', auto = '', hi
 const chipGroup = (label, name, opts, { multi = false, pick = '' } = {}) => `<fieldset class="opts" data-opts="${name}"><legend>${esc(label)}</legend><div class="opts-row">${opts.map((o, i) => `<label class="opt"><input type="${multi ? 'checkbox' : 'radio'}" name="${name}" value="${esc(o)}"${!multi && (pick ? o === pick : false) ? ' checked' : ''}><span>${esc(o)}</span></label>`).join('')}</div></fieldset>`;
 const typeSelect = () => chipGroup('I run a', 'type', BUSINESS_TYPES, { pick: 'Restaurant' });
 
-function quickForm(id = 'quick') {
-  return `<form class="form" id="${id}" data-form="signup" novalidate>
-  <h3>See it with your menu</h3><p class="sub">Tell us about your place. We call you back to set up a private demo.</p>
-  ${typeSelect()}
-  ${field('Restaurant or caf\u00e9 name', 'restaurant', { req: true, auto: 'organization', hint: 'Enter the name of your place.' })}
-  <div class="row2">${field('Your name', 'owner', { req: true, auto: 'name', hint: 'Enter your name.' })}${field('Mobile number', 'phone', { type: 'tel', req: true, auto: 'tel-national', ph: '10-digit number', hint: 'Enter a 10-digit mobile number.' })}</div>
-  ${field('City', 'city', { auto: 'address-level2' })}
-  <input class="hp" type="text" name="company" tabindex="-1" autocomplete="off" aria-hidden="true">
-  <label class="consent"><input type="checkbox" name="consent" required><span>I agree to be contacted about Pratyeksha. See the <a href="/privacy">Privacy Policy</a>.</span></label>
-  <button class="btn btn--primary" type="submit">Request my demo ${ic('arrow')}</button>
-  <div class="form-status" role="status" aria-live="polite"></div>
-  <p class="form-note">We reply within one working day. No spam, no obligation.</p>
-</form>`;
-}
-
 function fullForm() {
-  return `<form class="form" id="demo-form" data-form="demo" novalidate>
-  <div class="form-prog" aria-hidden="true"><i></i></div>
-  <h2>Book a private demo</h2><p class="sub">Tap your options, add three details, done. It takes about 30 seconds.</p>
-  ${typeSelect()}
-  ${chipGroup('Number of tables', 'tables', ['Up to 10', '11 to 25', '26 to 50', 'More than 50'], { pick: '11 to 25' })}
-  ${chipGroup('What would help most? (pick any)', 'pain', ['Faster orders', 'Billing and GST', 'Stock control', 'Staff and payroll', 'Daily reports', 'More than one outlet'], { multi: true })}
-  ${chipGroup('Best time for a call', 'slot', ['Morning', 'Afternoon', 'Evening', 'Any time'], { pick: 'Any time' })}
-  <div class="row2">${field('Your name', 'name', { req: true, auto: 'name', hint: 'Enter your name.' })}${field('Mobile number', 'phone', { type: 'tel', req: true, auto: 'tel-national', ph: '10-digit number', hint: 'Enter a 10-digit mobile number.' })}</div>
-  <div class="row2">${field('Restaurant or caf\u00e9 name', 'business', { req: true, auto: 'organization', hint: 'Enter the name of your place.' })}${field('City', 'city', { auto: 'address-level2' })}</div>
-  <input class="hp" type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
-  <label class="consent"><input type="checkbox" name="consent" required><span>I agree to be contacted about Pratyeksha. See the <a href="/privacy">Privacy Policy</a>.</span></label>
-  <button class="btn btn--primary" type="submit">Request my demo ${ic('arrow')}</button>
-  <div class="form-status" role="status" aria-live="polite"></div>
-  <p class="form-note">We reply within one working day. No spam, no obligation.</p>
+  return `<form class="form form--steps" id="demo-form" data-form="demo" novalidate>
+  <ol class="steps-hd" aria-label="Progress"><li class="is-cur" data-dot="1"><b>1</b><span>Your place</span></li><li data-dot="2"><b>2</b><span>Your details</span></li></ol>
+  <div class="form-bar" aria-hidden="true"><i></i></div>
+  <section class="fstep" data-step="1" aria-labelledby="fs1">
+    <h2 id="fs1">Tell us about your place</h2><p class="sub">Just tap. Nothing to type on this step.</p>
+    ${typeSelect()}
+    ${chipGroup('Number of tables', 'tables', ['Up to 10', '11 to 25', '26 to 50', 'More than 50'], { pick: '11 to 25' })}
+    ${chipGroup('What would help most? (pick any)', 'pain', ['Faster orders', 'Billing and GST', 'Stock control', 'Staff and payroll', 'Daily reports', 'More than one outlet'], { multi: true })}
+    <button class="btn btn--primary" type="button" data-next>Continue ${ic('arrow')}</button>
+  </section>
+  <section class="fstep" data-step="2" aria-labelledby="fs2">
+    <h2 id="fs2">How do we reach you?</h2><p class="sub">Three details and a time that suits you. We call you back.</p>
+    <p class="picked" data-picked></p>
+    ${chipGroup('Best time for a call', 'slot', ['Morning', 'Afternoon', 'Evening', 'Any time'], { pick: 'Any time' })}
+    <div class="row2">${field('Your name', 'name', { req: true, auto: 'name', ph: 'Full name', hint: 'Enter your name.' })}${field('Mobile number', 'phone', { type: 'tel', req: true, auto: 'tel-national', ph: '10-digit mobile number', hint: 'Enter a 10-digit mobile number.' })}</div>
+    <div class="row2">${field('Restaurant or caf\u00e9 name', 'business', { req: true, auto: 'organization', ph: 'Name your guests know you by', hint: 'Enter the name of your place.' })}${field('City', 'city', { auto: 'address-level2', ph: 'e.g. Pune' })}</div>
+    <input class="hp" type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+    <label class="consent"><input type="checkbox" name="consent" required><span>I agree to be contacted about Pratyeksha. See the <a href="/privacy">Privacy Policy</a>.</span></label>
+    <div class="fstep-actions"><button class="btn btn--ghost" type="button" data-back>Back</button><button class="btn btn--primary" type="submit">Request my demo ${ic('arrow')}</button></div>
+    <div class="form-status" role="status" aria-live="polite"></div>
+    <p class="form-note">We reply within one working day. No spam, no obligation.</p>
+  </section>
 </form>`;
 }
 
@@ -174,7 +167,7 @@ function ctaBand() {
       ${BRAND.phones.map((p) => `<a href="tel:${p.tel}">${ic('phone')}${p.display}</a>`).join('')}
       <a href="mailto:${BRAND.email}">${ic('mail')}${BRAND.email}</a>
     </div></div>
-  <div class="rv">${quickForm()}</div></div></section>`;
+  <div class="rv cta-card"><h3>Book a private demo</h3><p>Pick a few options and leave your number. It takes about 30 seconds, in two easy steps.</p><a class="btn btn--primary" href="/landing/demo">Book my demo ${ic('arrow')}</a><small>We reply within one working day.</small></div></div></section>`;
 }
 
 /* ---------------- HOME ---------------- */

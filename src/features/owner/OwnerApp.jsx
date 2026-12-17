@@ -23,6 +23,7 @@ import { RenewalReminder } from '../auth/SubscriptionGate.jsx';
 import DiscoveryAnalytics from '../../shared/analytics/DiscoveryAnalytics.jsx';
 import { ForgotLink } from '../auth/ForgotPassword.jsx';
 import { PxAuthShell, PxCard, PxField, PxButton, PxLink, PxDivider, PxAlert, PxSecure, PxStrength, passwordIssues, PX } from '../auth/AuthKit.jsx';
+import { API_BASE_URL } from '../../shared/lib/apiBase.js';
 import TwoFactorStep from '../auth/TwoFactorStep.jsx';
 import { isTwoFactorChallenge } from '../auth/twoFactor.js';
 import { Crown as PxCrown, Mail as PxMail, Lock as PxLock, User as PxUser, KeyRound as PxKey, UserPlus as PxUserPlus } from 'lucide-react';
@@ -265,7 +266,7 @@ const GlobalStyles = () => (
    API + SOCKET CONTEXT
    ════════════════════════════════════════════════════════════ */
 // Point this at your deployed backend (matches server.js CORS origins).
-const API_BASE = (((typeof import.meta !== 'undefined' && import.meta.env?.VITE_API_URL) || 'http://localhost:10000').replace(/\/api\/?$/, ''));
+const API_BASE = API_BASE_URL.replace(/\/api\/?$/, '');
 const BRAND_LOGO = '/pratyeksha-logo.png';
 
 const api = axios.create({ baseURL: API_BASE });
@@ -4815,7 +4816,7 @@ export function OwnerLauncher() {
   }, [navigate]);
 
   const go = () => {
-    // Outlet ids are lower-case with no spaces; a pasted "Jay Ambe " or a stray "/" made a wrong or broken URL.
+    // Outlet ids are lower-case with no spaces; a pasted "Cafe Aroma " or a stray "/" made a wrong or broken URL.
     const id = outletInput.trim().toLowerCase().replace(/\s+/g, '_');
     if (id) navigate(`/owner/${encodeURIComponent(id)}/dashboard`);
   };
@@ -4834,7 +4835,7 @@ export function OwnerLauncher() {
         <div style={{ fontSize: 16, fontWeight: 800, marginBottom: 4 }}>Welcome to Pratyeksha Owner</div>
         <div style={{ fontSize: 12, color: T.textLow, marginBottom: 20, lineHeight: 1.6 }}>Enter your outlet ID to open your dashboard. You'll only need to do this once on this device.</div>
         <input value={outletInput} onChange={e => setOutletInput(e.target.value)} onKeyDown={e => e.key === 'Enter' && go()}
-          placeholder="e.g. jay_ambe_fusion" style={{ ...inputStyle, textAlign: 'center', marginBottom: 14 }} autoFocus />
+          placeholder="Your outlet ID, e.g. cafe_aroma" style={{ ...inputStyle, textAlign: 'center', marginBottom: 14 }} autoFocus />
         <PrimaryBtn icon={ChevronRight} onClick={go} disabled={!outletInput.trim()} style={{ width: '100%', justifyContent: 'center' }}>Open Dashboard</PrimaryBtn>
       </Card>
     </div>

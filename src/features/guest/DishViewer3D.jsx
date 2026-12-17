@@ -16,13 +16,14 @@ const MotionDiv = motion.div;
 import { ChevronLeft, RotateCw, Focus, Box, Play, Pause, Square, Volume2, Flame, Users, Tag, ChefHat, Crown, TriangleAlert, RefreshCw, Hand } from 'lucide-react';
 import { ensureModelViewer } from './modelViewer.js';
 import { useDishVoice, VOICE_LANGS, descriptionFor } from './dishVoice.js';
+import { useFocusTrap, announce } from '../../shared/lib/a11y.js';
 
 const GOLD = '#d3bfa2';
 
 // ── labels ──
 const UI = {
-  en: { close: 'Close 3D view', rotate: 'Auto-rotate', reset: 'Reset view', ar: 'View on your table', hint: 'Drag to rotate · pinch to zoom', loading: 'Loading 3D dish…', loadingModel: 'Preparing the dish…', slow: 'Still working, the model is a big one…', libFail: "The 3D viewer couldn't load", modelFail: "This dish's 3D model couldn't load", failHelp: 'Check your connection and try again.', retry: 'Try again', none: 'No 3D preview for this dish yet', scroll: 'Scroll for details', about: 'About this dish', ingredients: 'Key ingredients', veg: 'Veg', nonveg: 'Non-veg', serves: 'Serves', spice: 'Spice', half: 'Half', full: 'Full', best: 'Bestseller', chef: "Chef's special", chefSay: "My personal favourite, you'll love the flavours." },
-  mr: { close: '३डी दृश्य बंद करा', rotate: 'आपोआप फिरवा', reset: 'दृश्य रीसेट करा', ar: 'तुमच्या टेबलवर पाहा', hint: 'फिरवण्यासाठी ओढा · झूमसाठी पिंच करा', loading: '३डी पदार्थ लोड होत आहे…', loadingModel: 'पदार्थ तयार होत आहे…', slow: 'थोडा वेळ लागतोय, मॉडेल मोठे आहे…', libFail: '३डी व्ह्यूअर लोड झाला नाही', modelFail: 'या पदार्थाचे ३डी मॉडेल लोड झाले नाही', failHelp: 'इंटरनेट तपासा आणि पुन्हा प्रयत्न करा.', retry: 'पुन्हा प्रयत्न करा', none: 'या पदार्थाचा ३डी प्रीव्ह्यू अजून नाही', scroll: 'तपशीलासाठी स्क्रोल करा', about: 'या पदार्थाबद्दल', ingredients: 'मुख्य घटक', veg: 'शाकाहारी', nonveg: 'मांसाहारी', serves: 'जणांसाठी', spice: 'तिखटपणा', half: 'अर्धा', full: 'पूर्ण', best: 'बेस्टसेलर', chef: 'शेफ स्पेशल', chefSay: 'माझा आवडता पदार्थ, चव नक्की आवडेल.' },
+  en: { views: 'Views', vFront: 'Front', vTop: 'Top', vAngle: 'Angled', b3d: '3D model', bLoad: 'Loading 3D…', bImg: 'Image preview', bNone: 'Preview unavailable', ready3d: '3D view ready. Drag to turn the dish.', close: 'Close 3D view', rotate: 'Auto-rotate', reset: 'Reset view', ar: 'View on your table', hint: 'Drag to rotate · pinch to zoom', loading: 'Loading 3D dish…', loadingModel: 'Preparing the dish…', slow: 'Still working, the model is a big one…', libFail: "The 3D viewer couldn't load", modelFail: "This dish's 3D model couldn't load", failHelp: 'Check your connection and try again.', retry: 'Try again', none: 'No 3D preview for this dish yet', scroll: 'Scroll for details', about: 'About this dish', ingredients: 'Key ingredients', veg: 'Veg', nonveg: 'Non-veg', serves: 'Serves', spice: 'Spice', half: 'Half', full: 'Full', best: 'Bestseller', chef: "Chef's special", chefSay: "My personal favourite, you'll love the flavours." },
+  mr: { views: 'दृश्य', vFront: 'समोर', vTop: 'वरून', vAngle: 'तिरके', b3d: '३डी मॉडेल', bLoad: '३डी लोड होत आहे…', bImg: 'फोटो पूर्वावलोकन', bNone: 'पूर्वावलोकन उपलब्ध नाही', ready3d: '३डी दृश्य तयार. पदार्थ फिरवण्यासाठी ओढा.', close: '३डी दृश्य बंद करा', rotate: 'आपोआप फिरवा', reset: 'दृश्य रीसेट करा', ar: 'तुमच्या टेबलवर पाहा', hint: 'फिरवण्यासाठी ओढा · झूमसाठी पिंच करा', loading: '३डी पदार्थ लोड होत आहे…', loadingModel: 'पदार्थ तयार होत आहे…', slow: 'थोडा वेळ लागतोय, मॉडेल मोठे आहे…', libFail: '३डी व्ह्यूअर लोड झाला नाही', modelFail: 'या पदार्थाचे ३डी मॉडेल लोड झाले नाही', failHelp: 'इंटरनेट तपासा आणि पुन्हा प्रयत्न करा.', retry: 'पुन्हा प्रयत्न करा', none: 'या पदार्थाचा ३डी प्रीव्ह्यू अजून नाही', scroll: 'तपशीलासाठी स्क्रोल करा', about: 'या पदार्थाबद्दल', ingredients: 'मुख्य घटक', veg: 'शाकाहारी', nonveg: 'मांसाहारी', serves: 'जणांसाठी', spice: 'तिखटपणा', half: 'अर्धा', full: 'पूर्ण', best: 'बेस्टसेलर', chef: 'शेफ स्पेशल', chefSay: 'माझा आवडता पदार्थ, चव नक्की आवडेल.' },
 };
 
 const VOICE_UI = {
@@ -62,6 +63,10 @@ const CSS = `
 .pxv-scroll{flex:1;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
 
 /* stage */
+.pxv-poster{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.9;transition:opacity .7s ease;z-index:0;pointer-events:none}.pxv-poster.gone{opacity:0}.pxv-poster.dim{opacity:.55}
+.pxv-stage.has-poster .pxv-state{background:linear-gradient(180deg,rgba(7,7,7,.35),rgba(7,7,7,.72))}
+.pxv-badge{position:absolute;top:12px;left:14px;z-index:9;display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 11px;border-radius:99px;font-size:.68rem;font-weight:700;letter-spacing:.04em;background:rgba(13,10,7,.62);border:1px solid rgba(211,191,162,.28);color:#e9dcc6;backdrop-filter:blur(6px)}
+.pxv-views{display:inline-flex;gap:6px;align-items:center;flex-wrap:wrap}.pxv-views>span{font-size:.72rem;font-weight:600;color:rgba(243,236,225,.55);margin-right:2px}
 .pxv-stage{position:relative;width:100%;height:min(52vh,460px);min-height:290px;background:radial-gradient(ellipse at 50% 55%,#2a2116 0%,#0d0a07 62%,#070707 100%)}
 .pxv-stage model-viewer{display:block;width:100%;height:100%;--poster-color:transparent;--progress-bar-color:transparent;background:transparent;outline:none}
 .pxv-ctrls{position:absolute;top:14px;right:14px;display:flex;flex-direction:column;gap:10px;z-index:6}
@@ -218,7 +223,14 @@ export default function DishViewer3D({ item, language = 'en', primaryColor, rest
   const [slow, setSlow] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [rotating, setRotating] = useState(() => !(typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches));
-  const [hintOn, setHintOn] = useState(true);
+  const hintSeen = () => { try { return localStorage.getItem('pxv_hint_seen') === '1'; } catch { return false; } };
+  const [hintOn, setHintOn] = useState(() => !hintSeen());
+  const [view, setView] = useState('');
+  const [posterOk, setPosterOk] = useState(true);
+  const rotatingRef = useRef(true);
+  const idleTimer = useRef(0);
+  const posterUrl = typeof item.imageUrl === 'string' && /^https:\/\//i.test(item.imageUrl) && posterOk ? item.imageUrl : '';
+  const rootRef = useRef(null);
   const [arOk, setArOk] = useState(false);
   useEffect(() => { if (model !== 'ready') return undefined; const chk = () => { try { setArOk(!!viewerRef.current?.canActivateAR); } catch { setArOk(false); } }; const ids = [0, 350, 1000, 2200].map((d) => setTimeout(chk, d)); return () => ids.forEach(clearTimeout); }, [model, attempt]);
 
@@ -237,7 +249,14 @@ export default function DishViewer3D({ item, language = 'en', primaryColor, rest
     const onLoad = () => { setModel('ready'); setProgress(1); };
     const onErr = () => setModel('fail');
     const onProg = (e) => setProgress(e.detail?.totalProgress ?? 0);
-    const onCam = (e) => { if (e.detail?.source === 'user-interaction') setHintOn(false); };
+    // While a finger or mouse is on the dish, stop the auto-spin; resume a few seconds after the last touch (only if the guest has it switched on).
+    const onCam = (e) => {
+      if (e.detail?.source !== 'user-interaction') return;
+      setHintOn(false); setView('');
+      try { el.autoRotate = false; } catch { /* element not ready */ }
+      clearTimeout(idleTimer.current);
+      idleTimer.current = setTimeout(() => { try { el.autoRotate = rotatingRef.current; } catch { /* closed */ } }, 4500);
+    };
     el.addEventListener('load', onLoad);
     el.addEventListener('error', onErr);
     el.addEventListener('progress', onProg);
@@ -250,13 +269,17 @@ export default function DishViewer3D({ item, language = 'en', primaryColor, rest
       el.removeEventListener('error', onErr);
       el.removeEventListener('progress', onProg);
       el.removeEventListener('camera-change', onCam);
-      clearTimeout(slowTimer); clearTimeout(failTimer);
+      clearTimeout(slowTimer); clearTimeout(failTimer); clearTimeout(idleTimer.current);
+      try { el.removeAttribute('src'); } catch { /* already gone */ } // release the model and its textures when the viewer closes or retries
     };
   }, [lib, attempt]);
 
   // auto-rotate via the element property (a "false" attribute would still count as on)
-  useEffect(() => { const el = viewerRef.current; if (el && lib === 'ok') el.autoRotate = rotating; }, [rotating, lib, model]);
+  useEffect(() => { rotatingRef.current = rotating; const el = viewerRef.current; if (el && lib === 'ok') el.autoRotate = rotating; }, [rotating, lib, model]);
+  // the gesture hint is shown once on this device, then remembered, so it never keeps covering the dish
   useEffect(() => { if (!hintOn) return undefined; const id = setTimeout(() => setHintOn(false), 7000); return () => clearTimeout(id); }, [hintOn]);
+  useEffect(() => { if (!hintOn && model === 'ready') { try { localStorage.setItem('pxv_hint_seen', '1'); } catch { /* private mode */ } } }, [hintOn, model]);
+  useEffect(() => { if (model === 'ready') announce(ui.ready3d); }, [model, ui.ready3d]);
 
   // model-viewer remembers a failed model per URL and never re-requests it. A "#retryN" suffix gives a fresh cache key but is
   // never sent to the server, so signed (S3 / Cloudinary) URLs keep working.
@@ -264,9 +287,21 @@ export default function DishViewer3D({ item, language = 'en', primaryColor, rest
 
   const retry = () => { setLib('loading'); setModel('loading'); setProgress(0); setSlow(false); setAttempt((n) => n + 1); };
 
+  // Camera presets: front, top, three-quarter. The dish keeps its own scale and target; only the angle changes.
+  const PRESETS = { front: '0deg 82deg auto', top: '0deg 8deg auto', angle: '38deg 62deg auto' };
+  const goView = (name) => {
+    const el = viewerRef.current;
+    if (!el || !PRESETS[name]) return;
+    el.cameraOrbit = PRESETS[name];
+    try { el.autoRotate = false; } catch { /* ignore */ }
+    clearTimeout(idleTimer.current);
+    idleTimer.current = setTimeout(() => { try { el.autoRotate = rotatingRef.current; } catch { /* closed */ } }, 6000);
+    setView(name); setHintOn(false);
+  };
   const resetView = () => {
     const el = viewerRef.current;
     if (!el) return;
+    setView('');
     el.cameraOrbit = 'auto auto auto';
     el.cameraTarget = 'auto auto auto';
     el.fieldOfView = 'auto';
@@ -276,7 +311,7 @@ export default function DishViewer3D({ item, language = 'en', primaryColor, rest
 
   // ── voice ──
   const voice = useDishVoice();
-  const [voiceLang, setVoiceLang] = useState(appCode);
+  const [voiceLang, setVoiceLang] = useState(() => { try { const v = sessionStorage.getItem('pxv_voice_lang'); return v && VOICE_UI[v] ? v : appCode; } catch { return appCode; } });
   const vui = VOICE_UI[voiceLang];
   const speakNow = useCallback((code) => voice.speak(item, code, { restaurantName, pairing: getPairing ? getPairing(item) : null }), [voice, item, restaurantName, getPairing]);
   const pickLang = (code) => {
@@ -284,6 +319,7 @@ export default function DishViewer3D({ item, language = 'en', primaryColor, rest
     const wasActive = voice.status !== 'idle';
     voice.stop();
     setVoiceLang(code);
+    try { sessionStorage.setItem('pxv_voice_lang', code); } catch { /* private mode */ }
     if (wasActive) setTimeout(() => speakNow(code), 120); // keep listening, now in the new language
   };
   const onPlay = () => {
@@ -303,13 +339,7 @@ export default function DishViewer3D({ item, language = 'en', primaryColor, rest
   // keyboard + focus
   const closeRef = useRef(null);
   useEffect(() => { closeRef.current?.focus({ preventScroll: true }); }, []);
-  const onCloseRef = useRef(onClose);
-  useEffect(() => { onCloseRef.current = onClose; }); // the parent may pass a new function every render; the key listener must not be re-bound for it
-  useEffect(() => {
-    const onKey = (e) => { if (e.key === 'Escape') onCloseRef.current?.(); };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, []);
+  useFocusTrap(rootRef, true, onClose); // Tab stays inside the viewer, Escape closes it, focus goes back to the dish card
 
   // ── data for the page ──
   const title = (language === 'mr' && item.name_mr) || item.name;
@@ -332,6 +362,7 @@ export default function DishViewer3D({ item, language = 'en', primaryColor, rest
 
   return (
     <MotionDiv
+      ref={rootRef}
       className="pxv-root"
       role="dialog" aria-modal="true" aria-label={title}
       style={{ '--pxv-accent': primaryColor || GOLD }}
@@ -354,7 +385,11 @@ export default function DishViewer3D({ item, language = 'en', primaryColor, rest
       </header>
 
       <div className="pxv-scroll">
-        <section className="pxv-stage">
+        <section className={`pxv-stage${posterUrl ? ' has-poster' : ''}`}>
+          {posterUrl && (
+            <img className={`pxv-poster${lib === 'ok' && model === 'ready' ? ' gone' : lib === 'ok' && model === 'loading' ? '' : ' dim'}`} src={posterUrl} alt="" aria-hidden="true" decoding="async" onError={() => setPosterOk(false)} />
+          )}
+          <span className="pxv-badge" role="status">{lib === 'ok' && model === 'ready' ? <Box size={12} /> : null}{lib === 'ok' && model === 'ready' ? ui.b3d : lib === 'loading' || (lib === 'ok' && model === 'loading') ? ui.bLoad : posterUrl ? ui.bImg : ui.bNone}</span>
           {lib === 'none' && (
             <div className="pxv-state"><Box size={34} color={GOLD} style={{ opacity: 0.7 }} /><b>{ui.none}</b></div>
           )}
@@ -384,7 +419,13 @@ export default function DishViewer3D({ item, language = 'en', primaryColor, rest
           {lib === 'ok' && model === 'ready' && (
             <>
               <div className="pxv-dock">
-                <p className="pxv-cap"><Hand size={13} />{ui.hint}</p>
+                {hintOn && <p className="pxv-cap"><Hand size={13} />{ui.hint}</p>}
+                <div className="pxv-views" role="group" aria-label={ui.views}>
+                  <span>{ui.views}</span>
+                  {[['front', ui.vFront], ['top', ui.vTop], ['angle', ui.vAngle]].map(([k, l]) => (
+                    <button key={k} type="button" className="pxv-pill" aria-pressed={view === k} onClick={() => goView(k)}>{l}</button>
+                  ))}
+                </div>
                 <div className="pxv-dockrow">
                   <button type="button" className="pxv-pill" aria-pressed={rotating} onClick={() => setRotating((v) => !v)}><RotateCw size={16} />{ui.rotate}</button>
                   <button type="button" className="pxv-pill" onClick={resetView}><Focus size={16} />{ui.reset}</button>

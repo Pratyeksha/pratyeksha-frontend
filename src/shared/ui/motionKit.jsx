@@ -4,13 +4,14 @@
  *  - every primitive respects prefers-reduced-motion (MotionRoot + per-hook checks)
  *  - viewport reveals run once; nothing animates layout properties
  */
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   motion, useReducedMotion, useInView, useMotionValue,
   useSpring, useScroll, useTransform, animate,
 } from 'framer-motion';
 
-import { EASE_OUT } from './motionTokens.js';
+import { EASE_OUT, DURATION } from './motionTokens.js';
+import { announce, prefersReducedMotion } from '../lib/a11y.js';
 
 export { MotionRoot } from './MotionRoot.jsx';
 
@@ -100,3 +101,62 @@ export function Parallax({ children, distance = 40, className, style }) {
   return <motion.div ref={ref} className={className} style={reduce ? style : { ...style, y }}>{children}</motion.div>;
 }
 
+
+
+/** A number that glides from its previous value to the new one whenever `value` changes (cart totals, live KPIs).
+ *  Unlike AnimatedNumber it does not wait to scroll into view and never restarts from zero, so use it for values that change while visible.
+ *  Screen readers get the final figure via aria-label; reduced motion writes the new value at once. */
+export function LiveNumber({ value, format, duration = 0.6, className, style, prefix = '', suffix = '' }) {
+  const ref = useRef(null);
+  const [first] = useState(() => Number(value) || 0); // what the first paint shows; later values are written straight into the node
+  const prev = useRef(first);
+  const fmt = format || ((n) => Math.round(n).toLocaleString('en-IN'));
+  const target = Number(value) || 0;
+  useEffect(() => {
+    const node = ref.current;
+    if (!node) return undefined;
+    const write = (n) => { node.textContent = `${prefix}${fmt(n)}${suffix}`; };
+    if (prefersReducedMotion() || prev.current === target) { write(target); prev.current = target; return undefined; }
+    const controls = animate(prev.current, target, { duration, ease: EASE_OUT, onUpdate: (n) => { prev.current = n; write(n); }, onComplete: () => { prev.current = target; write(target); } });
+    return () => controls.stop();
+    // fmt is stable enough for display purposes; re-run only when the target changes
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [target, duration, prefix, suffix]);
+  return <span ref={ref} className={className} style={style} aria-label={`${prefix}${fmt(target)}${suffix}`}>{`${prefix}${fmt(first)}${suffix}`}</span>;
+}
+
+/** A button that shows what is really happening: idle -> loading -> success | error. While loading it ignores taps (no double submit)
+ *  and says so with aria-busy. The parent owns `status`; this component never decides whether something succeeded.
+ *  labels: { idle, loading, success, error }. Calls onClick only from the idle or error state. */
+export function StateButton({ status = 'idle', labels, onClick, disabled = false, className, style, type = 'button', announceChanges = true, children }) {
+  const last = useRef(status);
+  useEffect(() => {
+    if (!announceChanges || last.current === status) { last.current = status; return; }
+    last.current = status;
+    if (status === 'loading' && labels?.loading) announce(labels.loading);
+    if (status === 'success' && labels?.success) announce(labels.success);
+    if (status === 'error' && labels?.error) announce(labels.error, 'assertive');
+  }, [status, labels, announceChanges]);
+  const busy = status === 'loading';
+  const text = (labels && labels[status]) || children;
+  const icon = busy
+    ? <svg className="sb-ic sb-spin" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-6.2-8.55" /></svg>
+    : status === 'success'
+      ? <svg className="sb-ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path className="sb-tick" d="M5 12.5l4.5 4.5L19 7.5" /></svg>
+      : status === 'error'
+        ? <svg className="sb-ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" aria-hidden="true"><path d="M12 7v6M12 17h.01" /></svg>
+        : null;
+  return (
+    <button type={type} className={`sb sb--${status}${className ? ' ' + className : ''}`} style={style} aria-busy={busy || undefined}
+      aria-disabled={busy || undefined} disabled={disabled}
+      onClick={(e) => { if (busy || status === 'success') { e.preventDefault(); return; } onClick?.(e); }}>
+      <style>{`.sb{display:inline-flex;align-items:center;justify-content:center;gap:8px;transition:background ${DURATION.base}s,opacity ${DURATION.fast}s,transform ${DURATION.fast}s}
+.sb--loading{cursor:progress;opacity:.85}.sb--success{cursor:default}.sb-spin{animation:sbspin .8s linear infinite}
+.sb-tick{stroke-dasharray:24;stroke-dashoffset:24;animation:sbtick .4s ${DURATION.fast}s ease-out forwards}
+@keyframes sbspin{to{transform:rotate(360deg)}}@keyframes sbtick{to{stroke-dashoffset:0}}
+@media (prefers-reduced-motion:reduce){.sb-spin{animation:none}.sb-tick{animation:none;stroke-dashoffset:0}}
+:root[data-reduce-motion] .sb-spin{animation:none}:root[data-reduce-motion] .sb-tick{animation:none;stroke-dashoffset:0}`}</style>
+      {icon}<span>{text}</span>
+    </button>
+  );
+}

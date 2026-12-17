@@ -38,6 +38,7 @@ import EditBooking from './EditBooking.jsx';
 import BookingConfirm from './BookingConfirm.jsx';
 
 import SpoonForkIcon from '../../shared/ui/SpoonForkIcon.jsx';
+import { announce, useFocusTrap } from '../../shared/lib/a11y.js';
 import UpiPay from './UpiPay.jsx';
 import { decideEntry } from './sessionPolicy.js';
 import { recommendPairings } from './pairing.js';
@@ -349,6 +350,8 @@ const PratyekshaPremiumMenu = () => {
   const [lastMealHidden, setLastMealHidden] = useState(false);
   const surpriseTimers = useRef([]);
   const [sideOpen, setSideOpen] = useState(false);
+  const sideRef = useRef(null);
+  useFocusTrap(sideRef, sideOpen, () => setSideOpen(false)); // Tab stays in the panel, Escape closes it, focus returns to the menu button
   useEffect(() => { if (!sideOpen) return undefined; const prev = document.body.style.overflow; document.body.style.overflow = 'hidden'; const k = (e) => { if (e.key === 'Escape') setSideOpen(false); }; window.addEventListener('keydown', k); return () => { document.body.style.overflow = prev; window.removeEventListener('keydown', k); }; }, [sideOpen]);
   
   const [filterVegOnly, setFilterVegOnly] = useState(true);
@@ -446,6 +449,9 @@ useEffect(() => { cartRef.current = cart; }, [cart]);
   const [isWaiterModalOpen, setIsWaiterModalOpen] = useState(false);
   const [waiterCounts, setWaiterCounts] = useState({ spoon: 0, fork: 0, plates: 0, tissue: 0 });
 const [orderEta, setOrderEta] = useState(null);
+// When the kitchen's estimate moves by 90 s or more, show "was X min, now Y min" for a few seconds (and tell screen readers) instead of silently swapping the number.
+const [etaShift, setEtaShift] = useState(null);
+const prevEtaRef = useRef(null);
 const [etaNow, setEtaNow] = useState(() => Date.now());   // re-renders the countdown every few seconds
 const etaRefreshRef = useRef(null);
   const [hasPlacedInitialOrder, setHasPlacedInitialOrder] = useState(false);
@@ -466,6 +472,25 @@ const etaRefreshRef = useRef(null);
 const [isPlacingOrder, _setIsPlacingOrder] = useState(false);
 const placingRef = useRef(false);
 const setIsPlacingOrder = (v) => { placingRef.current = !!v; _setIsPlacingOrder(!!v); };
+// Screen readers hear when an order is being sent and when it has been accepted (a new placed order appears).
+const prevPlacedCount = useRef(0);
+useEffect(() => { if (isPlacingOrder) announce(language === 'mr' ? 'ऑर्डर पाठवत आहे' : 'Sending your order'); }, [isPlacingOrder, language]);
+useEffect(() => {
+  if (placedOrders.length > prevPlacedCount.current && prevPlacedCount.current >= 0 && placedOrders.length > 0) announce(language === 'mr' ? 'ऑर्डर किचनला पाठवला गेला' : 'Your order was sent to the kitchen');
+  prevPlacedCount.current = placedOrders.length;
+}, [placedOrders.length, language]);
+useEffect(() => {
+  const cur = orderEta?.etaSeconds;
+  const prev = prevEtaRef.current;
+  prevEtaRef.current = cur != null ? orderEta : null;
+  if (cur == null || !prev || prev.etaSeconds == null) return undefined;
+  const projected = etaLeftSeconds(prev, Date.now());
+  if (projected == null || Math.abs(cur - projected) < 90) return undefined;
+  const shift = { from: Math.max(1, Math.round(projected / 60)), to: Math.max(1, Math.round(cur / 60)), later: cur > projected };
+  const t1 = setTimeout(() => { setEtaShift(shift); announce(language === 'mr' ? `अंदाजित वेळ ${shift.to} मिनिटे` : `Estimated time is now ${shift.to} minutes`); }, 0);
+  const t2 = setTimeout(() => setEtaShift(null), 9000);
+  return () => { clearTimeout(t1); clearTimeout(t2); };
+}, [orderEta, language]);
 // The "order placed" screen auto-hides, but each placement used to start its own uncancelled timer: a second order placed
 // within 60 s had its confirmation screen dismissed early by the FIRST order's timer (and timers fired after unmount).
 const placedScreenTimer = useRef(null);
@@ -931,7 +956,7 @@ return () => {
 
 useEffect(() => {
   let cancelled = false;
-  const activeTenant = urlTenantId || 'jay_ambe_fusion';
+  const activeTenant = urlTenantId || '';
   setTenantId(activeTenant);
   const params = new URLSearchParams(window.location.search);
   const tableParam = params.get('table');
@@ -2286,6 +2311,7 @@ const headerRight = (rd) => {
 };
 
 // ── Shared order table ──
+const qtyLabel = (dir, item, lang) => { const n = (lang === 'mr' && item.name_mr) || item.name || ''; return dir === '+' ? (lang === 'mr' ? `${n} एक वाढवा` : `Add one ${n}`) : (lang === 'mr' ? `${n} एक कमी करा` : `Remove one ${n}`); };
 const orderTableHTML = (items, totalAmount) => `
   <table class="order-table">
     <thead>
@@ -2734,12 +2760,12 @@ const notifyWaiter = async (serviceType = "Custom") => {
   }, [restaurantData?.name, tenantId, tableNumber]); // eslint-disable-line react-hooks/exhaustive-deps
   // Two gentle, once-only nudges: the 3D button (per device) and a forgotten tray (per visit).
   useEffect(() => {
-    if (!tableNumber || isLoading || !allMenuItems.some((m) => m.modelUrl)) return undefined;
+    if (!tableNumber || isLoading || activeModel || !allMenuItems.some((m) => m.modelUrl)) return undefined;
     let seen = true; try { seen = localStorage.getItem('px_3d_hint') === '1'; } catch { /* blocked */ }
     if (seen) return undefined;
     const id = window.setTimeout(() => { try { localStorage.setItem('px_3d_hint', '1'); } catch { /* blocked */ } fx.toast(language === 'mr' ? '3D बटण दाबा आणि पदार्थ तुमच्या टेबलवर पाहा' : 'Tap 3D to see a dish on your table'); }, 9000);
     return () => window.clearTimeout(id);
-  }, [tableNumber, isLoading, allMenuItems, language]);
+  }, [tableNumber, isLoading, allMenuItems, language, activeModel]);
   useEffect(() => {
     if (!tableNumber || totalItemsInCart === 0) return undefined;
     let done = false; const key = `px_tray_nudge_${tenantId}`;
@@ -5041,7 +5067,7 @@ if (qrCheck === 'unverified') {
       <header style={styles.header} className="px-head">
         <div className="px-hero">
           <div className="px-hero-txt">
-            <span className="px-eyebrow">{language === 'mr' ? 'मेनू' : 'The menu'}</span>
+            <span className="px-eyebrow">{tableNumber && !isCounterScan ? `${language === 'mr' ? 'टेबल' : 'Table'} ${tableNumber} · ` : ''}{language === 'mr' ? 'मेनू' : 'The menu'}</span>
             <h1 className="px-h1" data-len={(() => { const n = String(restaurantData?.name || '').length; return n > 26 ? 'xl' : n > 15 ? 'l' : 's'; })()} onClick={() => { window.scrollTo({ top: 0, behavior: 'smooth' }); }}>{restaurantData?.name || 'Restaurant'}</h1>
             <span className="px-rule" aria-hidden="true" />
           </div>
@@ -5054,7 +5080,7 @@ if (qrCheck === 'unverified') {
       {createPortal(
         <AnimatePresence>
           {sideOpen && (
-            <div className="sb-root" role="dialog" aria-modal="true" aria-label={language === 'mr' ? 'मेनू पॅनेल' : 'Menu panel'}>
+            <div ref={sideRef} className="sb-root" role="dialog" aria-modal="true" aria-label={language === 'mr' ? 'मेनू पॅनेल' : 'Menu panel'}>
               <motion.div className="sb-scrim" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setSideOpen(false)} />
               <motion.aside className="sb-panel" initial={{ x: '-102%' }} animate={{ x: 0 }} exit={{ x: '-102%' }} transition={{ type: 'spring', stiffness: 380, damping: 38 }}>
                 <div className="sb-top">
@@ -6004,10 +6030,10 @@ if (qrCheck === 'unverified') {
           <ServesTag n={item.servingSize} language={language} />
         </div>
         {cart[item._id] ? (
-          <div style={styles.counterRowSmall}>
-            <button type="button" onClick={() => removeFromCart(item._id)} style={styles.qtyBtnSmall}>-</button>
-            <span style={{ fontSize: '1rem', fontWeight: 800, minWidth: 24, textAlign: 'center' }}>{cart[item._id]}</span>
-            <button type="button" onClick={() => addToCart(item, 'Single')} style={styles.qtyBtnSmall}>+</button>
+          <div className="px-qty-in" role="group" style={styles.counterRowSmall}>
+            <button type="button" onClick={() => removeFromCart(item._id)} style={styles.qtyBtnSmall} aria-label={qtyLabel('-', item, language)}>-</button>
+            <span key={cart[item._id]} className="px-qty-n" aria-live="polite" style={{ fontSize: '1rem', fontWeight: 800, minWidth: 24, textAlign: 'center' }}>{cart[item._id]}</span>
+            <button type="button" onClick={() => addToCart(item, 'Single')} style={styles.qtyBtnSmall} aria-label={qtyLabel('+', item, language)}>+</button>
           </div>
         ) : (
           <button type="button" onClick={() => addToCart(item, 'Single')} style={styles.addBtnSmall}>{t[language].add}</button>
@@ -6022,10 +6048,10 @@ if (qrCheck === 'unverified') {
             </span>
           </span>
           {cart[`${item._id}-Half`] ? (
-            <div style={styles.counterRowSmall}>
-              <button type="button" onClick={() => removeFromCart(`${item._id}-Half`)} style={styles.qtyBtnSmall}>-</button>
-              <span style={{ fontSize: '1rem', fontWeight: 800, minWidth: 24, textAlign: 'center' }}>{cart[`${item._id}-Half`]}</span>
-              <button type="button" onClick={() => addToCart(item, 'Half')} style={styles.qtyBtnSmall}>+</button>
+            <div className="px-qty-in" role="group" style={styles.counterRowSmall}>
+              <button type="button" onClick={() => removeFromCart(`${item._id}-Half`)} style={styles.qtyBtnSmall} aria-label={qtyLabel('-', item, language)}>-</button>
+              <span key={cart[`${item._id}-Half`]} className="px-qty-n" aria-live="polite" style={{ fontSize: '1rem', fontWeight: 800, minWidth: 24, textAlign: 'center' }}>{cart[`${item._id}-Half`]}</span>
+              <button type="button" onClick={() => addToCart(item, 'Half')} style={styles.qtyBtnSmall} aria-label={qtyLabel('+', item, language)}>+</button>
             </div>
           ) : (
             <button type="button" onClick={() => addToCart(item, 'Half')} style={styles.addBtnSmall}>{t[language].addHalf}</button>
@@ -6041,10 +6067,10 @@ if (qrCheck === 'unverified') {
             <ServesTag n={item.servingSize} language={language} />
           </span>
           {cart[`${item._id}-Full`] ? (
-            <div style={styles.counterRowSmall}>
-              <button type="button" onClick={() => removeFromCart(`${item._id}-Full`)} style={styles.qtyBtnSmall}>-</button>
-              <span style={{ fontSize: '1rem', fontWeight: 800, minWidth: 24, textAlign: 'center' }}>{cart[`${item._id}-Full`]}</span>
-              <button type="button" onClick={() => addToCart(item, 'Full')} style={styles.qtyBtnSmall}>+</button>
+            <div className="px-qty-in" role="group" style={styles.counterRowSmall}>
+              <button type="button" onClick={() => removeFromCart(`${item._id}-Full`)} style={styles.qtyBtnSmall} aria-label={qtyLabel('-', item, language)}>-</button>
+              <span key={cart[`${item._id}-Full`]} className="px-qty-n" aria-live="polite" style={{ fontSize: '1rem', fontWeight: 800, minWidth: 24, textAlign: 'center' }}>{cart[`${item._id}-Full`]}</span>
+              <button type="button" onClick={() => addToCart(item, 'Full')} style={styles.qtyBtnSmall} aria-label={qtyLabel('+', item, language)}>+</button>
             </div>
           ) : (
             <button type="button" onClick={() => addToCart(item, 'Full')} style={styles.addBtnSmall}>{t[language].addFull}</button>
@@ -6355,6 +6381,11 @@ if (qrCheck === 'unverified') {
         <div style={{ color:'rgba(255,255,255,0.45)', fontSize:'0.66rem', marginTop:'3px' }}>
           {etaLabel(orderEta, etaNow, language)}{orderEta.aheadCount > 0 ? ` · ${orderEta.aheadCount} ${language === 'mr' ? 'ऑर्डर पुढे' : (orderEta.aheadCount === 1 ? 'order ahead' : 'orders ahead')}` : ''}
         </div>
+        {etaShift && (
+          <div role="status" style={{ marginTop:'6px', fontSize:'0.62rem', fontWeight:700, color: etaShift.later ? '#e6c08f' : '#a9d6b8', animation:'pxQtyN .4s ease both' }}>
+            {language === 'mr' ? `अंदाज बदलला: ${etaShift.from} मि. वरून ${etaShift.to} मि.` : `Estimate updated: ${etaShift.from} min \u2192 ${etaShift.to} min`}
+          </div>
+        )}
       </>
     ) : (
       <div style={{ color:'#d3bfa2', fontSize:'0.95rem', fontWeight:'800' }}>{etaLabel(orderEta, etaNow, language)}</div>
@@ -7247,6 +7278,7 @@ if (qrCheck === 'unverified') {
     pointerEvents: isPlacingOrder ? 'none' : 'auto'
   }}
   disabled={isPlacingOrder}
+  aria-busy={isPlacingOrder || undefined}
   onClick={
     isCounterScan
       ? counterMode === 'reservation' ? placeReservation : placeWaitlistOrder
@@ -7254,8 +7286,12 @@ if (qrCheck === 'unverified') {
   }
 >
             <span style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', justifyContent: 'center' }}>
-              {isCounterScan && <CheckCircle2 size={16} />}
-              {isCounterScan
+              {isPlacingOrder
+                ? <span aria-hidden="true" style={{ width: 16, height: 16, borderRadius: '50%', border: '2.5px solid rgba(20,17,12,.25)', borderTopColor: '#14110c', animation: 'pxspin .8s linear infinite', display: 'inline-block' }} />
+                : isCounterScan && <CheckCircle2 size={16} />}
+              {isPlacingOrder
+                ? (language === 'mr' ? 'पाठवत आहे…' : 'SENDING…')
+                : isCounterScan
                 ? counterMode === 'dine-in'
                   ? (language === 'mr' ? 'रांगेत ऑर्डर द्या' : 'PLACE WAITLIST ORDER')
                   : counterMode === 'reservation'

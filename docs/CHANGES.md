@@ -233,3 +233,22 @@ Frontend:
 - Everything is off for visitors who prefer reduced motion; the cursor and tilt only run with a mouse. Pages read the same without JavaScript.
 - Demo form (`/landing/demo`): tap options for business type, number of tables, what would help most (any), and best time to call; then name, mobile, business name (city optional). Email and free text removed; a progress bar fills as you go. Same API (`/demo-request`); choices are sent in `type`, `tables` and `message`. The quick form on the home page uses the same business-type options.
 - Site quality gate: JS size limit raised from 12 KB to 20 KB.
+
+## Deploy 42 — Production pass
+- Removed every `jay_ambe` name. Two were hidden fallbacks: the guest menu and operator portal opened "jay_ambe_fusion" when no restaurant was selected; both now start empty. Placeholders in the owner sign-in and master-admin onboarding forms are generic.
+- Owner app no longer falls back to `http://localhost:10000` in production; it uses the same API address logic as the other apps.
+- One demo form only: the home-page quick form is gone (the "Get started" band now links to `/landing/demo`). The demo form is two steps: tap options, then name, mobile and business name. Same `/demo-request` API.
+- Backend: new index `{tenantId, status, billDetails.headerDateStringIST}` for the owner reports; the all-outlets summary, finance, best-sellers and guest reports are cached for a few seconds to a minute per outlet set.
+- Checked: ESLint `no-undef` clean for the whole frontend; site checks 917/917; every backend file passes `node --check`; the backend starts with all routes registered (no database available in the test environment, so routes were not exercised).
+
+## Deploy 43 — Blueprint part 1: motion foundation, 3D viewer, order feedback
+- Shared: motion tokens (durations, staggers, distances, states, budgets); `a11y.js` (`announce`, `useFocusTrap`, `prefersReducedMotion`); `LiveNumber` and `StateButton` in motionKit; `MotionRoot` now also honours the in-app "reduce motion" switch. See `docs/MOTION.md`.
+- 3D viewer: 3D / image-preview / unavailable badge; dish photo as poster that fades into the model and stays as fallback; Front / Top / Angled views; auto-spin pauses while dragging and resumes after 4.5 s; gesture hint shown once per device; voice language kept for the session; focus trap with focus restored to the dish card; model released on close; "3D view ready" announced.
+- Order button shows a spinner and "Sending…" while the order is in flight (already blocked double taps); screen readers hear "Sending your order" and "Your order was sent to the kitchen".
+
+## Deploy 44 — Blueprint part 1 (continued): menu stepper, ETA changes, table identity, side panel focus
+- Dish cards: Add grows into the quantity stepper from the Add button's edge and the count pops on change; +/- buttons have spoken labels ("Add one Paneer Tikka") in English and Marathi.
+- Order tracking: when the kitchen's estimate moves by 90 s or more, "Estimate updated: 8 min -> 11 min" shows for a few seconds and is announced to screen readers (the number no longer swaps silently).
+- Menu header shows the table ("Table 5 · The menu") for table QR scans.
+- Side panel traps Tab, closes with Escape, and returns focus to the menu button.
+- The "Tap 3D" tip no longer appears while the 3D viewer is open; the viewer badge says "Loading 3D…" while the model loads.

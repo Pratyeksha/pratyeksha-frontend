@@ -123,9 +123,8 @@
       var pains = $$('input[name="pain"]:checked', form).map(function (c) { return c.value; });
       var slot = f('slot');
       var note = [pains.length ? 'Interested in: ' + pains.join(', ') + '.' : '', slot ? 'Best time to call: ' + slot + '.' : ''].filter(Boolean).join(' ');
-      if (kind === 'signup') { url = API + '/public/signup'; payload = { restaurant: f('restaurant'), owner: f('owner'), phone: digits(f('phone')), city: f('city'), type: f('type'), company: f('company') }; }
-      else { url = API + '/demo-request'; payload = { name: f('name'), business: f('business'), phone: digits(f('phone')), email: f('email'), type: f('type'), tables: f('tables'), city: f('city'), message: note || f('message'), website: f('website'), privacyConsent: true, consentVersion: CV }; }
-      if ((kind === 'signup' && payload.company) || (kind === 'demo' && payload.website)) { location.href = '/thank-you'; return; }   // a bot filled the hidden field: pretend success
+      { url = API + '/demo-request'; payload = { name: f('name'), business: f('business'), phone: digits(f('phone')), email: f('email'), type: f('type'), tables: f('tables'), city: f('city'), message: note || f('message'), website: f('website'), privacyConsent: true, consentVersion: CV }; }
+      if (payload.website) { location.href = '/thank-you'; return; }   // a bot filled the hidden field: pretend success
       form.classList.add('is-sending'); st.textContent = 'Sending\u2026';
       fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) })
         .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return { ok: r.ok, j: j }; }); })
@@ -153,14 +152,25 @@
   var fine = window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches;
   var clamp = function (v, a, b) { return Math.max(a, Math.min(b, v)); };
 
-  /* demo form: progress bar fills as the three required fields and the consent are completed (works with reduced motion too) */
-  $$('form .form-prog i').forEach(function (bar) {
-    var form = bar.closest('form'); var req = $$('input[required]', form);
-    var upd = function () {
-      var n = 0; req.forEach(function (el) { var ok = el.type === 'checkbox' ? el.checked : (el.name === 'phone' ? String(el.value).replace(/\D/g, '').length >= 10 : el.value.trim().length > 1); if (ok) n++; var f = el.closest('.fld'); if (f) f.classList.toggle('is-done', ok && el.type !== 'checkbox'); });
-      bar.style.transform = 'scaleX(' + (0.12 + 0.88 * (req.length ? n / req.length : 0)) + ')';
-    };
-    form.addEventListener('input', upd); form.addEventListener('change', upd); upd();
+  /* demo form: two steps (tap options, then contact details). Without JavaScript both steps simply show one after the other. */
+  $$('form.form--steps').forEach(function (form) {
+    var s1 = $('[data-step="1"]', form), s2 = $('[data-step="2"]', form), bar = $('.form-bar i', form), dots = $$('.steps-hd li', form);
+    function show(n, dir) {
+      form.style.setProperty('--dir', dir > 0 ? '26px' : '-26px');
+      s1.hidden = n !== 1; s2.hidden = n !== 2;
+      if (bar) bar.style.width = (n * 50) + '%';
+      dots.forEach(function (li, i) { li.classList.toggle('is-cur', i + 1 === n); li.classList.toggle('is-done', i + 1 < n); });
+      var first = $(n === 1 ? 'input[type="radio"]:checked' : 'input[name="name"]', form); if (first && n === 2) first.focus({ preventScroll: true });
+      var top = form.getBoundingClientRect().top; if (top < 0) window.scrollTo({ top: window.scrollY + top - 90, behavior: reduce ? 'auto' : 'smooth' });
+    }
+    function picked() {
+      var box = $('[data-picked]', form); if (!box) return; box.textContent = '';
+      var vals = [(form.elements.type || {}).value, (form.elements.tables || {}).value ? form.elements.tables.value + ' tables' : ''].concat($$('input[name="pain"]:checked', form).map(function (c) { return c.value; }));
+      vals.filter(Boolean).forEach(function (v) { var sp = d.createElement('span'); sp.textContent = v; box.appendChild(sp); });
+    }
+    s2.hidden = true;
+    $('[data-next]', form).addEventListener('click', function () { picked(); show(2, 1); });
+    $('[data-back]', form).addEventListener('click', function () { show(1, -1); });
   });
 
   if (reduce) return;

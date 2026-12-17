@@ -284,7 +284,7 @@ useEffect(() => {
   return () => clearInterval(id);
 }, []);
 
-  const tenantId = localStorage.getItem('active_tenant') || 'jay_ambe_fusion';
+  const tenantId = localStorage.getItem('active_tenant') || '';
   // Marketing > Directory Insights: guest-directory activity (views, searches, offer taps, timing) + marketing performance.
   const loadDiscovery = useCallback((days) => axios.get(`${BASE_URL}/operator/discovery/${tenantId}`, { params: { days } }).then(r => r.data), [tenantId]);
   const logoPath = '/pratyeksha-logo.png';

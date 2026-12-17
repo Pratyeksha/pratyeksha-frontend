@@ -546,3 +546,30 @@ h1 + .lead, h2 + .lead { margin-top: 22px; }
   .js h1 em, .js h2 em { animation: none; }
   .js .btn--primary { animation: none; }
 }
+
+/* ---- the one demo form: two steps ---- */
+.cta-card { background: var(--night-2); border: 1px solid var(--night-line); border-radius: var(--r-xl); padding: clamp(26px, 3vw, 40px); }
+.cta-card h3 { font: 400 1.9rem/1.1 var(--serif); margin-bottom: 10px; }
+.cta-card p { color: var(--on-night-muted); margin-bottom: 22px; }
+.cta-card .btn { width: 100%; background: var(--paper); color: var(--ink); }
+.cta-card small { display: block; text-align: center; margin-top: 14px; color: var(--on-night-muted); }
+.steps-hd { display: flex; gap: 10px; margin: 0 0 12px; padding: 0; list-style: none; }
+.steps-hd li { display: flex; align-items: center; gap: 9px; font-size: .8rem; font-weight: 600; color: var(--muted); flex: 1; }
+.steps-hd b { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-size: .78rem; border: 1px solid var(--line-2); background: var(--paper); transition: background .35s, color .35s, border-color .35s, transform .35s var(--ease); }
+.steps-hd li.is-cur { color: var(--ink); }
+.steps-hd li.is-cur b { background: var(--ink); color: var(--paper); border-color: var(--ink); transform: scale(1.08); }
+.steps-hd li.is-done b { background: var(--bronze); border-color: var(--bronze); color: #fff; }
+.form-bar { height: 4px; border-radius: 4px; background: var(--paper-3); overflow: hidden; margin-bottom: 22px; }
+.form-bar i { display: block; height: 100%; width: 50%; background: linear-gradient(90deg, var(--bronze-soft), var(--bronze)); border-radius: 4px; transition: width .6s var(--ease); }
+.form--steps h2 { font-size: 1.7rem; }
+.js .form--steps .fstep[hidden] { display: none; }
+.js .form--steps .fstep { animation: stepIn .55s var(--ease) both; }
+@keyframes stepIn { from { opacity: 0; transform: translateX(var(--dir, 26px)); } to { opacity: 1; transform: none; } }
+.form--steps [data-next] { margin-top: 6px; }
+.fstep-actions { display: grid; grid-template-columns: auto 1fr; gap: 10px; }
+.fstep-actions .btn { width: auto; }
+.fstep-actions .btn--primary { width: 100%; }
+.picked { display: flex; flex-wrap: wrap; gap: 6px; margin: -8px 0 18px; font-size: .78rem; }
+.picked span { padding: 5px 11px; border-radius: 999px; background: var(--bronze-wash); color: var(--bronze-ink); font-weight: 600; }
+.picked:empty { display: none; }
+@media (prefers-reduced-motion: reduce) { .js .form--steps .fstep { animation: none; } .form-bar i { transition: none; } }

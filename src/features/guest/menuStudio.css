@@ -296,3 +296,16 @@
 :root div[style*="position: fixed"][style*="flex-direction: column"][style*="bottom: 30px"]>div{width:46px!important;height:46px!important}
 :root div[style*="position: fixed"][style*="flex-direction: column"][style*="bottom: 30px"] svg{width:20px;height:20px}
 :root .px-traybar{right:76px!important}
+
+/* order button: spinner while the order is being sent */
+@keyframes pxspin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { [aria-busy="true"] > span > span[aria-hidden="true"] { animation: none !important; } }
+:root[data-reduce-motion] [aria-busy="true"] > span > span[aria-hidden="true"] { animation: none !important; }
+
+/* Add -> quantity stepper: the stepper grows out of the Add button's right edge, and the count pops when it changes */
+.px-qty-in { transform-origin: 100% 50%; animation: pxQtyIn .3s cubic-bezier(.22, 1, .36, 1) both; }
+.px-qty-n { display: inline-block; animation: pxQtyN .26s cubic-bezier(.22, 1, .36, 1); }
+@keyframes pxQtyIn { from { opacity: 0; transform: scaleX(.55); } to { opacity: 1; transform: none; } }
+@keyframes pxQtyN { 0% { transform: translateY(6px) scale(.8); opacity: .3; } 100% { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .px-qty-in, .px-qty-n { animation: none; } }
+:root[data-reduce-motion] .px-qty-in, :root[data-reduce-motion] .px-qty-n { animation: none; }
