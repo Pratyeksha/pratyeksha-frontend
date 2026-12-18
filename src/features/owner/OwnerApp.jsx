@@ -14,6 +14,8 @@
  */
 import StatusPage from '../../shared/ui/StatusPage.jsx';
 import React, { useState, useEffect, useCallback, useMemo, useRef, createContext, useContext, useId } from 'react';
+import { announce, useFocusTrap, useStaffA11y } from '../../shared/lib/a11y.js';
+import CommandPalette from '../../shared/ui/CommandPalette.jsx';
 import SupportContact from '../auth/SupportContact.jsx';
 import { Routes, Route, NavLink, useParams, useNavigate, Navigate, useLocation } from 'react-router-dom';
 import axios from 'axios';
@@ -359,21 +361,21 @@ function OwnerProvider({ tenantId, children }) {
     try {
       const m = /[#&]viewas=([^&]+)/.exec(window.location.hash || '');
       if (m) { stored = decodeURIComponent(m[1]); viaSupport = true; }
-    } catch (e) {}
-    if (!viaSupport) { try { stored = localStorage.getItem(tokenKeyFor(outlet)); } catch (e) {} }
+    } catch { /* ignore */ }
+    if (!viaSupport) { try { stored = localStorage.getItem(tokenKeyFor(outlet)); } catch { /* ignore */ } }
     // One owner account for a multi-outlet business: a login saved for another outlet of the same group already opens this one.
     if (!stored && !viaSupport) {
       let keys = [];
-      try { keys = Object.keys(localStorage).filter(k => k.startsWith('pratyeksha_owner_token_') && k !== tokenKeyFor(outlet)); } catch (e) {}
+      try { keys = Object.keys(localStorage).filter(k => k.startsWith('pratyeksha_owner_token_') && k !== tokenKeyFor(outlet)); } catch { /* ignore */ }
       for (const k of keys) {
         let t = null;
-        try { t = localStorage.getItem(k); } catch (e) {}
+        try { t = localStorage.getItem(k); } catch { /* ignore */ }
         if (!t) continue;
         try {
           const g = await axios.get(`${API_BASE}/api/owner/group/outlets`, { headers: { Authorization: `Bearer ${t}` }, timeout: 8000 });
           if (cancelled()) return;
-          if ((g.data?.outlets || []).some(o => o.tenantId === outlet)) { stored = t; try { localStorage.setItem(tokenKeyFor(outlet), t); } catch (e) {} break; }
-        } catch (e) { /* that saved login is not usable: try the next one */ }
+          if ((g.data?.outlets || []).some(o => o.tenantId === outlet)) { stored = t; try { localStorage.setItem(tokenKeyFor(outlet), t); } catch { /* ignore */ } break; }
+        } catch { /* that saved login is not usable: try the next one */ }
       }
     }
     setSupportView(false);
@@ -406,7 +408,7 @@ function OwnerProvider({ tenantId, children }) {
           return;
         }
         applyAuthHeader(null);
-        if (!viaSupport) { try { localStorage.removeItem(tokenKeyFor(outlet)); } catch (e2) {} }
+        if (!viaSupport) { try { localStorage.removeItem(tokenKeyFor(outlet)); } catch { /* ignore */ } }
       }
     }
     try {
@@ -429,7 +431,7 @@ function OwnerProvider({ tenantId, children }) {
   useEffect(() => { resolveAuth(); }, [resolveAuth]);
 
   const completeAuth = useCallback((token, name) => {
-    try { localStorage.setItem(tokenKeyFor(outlet), token); } catch (e) {}
+    try { localStorage.setItem(tokenKeyFor(outlet), token); } catch { /* ignore */ }
     applyAuthHeader(token);
     setAuthToken(token);
     setOwnerName(name || '');
@@ -437,7 +439,7 @@ function OwnerProvider({ tenantId, children }) {
   }, [outlet]);
 
   const logout = useCallback(() => {
-    try { localStorage.removeItem(tokenKeyFor(outlet)); } catch (e) {}
+    try { localStorage.removeItem(tokenKeyFor(outlet)); } catch { /* ignore */ }
     applyAuthHeader(null);
     setAuthToken(null);
     setAuthStatus('needsLogin');
@@ -507,7 +509,7 @@ function OwnerProvider({ tenantId, children }) {
   // Remember the active outlet so relaunching the installed app (which opens
   // at the generic /owner/ start_url) can jump straight back to it.
   useEffect(() => {
-    if (outlet && authStatus === 'authed') { try { localStorage.setItem(LAST_TENANT_KEY, outlet); } catch (e) {} }
+    if (outlet && authStatus === 'authed') { try { localStorage.setItem(LAST_TENANT_KEY, outlet); } catch { /* ignore */ } }
   }, [outlet, authStatus]);
 
   const value = useMemo(() => ({
@@ -1030,16 +1032,12 @@ const Toggle = ({ checked, onChange }) => (
 
 const Modal = ({ open, onClose, title, children, width = 420 }) => {
   const downOnBackdrop = useRef(false);
-  useEffect(() => {
-    if (!open) return undefined;
-    const onKey = (e) => { if (e.key === 'Escape') onClose?.(); };
-    document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
-  }, [open, onClose]);
+  const dlgRef = useRef(null);
+  useFocusTrap(dlgRef, !!open, () => onClose?.());
   return (
     <AnimatePresence>
       {open && (
-        <Motion.div key="modal" className="pown-modal-bg" role="dialog" aria-modal="true" aria-label={typeof title === 'string' ? title : undefined}
+        <Motion.div key="modal" ref={dlgRef} className="pown-modal-bg" role="dialog" aria-modal="true" aria-label={typeof title === 'string' ? title : undefined}
           initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.18 }}
           style={{
             position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.65)', backdropFilter: 'blur(3px)',
@@ -1099,6 +1097,7 @@ function useFlash(ms = 3200) {
   const timer = useRef(null);
   const flash = useCallback((msg) => {
     setToast(msg);
+    if (typeof msg === 'string') announce(msg);
     clearTimeout(timer.current);
     timer.current = setTimeout(() => setToast(null), ms);
   }, [ms]);
@@ -1154,10 +1153,10 @@ const AuthSplash = () => (
 );
 
 const AuthErrorScreen = () => {
-  const { authErrorDetail, authBlocked, retryAuth, tenantId } = useOwner();
+  const { authErrorDetail, authBlocked, retryAuth, _tenantId } = useOwner();
   const navigate = useNavigate();
   // The launcher jumps straight to the remembered outlet, so a mistyped or removed outlet left no way to pick another one.
-  const switchOutlet = () => { try { localStorage.removeItem(LAST_TENANT_KEY); } catch (e) {} navigate('/owner'); };
+  const switchOutlet = () => { try { localStorage.removeItem(LAST_TENANT_KEY); } catch { /* ignore */ } navigate('/owner'); };
   return (
     <StatusPage
       variant={authBlocked ? 'forbidden' : (typeof navigator !== 'undefined' && navigator.onLine === false ? 'offline' : 'error')}
@@ -1391,10 +1390,10 @@ const InstallAppButton = () => {
 const INSTALL_DISMISS_KEY = 'pratyeksha_owner_install_dismissed';
 const InstallBanner = () => {
   const { canInstall, installed, isIos, promptInstall } = usePwaInstall();
-  const [dismissed, setDismissed] = useState(() => { try { return localStorage.getItem(INSTALL_DISMISS_KEY) === '1'; } catch (e) { return false; } });
+  const [dismissed, setDismissed] = useState(() => { try { return localStorage.getItem(INSTALL_DISMISS_KEY) === '1'; } catch { return false; } });
   const [showIosHelp, setShowIosHelp] = useState(false);
 
-  const dismiss = () => { setDismissed(true); try { localStorage.setItem(INSTALL_DISMISS_KEY, '1'); } catch (e) {} };
+  const dismiss = () => { setDismissed(true); try { localStorage.setItem(INSTALL_DISMISS_KEY, '1'); } catch { /* ignore */ } };
 
   if (installed || dismissed || (!canInstall && !isIos)) return null;
 
@@ -1612,7 +1611,7 @@ const TopBar = ({ onMenu }) => {
     return () => { document.removeEventListener('mousedown', onDown); document.removeEventListener('keydown', onKey); };
   }, [outletMenuOpen]);
   const navigate = useNavigate();
-  const switchOutlet = () => { try { localStorage.removeItem(LAST_TENANT_KEY); } catch (e) {} navigate('/owner'); };
+  const switchOutlet = () => { try { localStorage.removeItem(LAST_TENANT_KEY); } catch { /* ignore */ } navigate('/owner'); };
   return (
     <header style={{
       flexShrink: 0, zIndex: 50, background: 'transparent',
@@ -2793,8 +2792,8 @@ const AlertsPage = () => {
   const refetchTimer = useRef(null);
   const refetchSoon = () => { clearTimeout(refetchTimer.current); refetchTimer.current = setTimeout(() => { refetch(); refetchNotifs(); }, 450); };
   useEffect(() => () => clearTimeout(refetchTimer.current), []);
-  const markRead = async (id) => { try { await api.post(`/api/owner/alerts/read/${id}`); } catch (_) { /* ignore; refetch shows truth */ } refetchSoon(); };
-  const markNotifRead = async (id) => { try { await api.post(`/api/owner/notifications/${id}/read`); } catch (_) { /* ignore */ } refetchSoon(); };
+  const markRead = async (id) => { try { await api.post(`/api/owner/alerts/read/${id}`); } catch { /* ignore; refetch shows truth */ } refetchSoon(); };
+  const markNotifRead = async (id) => { try { await api.post(`/api/owner/notifications/${id}/read`); } catch { /* ignore */ } refetchSoon(); };
 
   return (
     <div className="pown-fade-in">
@@ -3290,7 +3289,7 @@ const GroupOverviewPage = () => {
   const [msg, setMsg] = useState('');
   const [fin, setFin] = useState({ month: new Date(Date.now() + 19800000).toISOString().slice(0, 7), data: null, busy: false, err: '' });
   const [mg, setMg] = useState({ list: null, open: false, f: { name: '', username: '', password: '', outletIds: [] }, busy: false, msg: '' });
-  const loadMg = useCallback(async () => { try { const r = await api.get('/api/owner/group/managers'); setMg(m => ({ ...m, list: r.data.managers || [] })); } catch (e) { setMg(m => ({ ...m, list: [] })); } }, []);
+  const loadMg = useCallback(async () => { try { const r = await api.get('/api/owner/group/managers'); setMg(m => ({ ...m, list: r.data.managers || [] })); } catch { setMg(m => ({ ...m, list: [] })); } }, []);
   useEffect(() => { if (authStatus === 'authed' && (sum?.outlets?.length || 0) > 1) loadMg(); }, [authStatus, sum?.outlets?.length, loadMg]);
   const mgCall = async (fn, ok) => { setMg(m => ({ ...m, busy: true, msg: '' })); try { await fn(); setMg(m => ({ ...m, busy: false, msg: ok || '' })); loadMg(); return true; } catch (e) { setMg(m => ({ ...m, busy: false, msg: e?.response?.data?.error || 'That did not work. Please try again.' })); return false; } };
   const [cp, setCp] = useState({ from: '', to: [], prices: true, busy: false, out: '' });
@@ -4746,8 +4745,16 @@ const HelpPage = () => {
    ════════════════════════════════════════════════════════════ */
 const OwnerAppInner = () => {
   const location = useLocation();
+  useEffect(() => {   // tell screen readers which page opened
+    const page = NAV_ITEMS.find(i => i.key === location.pathname.split('/')[3]);
+    if (page) announce(`${page.label} page`);
+  }, [location.pathname]);
+  const navigate = useNavigate();
+  const { tenantId: paletteTenant } = useParams();
+  const paletteCommands = useCallback(() => NAV_ITEMS.map(i => ({ id: i.key, label: i.label, group: i.group, run: () => navigate(`/owner/${paletteTenant}/${i.key}`) })), [navigate, paletteTenant]);
   return (
   <OwnerShell>
+    <CommandPalette getCommands={paletteCommands} />
     <PageTransition pageKey={location.pathname}>
     <Routes location={location}>
       <Route path="dashboard" element={<DashboardPage />} />
@@ -4777,6 +4784,7 @@ const OwnerAppInner = () => {
 };
 
 export default function OwnerApp() {
+  useStaffA11y();   // names unlabeled fields, 44px tap areas and the double-tap guard on every owner screen, login included
   const { tenantId } = useParams();
   return (
     <OwnerMotion>
@@ -4804,13 +4812,14 @@ export default function OwnerApp() {
  *   <Route path="/owner/:tenantId/*" element={<OwnerApp />} />
  */
 export function OwnerLauncher() {
+  useStaffA11y();
   const navigate = useNavigate();
   const [outletInput, setOutletInput] = useState('');
   const [checking, setChecking] = useState(true);
 
   useEffect(() => {
     let last = null;
-    try { last = localStorage.getItem(LAST_TENANT_KEY); } catch (e) {}
+    try { last = localStorage.getItem(LAST_TENANT_KEY); } catch { /* ignore */ }
     if (last) navigate(`/owner/${encodeURIComponent(last)}/dashboard`, { replace: true });
     else setChecking(false);
   }, [navigate]);
@@ -4835,7 +4844,7 @@ export function OwnerLauncher() {
         <div style={{ fontSize: 16, fontWeight: 800, marginBottom: 4 }}>Welcome to Pratyeksha Owner</div>
         <div style={{ fontSize: 12, color: T.textLow, marginBottom: 20, lineHeight: 1.6 }}>Enter your outlet ID to open your dashboard. You'll only need to do this once on this device.</div>
         <input value={outletInput} onChange={e => setOutletInput(e.target.value)} onKeyDown={e => e.key === 'Enter' && go()}
-          placeholder="Your outlet ID, e.g. cafe_aroma" style={{ ...inputStyle, textAlign: 'center', marginBottom: 14 }} autoFocus />
+          aria-label="Outlet ID" placeholder="Your outlet ID, e.g. cafe_aroma" style={{ ...inputStyle, textAlign: 'center', marginBottom: 14 }} autoFocus />
         <PrimaryBtn icon={ChevronRight} onClick={go} disabled={!outletInput.trim()} style={{ width: '100%', justifyContent: 'center' }}>Open Dashboard</PrimaryBtn>
       </Card>
     </div>

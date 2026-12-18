@@ -90,7 +90,7 @@ export default function ForgotPassword({ scope, tenantId, defaultUsername = '', 
           {step === 'code' && (
             <form onSubmit={reset} noValidate>
               <PxField icon={Hash} label="6-digit code" placeholder="6-digit code" value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))} inputMode="numeric" autoComplete="one-time-code" autoFocus />
-              <PxField icon={Lock} type="password" label={`New ${noun}`} placeholder={`New ${noun}`} value={pw} onChange={(e) => setPw(e.target.value)} autoComplete="new-password" hint={isOwner ? 'At least 8 characters, with letters and numbers.' : undefined} />
+              <PxField icon={Lock} type="password" label={`New ${noun}`} placeholder={`New ${noun}`} value={pw} onChange={(e) => setPw(e.target.value)} autoComplete="new-password" hint={isOwner ? "At least 8 characters, with letters and numbers." : `At least ${min} characters.`} />
               {isOwner && <PxStrength value={pw} />}
               <PxAlert>{err}</PxAlert>
               <PxButton type="submit" loading={busy} icon={CheckCircle2}>{busy ? 'Saving…' : `Save new ${noun}`}</PxButton>

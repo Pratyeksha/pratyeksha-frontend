@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import axios from 'axios';
 import { ReceiptText, X, Send, Ban, Tag, AlertTriangle, Loader2, CheckCircle2 } from 'lucide-react';
 import { API_BASE_URL } from '../../shared/lib/apiBase.js';
+import { useFocusTrap } from '../../shared/lib/a11y.js';
 
 const GOLD = '#d3bfa2', GOLD2 = '#8a704d', BG = '#14110c', BORDER = 'rgba(211,191,162,0.28)';
 const money = (n) => Number(n || 0).toFixed(2);
@@ -10,6 +11,8 @@ const inp = { background: '#0d0b08', color: '#f7f3eb', border: `1px solid ${BORD
 const btn = (primary, disabled) => ({ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 7, padding: '10px 14px', borderRadius: 10, border: primary ? 'none' : `1px solid ${BORDER}`, background: primary ? GOLD : 'transparent', color: primary ? '#14110c' : GOLD, fontWeight: 800, fontSize: 12, letterSpacing: 0.4, cursor: disabled ? 'not-allowed' : 'pointer', opacity: disabled ? 0.55 : 1 });
 
 function ReviewModal({ tenantId, request, onClose, onDone, notify }) {
+  const dlgRef = useRef(null);
+  useFocusTrap(dlgRef, true, onClose);
   const [draft, setDraft] = useState(null);
   const [err, setErr] = useState('');
   const [ids, setIds] = useState([]);
@@ -76,7 +79,7 @@ function ReviewModal({ tenantId, request, onClose, onDone, notify }) {
   const b = preview?.bill; const offers = preview?.offers || [];
   const row = { display: 'flex', justifyContent: 'space-between', gap: 12, fontSize: 13, padding: '3px 0' };
   return (
-    <div role="dialog" aria-modal="true" aria-label="Review and send bill" onClick={onClose} style={{ position: 'fixed', inset: 0, zIndex: 100002, background: 'rgba(0,0,0,0.78)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 12 }}>
+    <div role="dialog" aria-modal="true" aria-label="Review and send bill" ref={dlgRef} onClick={onClose} style={{ position: 'fixed', inset: 0, zIndex: 100002, background: 'rgba(0,0,0,0.78)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 12 }}>
       <div onClick={(e) => e.stopPropagation()} style={{ width: 'min(720px,100%)', maxHeight: '94vh', overflowY: 'auto', background: BG, border: `1px solid ${BORDER}`, borderRadius: 18, padding: 18, color: '#f7f3eb' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 4 }}>
           <ReceiptText size={20} color={GOLD} />

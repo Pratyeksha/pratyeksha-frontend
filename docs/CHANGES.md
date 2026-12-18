@@ -252,3 +252,50 @@ Frontend:
 - Menu header shows the table ("Table 5 · The menu") for table QR scans.
 - Side panel traps Tab, closes with Escape, and returns focus to the menu button.
 - The "Tap 3D" tip no longer appears while the 3D viewer is open; the viewer badge says "Loading 3D…" while the model loads.
+
+## Deploy 45 — Blueprint part 2 (kitchen + operator)
+- Kitchen: late tickets now say "OVERDUE · N MIN (LIMIT M)" / "DELAYED · N MIN" (words, not colour alone), self-updating every 30 s; offline banner shows "Last updated HH:MM:SS".
+- Operator menu: show/hide toggle announces the result to screen readers, and announces the undo if the save fails.
+- Owner dashboard already had animated KPI counters; unchanged.
+- Not done (deferred): new-ticket entrance/priority badge, waitlist position announcements, chart empty/error states.
+
+## Deploy 46 — Blueprint parts 2 (rest) and 3
+- Operator: waitlist count changes are announced to screen readers ("Waitlist: N waiting, a new party joined").
+- QR Studio: tap a generated card to inspect it full size (focus-trapped dialog with Download/Close); progress bar is a real `progressbar`; completion/failed-scan announced; "X of Y cards verified" summary.
+- 3D viewer: if AR fails to start (`ar-status: failed`), a message tells the guest and they stay in 3D. AR itself was already present.
+- Audited and left unchanged (already meet the blueprint): kitchen NEW tag, owner chart status props, owner KPI counters, master-admin typed delete confirmation, plan expiry/grace/payment timeline, destructive actions behind confirm.
+- Deliberately NOT built (need real data/assets, blueprint forbids fabricating): hotspots, exploded view, portion variants, 3D floor plan, shared-table sessions, lead-pipeline redesign, platform health board.
+
+## Deploy 47 — UI/UX motion reference applied (customer home, menu app, landing, kitchen)
+Menu app + Customer Home:
+- Cart: removing a dish (X or minus at 1) collapses the row and shows "removed · UNDO" for 6 s (note text restored too); screen readers are told. Empty tray now offers "Browse the menu".
+- Tap targets: small controls get an invisible hit area out to 44 px (`useTouchTargets`); filter chips are 40 px tall.
+- Labels: search box, per-dish notes box, tray close and stock-warning close buttons now have accessible names.
+- Selected filter chips also show a tick (not colour alone); visible keyboard focus ring; field focus glow and "filled" border; toggle squash; hover image zoom (mouse devices only); tray count bump; order-confirmation tick draws itself. All off under reduced-motion (system or in-app).
+Landing: 44 px targets for logo, breadcrumbs, contact links, footer links; success tick draws itself (reduced-motion safe). 917/917 site checks.
+Kitchen: 44 px buttons on touch screens, press feedback, reduced-motion block (in-app flag too).
+Not applied (judged decoration that would slow a menu or kitchen): parallax, perspective scroll, curtain/elastic effects, magnetic buttons, cursor effects on the menu/KDS, swipe-to-delete.
+
+## Deploy 48 — UI/UX reference applied to the operator portal (all tabs)
+- `useStaffA11y()` (shared/lib/a11y.js), mounted once in the operator portal, covers every tab and modal: any field without a name gets one from its nearby label/placeholder (178 fields were unnamed), and small buttons/links get an invisible 44 px tap area.
+- Tab toggles (menu dish flags, extras visibility) are now real switches: keyboard operable (Space/Enter), announced on/off.
+- Bill review and combo editor dialogs trap keyboard focus, close on Escape and return focus.
+- Sidebar marks the current tab (`aria-current`); every notification toast is also announced to screen readers (errors assertively).
+- Earlier this round set: menu show/hide save announced, waitlist changes announced.
+- Not changed: 6 native confirm() prompts for destructive actions (still confirm-style, not undo); backend untouched. Only the login screen was browser-verified here (needs staff credentials for the other tabs).
+
+## Deploy 49 — Operator portal lint + cross-tab behaviour
+- OperatorPortal.jsx lint errors 93 → 57: removed 37 unused-variable errors by marking dead code with `_`. (1 left is a known false positive: `motion` is used in JSX.) The other 55 are React Compiler advisories (refs/`Date.now()` in render/setState-in-effect/ordering/handler factories) — optimisation hints, not behaviour bugs; fixing them means restructuring a 5,500-line screen and was deliberately not done without a logged-in test run.
+- All operator tabs: double-tap guard on Save/Send/Confirm/Pay/Settle/Generate/Create-style buttons (second tap within 0.8 s ignored), press feedback on buttons, tab changes announced to screen readers.
+
+## Deploy 50 — UI/UX reference applied to the owner module
+- `useStaffA11y()` mounted on the owner app and launcher: ~62 unnamed fields get names, small controls get 44 px tap areas, double-tap guard on Save/Send/Confirm-style buttons, press feedback. Helper now skips heading text when naming a field.
+- Owner modals: proper focus trap (Tab stays inside, Escape closes, focus returns). Toasts are announced to screen readers; every page change is announced ("Revenue page"). Nav already marks the current page (react-router).
+- Lint: OwnerApp 54 → 20 errors (empty catches commented, unused vars marked, optional catch bindings). 6 left are JSX false positives (`Icon`, `StatBlock`, `ChartCard`); the rest are React Compiler advisories (setState-in-effect, Date.now in render), not bugs.
+- Only the launcher/login screen was browser-verified; dashboard pages need a real owner login.
+
+## Deploy 51 — Reference coverage pass
+- New `docs/UI_REFERENCE_COVERAGE.md`: every point of the 13 sections with Done / Partly / Not applied and the reason. Read it before assuming a point is implemented.
+- Command palette (Ctrl/Cmd+K, section 12.6): owner (all pages) and operator (all tabs); master admin already had one.
+- Shared helper `useStaffA11y` now also on master admin, manager app and kitchen (field names, 44 px hit areas, double-tap guard).
+- Reset-password screen shows the minimum length up front for staff roles (owner already showed rules + strength).

@@ -14,6 +14,7 @@ import './menuRefresh.css';
 import DishVisual, { CatGlyph, ServesTag } from './DishVisual';
 import './appleTheme.css';
 import './menuStudio.css';
+import './refFx.css';
 import { useParams } from 'react-router-dom';
 import PwaInstallButton from '../../shared/ui/PwaInstallButton.jsx';
 import { AmbientBackdrop, BrandLoader } from '../../shared/ui/PremiumUI.jsx';
@@ -43,7 +44,7 @@ import UpiPay from './UpiPay.jsx';
 import { decideEntry } from './sessionPolicy.js';
 import { recommendPairings } from './pairing.js';
 import SessionEndedScreen from './SessionEnded.jsx';
-import { fx, PrefsMenu, CustomerExtras } from './customerFx.jsx';
+import { fx, PrefsMenu, CustomerExtras, useTouchTargets } from './customerFx.jsx';
 import ExtraItemsSheet from './ExtraItemsSheet.jsx';
 import DietToggle, { SeatedTimer } from './DietToggle.jsx';
 import InvalidQrScreen from './InvalidQrScreen.jsx';
@@ -318,7 +319,9 @@ const SuccessHero = ({ icon: Icon = CheckCircle2, title, subtitle }) => (
       <div style={{ position: 'absolute', inset: 0, borderRadius: '50%', padding: 2, background: 'conic-gradient(from 0deg, transparent 0 50%, #d3bfa2 80%, transparent 100%)', WebkitMask: 'linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0)', WebkitMaskComposite: 'xor', maskComposite: 'exclude', animation: 'pxOrbit 3.2s linear infinite' }} />
       <motion.div initial={{ scale: 0.4, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: 'spring', stiffness: 220, damping: 14, delay: 0.1 }}
         style={{ position: 'absolute', inset: 10, borderRadius: '50%', background: PX.gold, display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 12px 30px rgba(211,191,162,0.35), inset 0 1px 0 rgba(255,255,255,0.55)' }}>
-        <Icon size={30} color="#14110c" strokeWidth={2} />
+        {Icon === CheckCircle2
+          ? <svg className="px-checkdraw" width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#14110c" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5" /><path d="M7.5 12.5l3 3 6-6.5" /></svg>
+          : <Icon size={30} color="#14110c" strokeWidth={2} />}
       </motion.div>
     </div>
     <h1 style={{ fontFamily: PX.serif, fontSize: '1.9rem', fontWeight: 700, color: '#f7f3eb', margin: '0 0 10px', letterSpacing: '-0.4px', lineHeight: 1.15 }}>{title}</h1>
@@ -327,6 +330,7 @@ const SuccessHero = ({ icon: Icon = CheckCircle2, title, subtitle }) => (
 );
 
 const PratyekshaPremiumMenu = () => {
+  useTouchTargets();
   const { tenantId: urlTenantId } = useParams();
   const [restaurantData, setRestaurantData] = useState(null);
   // Set when the server says this table link / session is invalid (or the outlet is gone). Kept separate from restaurantData:
@@ -2718,6 +2722,19 @@ const notifyWaiter = async (serviceType = "Custom") => {
   const cardBg = PX.card;
   const borderColor = 'rgba(211, 191, 162, 0.2)';
 
+  // Remove a tray line but let the guest take it back (reference 4.2: undo, don't confirm).
+  const removeLineWithUndo = (key, qty, name) => {
+    const note = suggestions[key];
+    setCart(prev => { const n = { ...prev }; delete n[key]; return n; });
+    setSuggestions(prev => { const n = { ...prev }; delete n[key]; return n; });
+    const msg = language === 'mr' ? `${name} काढले` : `${name} removed`;
+    announce(language === 'mr' ? `${name} ट्रेमधून काढले. पूर्ववत करता येईल.` : `${name} removed from your tray. Undo is available.`);
+    fx.toast(msg, { label: language === 'mr' ? 'पूर्ववत' : 'UNDO', onClick: () => {
+      setCart(prev => ({ ...prev, [key]: qty }));
+      if (note) setSuggestions(prev => ({ ...prev, [key]: note }));
+      announce(language === 'mr' ? `${name} परत जोडले` : `${name} put back`);
+    } });
+  };
   const addToCart = (item, portion) => {
     const cartKey = portion === 'Single' ? item._id : `${item._id}-${portion}`;
     setCart(prev => ({ ...prev, [cartKey]: (prev[cartKey] || 0) + 1 }));
@@ -5429,6 +5446,7 @@ if (qrCheck === 'unverified') {
       <Search size={18} color={primaryColor} />
       <input
         type="text"
+        aria-label={language === 'mr' ? 'पदार्थ शोधा' : 'Search dishes'}
         placeholder={phText}
         style={styles.searchInput}
         value={searchQuery}
@@ -6440,7 +6458,7 @@ if (qrCheck === 'unverified') {
       onClick={() => setIsDrawerOpen(true)}
       style={{ bottom: `calc(${bannerShown ? 112 : 30}px + env(safe-area-inset-bottom, 0px))` }}>
       <span className="px-tb-count"><ShoppingBag size={22} strokeWidth={2.2} /></span>
-      <span className="px-tb-mid"><small>{language === 'mr' ? 'तुमची ट्रे' : 'Your tray'}</small><strong>{convertToMrNumber(totalItemsInCart)} {language === 'mr' ? 'पदार्थ' : (totalItemsInCart === 1 ? 'item' : 'items')}</strong></span>
+      <span className="px-tb-mid"><small>{language === 'mr' ? 'तुमची ट्रे' : 'Your tray'}</small><strong key={totalItemsInCart} className="px-bump">{convertToMrNumber(totalItemsInCart)} {language === 'mr' ? 'पदार्थ' : (totalItemsInCart === 1 ? 'item' : 'items')}</strong></span>
       <span className="px-tb-go">{language === 'mr' ? 'ट्रे पहा' : 'View tray'}<ChevronRight size={18} strokeWidth={2.6} /></span>
     </motion.button>
   );
@@ -7015,7 +7033,7 @@ if (qrCheck === 'unverified') {
     <motion.div initial={{ x: '100%' }} animate={{ x: 0 }} exit={{ x: '100%' }} style={styles.sideDrawer} className="px-drawer px-floor">
       <div style={styles.drawerHeader}>
         <h2 style={{color: primaryColor}}>{t[language].roundOrder}</h2>
-        <X size={30} color={primaryColor} onClick={() => setIsDrawerOpen(false)} />
+        <button type="button" className="px-iconbtn" aria-label={language === 'mr' ? 'ट्रे बंद करा' : 'Close tray'} onClick={() => setIsDrawerOpen(false)}><X size={30} color={primaryColor} /></button>
       </div>
 
       <div style={styles.drawerContent}>
@@ -7032,11 +7050,11 @@ if (qrCheck === 'unverified') {
                 {language === 'mr' ? 'कृपया ते कार्टमधून काढा.' : 'Please remove it before placing your order.'}
               </div>
             </div>
-            <X size={14} color="rgba(186,117,23,0.6)" style={{ cursor: 'pointer', flexShrink: 0 }} onClick={() => setCartStockWarning(null)} />
+            <button type="button" className="px-iconbtn" aria-label={language === 'mr' ? 'सूचना बंद करा' : 'Dismiss warning'} style={{ flexShrink: 0 }} onClick={() => setCartStockWarning(null)}><X size={14} color="rgba(186,117,23,0.6)" /></button>
           </div>
         )}
         {totalItemsInCart > 0 ? (
-          Object.entries(cart).map(([key, qty]) => { 
+          <AnimatePresence initial={false}>{Object.entries(cart).map(([key, qty]) => { 
             const isMulti = key.includes('-'); 
             const id = isMulti ? key.split('-')[0] : key; 
             const portion = isMulti ? key.split('-')[1] : ''; 
@@ -7045,7 +7063,7 @@ if (qrCheck === 'unverified') {
             const isNowUnavailable = item.isAvailable === false;
 
             return (
-              <div key={key} className="px-line" style={{...styles.drawerItemBlock, borderBottom: `1px solid ${borderColor}`, ...(isNowUnavailable ? { background: 'rgba(186,117,23,0.05)', borderRadius: '10px', border: '1px solid rgba(186,117,23,0.2)', padding: '8px' } : {})}}>
+              <motion.div key={key} className="px-line" exit={{ opacity: 0, height: 0, paddingTop: 0, paddingBottom: 0, marginBottom: 0 }} transition={{ duration: 0.22 }} style={{ overflow: 'hidden', ...styles.drawerItemBlock, borderBottom: `1px solid ${borderColor}`, ...(isNowUnavailable ? { background: 'rgba(186,117,23,0.05)', borderRadius: '10px', border: '1px solid rgba(186,117,23,0.2)', padding: '8px' } : {})}}>
                 {isNowUnavailable && (
                   <div style={{ display: 'flex', alignItems: 'center', gap: '5px', fontSize: '0.56rem', fontWeight: '800', color: '#BA7517', marginBottom: '6px', textTransform: 'uppercase', letterSpacing: '0.4px' }}>
                     <AlertCircle size={11} /> {language === 'mr' ? 'उपलब्ध नाही' : 'Out of stock'}
@@ -7066,18 +7084,8 @@ if (qrCheck === 'unverified') {
 
                   {/* Remove button — X icon, gold dim */}
                   <button type="button"
-                    onClick={() => {
-                      setCart(prev => {
-                        const next = { ...prev };
-                        delete next[key];
-                        return next;
-                      });
-                      setSuggestions(prev => {
-                        const next = { ...prev };
-                        delete next[key];
-                        return next;
-                      });
-                    }}
+                    aria-label={language === 'mr' ? `${item?.name_mr || item?.name} काढा` : `Remove ${item?.name}`}
+                    onClick={() => removeLineWithUndo(key, qty, language === 'mr' ? (item?.name_mr || item?.name) : item?.name)}
                     style={{
                       background: 'none', border: 'none',
                       color: 'rgba(211,191,162,0.62)',
@@ -7105,8 +7113,7 @@ if (qrCheck === 'unverified') {
                     <button type="button"
                       onClick={() => {
                         if (qty <= 1) {
-                          setCart(prev => { const n = {...prev}; delete n[key]; return n; });
-                          setSuggestions(prev => { const n = {...prev}; delete n[key]; return n; });
+                          removeLineWithUndo(key, qty, language === 'mr' ? (item?.name_mr || item?.name) : item?.name);
                         } else {
                           setCart(prev => ({ ...prev, [key]: prev[key] - 1 }));
                         }
@@ -7162,6 +7169,7 @@ if (qrCheck === 'unverified') {
                   <StickyNote size={14} style={{ color: primaryColor, opacity: 0.7 }} />
                   <input
                     type="text"
+                    aria-label={language === 'mr' ? `${item?.name_mr || item?.name} साठी विशेष सूचना` : `Special instructions for ${item?.name}`}
                     placeholder={t[language].notes}
                     style={styles.suggestionInput}
                     value={suggestions[key] || ""}
@@ -7169,13 +7177,14 @@ if (qrCheck === 'unverified') {
                   />
                 </div>
 
-              </div>
+              </motion.div>
             );
-          })
+          })}</AnimatePresence>
         ) : (
-          <p style={{ textAlign: 'center', color: '#555', marginTop: '40px' }}>
-            {t[language].emptyRound}
-          </p>
+          <div style={{ textAlign: 'center', marginTop: '40px' }}>
+            <p style={{ color: '#8f8a80', margin: '0 0 14px' }}>{t[language].emptyRound}</p>
+            <button type="button" className="px-emptycta" onClick={() => setIsDrawerOpen(false)}>{language === 'mr' ? 'मेनू पहा' : 'Browse the menu'}</button>
+          </div>
         )}
       </div>
 

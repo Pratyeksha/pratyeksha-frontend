@@ -238,7 +238,7 @@ const toast = (text, action) => {
     el.appendChild(b);
   }
   document.body.appendChild(el); __toastEl = el;
-  __toastTimer = window.setTimeout(() => { el.classList.add('out'); window.setTimeout(() => el.remove(), 260); }, 3200);
+  __toastTimer = window.setTimeout(() => { el.classList.add('out'); window.setTimeout(() => el.remove(), 260); }, action?.label ? 6000 : 3200);
 };
 
 export const fx = {
@@ -452,6 +452,28 @@ export function PrefsMenu({ lang = 'en', size = 16, style }) {
 // The element that scrolls the whole page when it is not the window (the menu app's container).
 let pageScroller = null;
 const isPageScroller = (t) => t.clientWidth >= window.innerWidth * 0.8 && t.clientHeight >= window.innerHeight * 0.5;
+/** Small controls get an invisible hit area out to ~44px (reference 13.4) without changing how they look. Call once per customer screen. */
+export function useTouchTargets() {
+  useEffect(() => {
+    const MIN = 44; let raf = 0; const seen = new WeakSet();
+    const sel = 'button, a[href], [role="button"], summary';
+    const fix = (el) => {
+      if (seen.has(el)) return; const r = el.getBoundingClientRect();
+      if (!r.width || !r.height) return; seen.add(el);
+      const dx = Math.max(0, (MIN - r.width) / 2), dy = Math.max(0, (MIN - r.height) / 2);
+      if (dx < 1 && dy < 1) return;
+      el.style.setProperty('--hit-x', `${dx.toFixed(1)}px`); el.style.setProperty('--hit-y', `${dy.toFixed(1)}px`);
+      if (getComputedStyle(el).position === 'static') el.classList.add('px-hit');
+      else el.classList.add('px-hit');
+    };
+    const scan = () => { raf = 0; document.querySelectorAll(sel).forEach(fix); };
+    const queue = () => { if (!raf) raf = requestAnimationFrame(scan); };
+    queue();
+    const mo = new MutationObserver(queue); mo.observe(document.body, { childList: true, subtree: true });
+    return () => { mo.disconnect(); if (raf) cancelAnimationFrame(raf); };
+  }, []);
+}
+
 export function CustomerExtras({ lang = 'en', banner = true, topButton = true, toasts = false }) {
   const mr = lang === 'mr';
   const [online, setOnline] = useState(() => (typeof navigator === 'undefined' ? true : navigator.onLine !== false));

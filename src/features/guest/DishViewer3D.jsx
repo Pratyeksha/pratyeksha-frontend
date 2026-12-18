@@ -219,6 +219,7 @@ export default function DishViewer3D({ item, language = 'en', primaryColor, rest
   const viewerRef = useRef(null);
   const [lib, setLib] = useState(hasModel ? 'loading' : 'none'); // loading | ok | fail | none
   const [model, setModel] = useState('loading'); // loading | ready | fail
+  const [arFail, setArFail] = useState(false);  // AR could not start on this device
   const [progress, setProgress] = useState(0);
   const [slow, setSlow] = useState(false);
   const [attempt, setAttempt] = useState(0);
@@ -261,6 +262,8 @@ export default function DishViewer3D({ item, language = 'en', primaryColor, rest
     el.addEventListener('error', onErr);
     el.addEventListener('progress', onProg);
     el.addEventListener('camera-change', onCam);
+    const onAr = (e) => { const st = e.detail && e.detail.status; if (st === 'failed') { setArFail(true); announce('AR could not start on this device. You can keep viewing in 3D.', 'assertive'); setTimeout(() => setArFail(false), 6000); } };
+    el.addEventListener('ar-status', onAr);
     if (el.loaded) onLoad();
     const slowTimer = setTimeout(() => setSlow(true), 9000);
     const failTimer = setTimeout(() => setModel((m) => (m === 'loading' ? 'fail' : m)), 40000);
@@ -268,7 +271,8 @@ export default function DishViewer3D({ item, language = 'en', primaryColor, rest
       el.removeEventListener('load', onLoad);
       el.removeEventListener('error', onErr);
       el.removeEventListener('progress', onProg);
-      el.removeEventListener('camera-change', onCam);
+      el.removeEventListener('ar-status', onAr);
+    el.removeEventListener('camera-change', onCam);
       clearTimeout(slowTimer); clearTimeout(failTimer); clearTimeout(idleTimer.current);
       try { el.removeAttribute('src'); } catch { /* already gone */ } // release the model and its textures when the viewer closes or retries
     };
@@ -393,6 +397,8 @@ export default function DishViewer3D({ item, language = 'en', primaryColor, rest
           {lib === 'none' && (
             <div className="pxv-state"><Box size={34} color={GOLD} style={{ opacity: 0.7 }} /><b>{ui.none}</b></div>
           )}
+
+          {arFail && <div role="status" style={{ position: 'absolute', left: 16, right: 16, bottom: 78, zIndex: 8, padding: '10px 14px', borderRadius: 12, background: 'rgba(20,17,12,.92)', color: '#f1e6d0', fontSize: 13, textAlign: 'center' }}>AR could not start on this device. You can keep viewing in 3D.</div>}
 
           {lib === 'ok' && (
             <model-viewer

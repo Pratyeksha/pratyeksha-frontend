@@ -1,4 +1,5 @@
 import React, { useEffect, useState, useCallback, useRef, useContext, createContext, lazy, Suspense } from 'react';
+import { useStaffA11y } from '../../shared/lib/a11y.js';
 import axios from 'axios';
 import API_BASE_URL from '../../shared/lib/apiBase.js';
 import { hasValidMasterToken, masterLogin, completeMasterLogin, clearMasterToken, MASTER_EXPIRED_EVENT } from '../auth/masterAuth.js';
@@ -2995,6 +2996,7 @@ function MasterLoginGate({ children }) {
 }
 
 export default function PratyekshaMasterAdmin() {
+  useStaffA11y();
   // MotionConfig: every animation honours the OS reduce-motion setting. bk-scope-ma carries the Bklit chart tokens
   // (display:contents keeps layout untouched).
   return (

@@ -1,7 +1,8 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import axios from 'axios';
 import { Plus, Minus, Trash2, Pencil, X, Search, Loader2, AlertTriangle, Layers } from 'lucide-react';
 import { API_BASE_URL } from '../../shared/lib/apiBase.js';
+import { useFocusTrap } from '../../shared/lib/a11y.js';
 
 const GOLD = '#d3bfa2', GOLD2 = '#8a704d', BG = '#14110c', BORDER = 'rgba(211,191,162,0.25)';
 const money = (n) => Number(n || 0).toFixed(2).replace(/\.00$/, '');
@@ -11,6 +12,8 @@ const unitPrice = (m, portion) => Number(portion === 'Half' ? m.priceHalf : port
 const portionsOf = (m) => [...(m.priceHalf ? ['Half'] : []), ...((m.priceFull && m.price && m.priceFull !== m.price) || (m.priceFull && m.priceHalf) ? ['Full'] : [])];
 
 function Editor({ tenantId, menuItems, combo, onClose, onSaved }) {
+  const dlgRef = useRef(null);
+  useFocusTrap(dlgRef, true, onClose);
   const [name, setName] = useState(combo?.name || '');
   const [desc, setDesc] = useState(combo?.description || '');
   const [price, setPrice] = useState(combo ? String(combo.price) : '');
@@ -42,7 +45,7 @@ function Editor({ tenantId, menuItems, combo, onClose, onSaved }) {
     } catch (e) { setErr(e?.response?.data?.error || 'Could not save the combo'); } finally { setBusy(false); }
   };
   return (
-    <div role="dialog" aria-modal="true" aria-label="Combo editor" onClick={onClose} style={{ position: 'fixed', inset: 0, zIndex: 100003, background: 'rgba(0,0,0,0.78)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 12 }}>
+    <div role="dialog" aria-modal="true" aria-label="Combo editor" ref={dlgRef} onClick={onClose} style={{ position: 'fixed', inset: 0, zIndex: 100003, background: 'rgba(0,0,0,0.78)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 12 }}>
       <div onClick={(e) => e.stopPropagation()} style={{ width: 'min(680px,100%)', maxHeight: '94vh', overflowY: 'auto', background: BG, border: `1px solid ${BORDER}`, borderRadius: 18, padding: 18, color: '#f7f3eb' }}>
         <div style={{ display: 'flex', alignItems: 'center', marginBottom: 12 }}>
           <div style={{ fontSize: 12, fontWeight: 900, letterSpacing: 2, color: GOLD }}>{combo ? 'EDIT COMBO' : 'NEW COMBO'}</div><div style={{ flex: 1 }} />

@@ -1,0 +1,47 @@
+/* UI/UX reference pass (customer home + menu app). Loaded last. Every motion rule is switched off by the reduced-motion block at the end. */
+.px-iconbtn{background:none;border:0;padding:0;display:inline-grid;place-items:center;cursor:pointer;color:inherit;position:relative}
+.px-emptycta{border:0;border-radius:999px;padding:11px 22px;font:700 13px/1 inherit;color:#14110c;background:linear-gradient(135deg,#e6d6b8,#c9b38d);cursor:pointer}
+
+/* 4.8 visible keyboard focus, 13.4 touch targets */
+html[data-customer] :focus-visible{outline:2px solid #e6d6b8;outline-offset:2px;border-radius:8px}
+.px-hit{position:relative}
+.px-hit::after{content:"";position:absolute;top:calc(var(--hit-y,0px) * -1);bottom:calc(var(--hit-y,0px) * -1);left:calc(var(--hit-x,0px) * -1);right:calc(var(--hit-x,0px) * -1)}
+
+/* 5.6 selected state is never colour alone: a tick as well */
+.qf-chip.on::before,.qf-chip[aria-pressed="true"]::before,.pxh-area.on::before,.pxh-chip.on::before{content:'\2713';font-weight:900;margin-right:6px;font-size:.95em}
+
+/* 7.3 / 7.10 focus + completed field feedback */
+.px-search,.px-line input{transition:box-shadow .22s ease,border-color .22s ease}
+.px-search:focus-within{box-shadow:0 0 0 2px rgba(230,214,184,.55)}
+.px-line input:focus{box-shadow:0 0 0 2px rgba(230,214,184,.45);border-color:rgba(230,214,184,.6)}
+.px-line input:not(:placeholder-shown){border-color:rgba(142,196,150,.55)}
+
+/* 2.1 toggle squash */
+.fx-switch:active i{width:22px}
+.fx-switch.on:active i{width:22px;transform:translateX(10px)}
+
+/* 7.8 hover image zoom (pointer devices only) */
+@media (hover:hover) and (pointer:fine){
+  .px-dish .dv img{transition:transform .6s cubic-bezier(.2,.7,.2,1)}
+  .px-dish:hover .dv img{transform:scale(1.045)}
+}
+
+/* 7.9 badge bounce when the count changes */
+.px-bump{display:inline-block;animation:pxBump .42s cubic-bezier(.3,1.6,.5,1)}
+@keyframes pxBump{0%{transform:scale(.8)}55%{transform:scale(1.18)}100%{transform:scale(1)}}
+
+/* 1.8 checkmark draw */
+.px-checkdraw circle,.px-checkdraw path{stroke-dasharray:60;stroke-dashoffset:60;animation:pxDraw .55s ease forwards}
+.px-checkdraw path{animation-delay:.28s}
+@keyframes pxDraw{to{stroke-dashoffset:0}}
+
+@media (prefers-reduced-motion:reduce){
+  .px-bump,.px-checkdraw circle,.px-checkdraw path{animation:none;stroke-dashoffset:0}
+  .px-dish .dv img{transition:none;transform:none!important}
+}
+html[data-reduce-motion] .px-bump{animation:none}
+html[data-reduce-motion] .px-checkdraw circle,html[data-reduce-motion] .px-checkdraw path{animation:none;stroke-dashoffset:0}
+html[data-reduce-motion] .px-dish .dv img{transition:none;transform:none!important}
+
+/* chips sit in a clipped scroll row, so give them real height instead of an invisible hit area */
+:root .qf-row .qf-chip{height:40px!important;min-height:40px!important}

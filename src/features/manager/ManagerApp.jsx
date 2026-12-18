@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import { useStaffA11y } from '../../shared/lib/a11y.js';
 import axios from 'axios';
 import { Briefcase, Lock as PxLock, User as PxUser, LogOut } from 'lucide-react';
 import API_BASE_URL from '../../shared/lib/apiBase.js';
@@ -129,6 +130,7 @@ function Dash({ token, onOut }) {
 }
 
 export default function ManagerApp() {
+  useStaffA11y();
   const [token, setToken] = useState(() => { try { return localStorage.getItem(KEY) || ''; } catch { return ''; } });
   const set = (t) => { try { if (t) localStorage.setItem(KEY, t); else localStorage.removeItem(KEY); } catch { /* ignore */ } setToken(t || ''); };
   return token ? <Dash token={token} onOut={() => set('')} /> : <Login onDone={set} />;

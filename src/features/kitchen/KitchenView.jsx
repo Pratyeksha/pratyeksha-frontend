@@ -12,6 +12,7 @@
    • A speaker button on each ticket repeats its details on demand.
    • Business logic (kds-item timing, dispatch, recall, 86, wastage, auth) is unchanged from the previous screen. */
 import React, { useEffect, useLayoutEffect, useState, useRef, useMemo, useCallback, useSyncExternalStore } from 'react';
+import { useStaffA11y } from '../../shared/lib/a11y.js';
 import SupportContact from '../auth/SupportContact.jsx';
 import StaffLogin from '../auth/StaffLogin.jsx';
 import { isTwoFactorChallenge } from '../auth/twoFactor.js';
@@ -763,12 +764,18 @@ html,body{margin:0;background:#0b0b0c;overflow:hidden;overscroll-behavior:none}
 /* short phones (e.g. 320x568): the ticket scrolls as a whole and keeps Complete pinned at the bottom, instead of cutting the button off */
 @media (max-width:599px) and (max-height:700px){.kx-tk.fill{overflow-y:auto}.kx-tk.fill .kx-items{overflow:visible;flex:none;background:none}.kx-tk.fill .kx-tk-f{position:sticky;bottom:0;z-index:4;background:#0f0e0d}}
 @media (prefers-reduced-motion:reduce){.kx *,.kx *::before,.kx *::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+/* Reference pass: kitchen hands are busy, so touch screens get 44px targets; motion switches off for reduced-motion users */
+@media (pointer:coarse){.kx-btn,.kx-ib{min-height:44px;min-width:44px}.kx-seg button,.kx-vegseg button,.kx-chip,.kx-sq{min-height:40px}}
+.kx-btn:not(:disabled):active{transform:scale(.97)}
+@media (prefers-reduced-motion:reduce){.kx *,.kx *::before,.kx *::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+html[data-reduce-motion] .kx *,html[data-reduce-motion] .kx *::before,html[data-reduce-motion] .kx *::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
 `;
 
 /* ═══════════════════════════════════════════════════════════════════
    MAIN COMPONENT
 ═══════════════════════════════════════════════════════════════════ */
 const KitchenViewInner = () => {
+  useStaffA11y();
   const { tenantId } = useParams();
 
   useEffect(() => {
@@ -2151,7 +2158,7 @@ const KitchenViewInner = () => {
       {offlineLong && boardState !== 'error' && (
         <div className="kx-offline" role="alert">
           <WifiOff size={18} color="#e29a58" />
-          <div><b>LIVE CONNECTION LOST</b><span>Tickets on screen may be out of date. Checking for new tickets every few seconds.</span></div>
+          <div><b>LIVE CONNECTION LOST</b><span>Tickets on screen may be out of date. Checking for new tickets every few seconds.{lastLoadedAt ? ` Last updated ${new Date(lastLoadedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}.` : ''}</span></div>
           <button type="button" className="kx-btn warn" onClick={manualRefresh}>Retry now</button>
         </div>
       )}
@@ -2620,6 +2627,14 @@ const subscribeClockStore = cb => kxClock.subscribe(() => cb());
 const RING_C = 2 * Math.PI * 19;
 
 // delayed / overdue state of a ticket: re-renders the ticket only at the moment the state CHANGES, not every second
+/** "OVERDUE · 18 MIN (LIMIT 15)": says how late in words, so the state never relies on colour alone. Ticks every 30 s on its own. */
+function LateTag({ startMs, urgency, lateSec }) {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => { const id = setInterval(() => setNow(Date.now()), 30000); return () => clearInterval(id); }, []);
+  const mins = Math.max(1, Math.floor((now - startMs) / 60000));
+  return <span className="kx-late">{urgency === 'high' ? 'OVERDUE' : 'DELAYED'} · {mins} MIN{urgency === 'high' ? ` (LIMIT ${Math.round(lateSec / 60)})` : ''}</span>;
+}
+
 const useUrgency = (startMs, warnSec, lateSec) => useSyncExternalStore(subscribeClockStore, () => {
   const s = (kdsNow() - startMs) / 1000;
   return s >= lateSec ? 'high' : s >= warnSec ? 'med' : 'low';
@@ -2808,7 +2823,7 @@ const KDSOrderCard = React.memo(React.forwardRef(({
           <button type="button" aria-label="Print ticket" title="Print kitchen slip" onClick={(e) => { e.stopPropagation(); if (!printTicket(order)) window.alert('Allow pop-ups to print the slip.'); }}
             style={{ background: 'transparent', border: '1px solid rgba(255,255,255,0.18)', color: 'inherit', borderRadius: 8, padding: '3px 8px', fontSize: '0.7rem', cursor: 'pointer', marginRight: 8 }}>🖨</button>
           <AgeRing startMs={createdAtMs} lateSec={lateSec} urgency={urgency} ringColor={ringColor} />
-          {urgency !== 'low' && <span className="kx-late">{urgency === 'high' ? 'OVERDUE' : 'DELAYED'}</span>}
+          {urgency !== 'low' && <LateTag startMs={createdAtMs} urgency={urgency} lateSec={lateSec} />}
         </div>
       </div>
 

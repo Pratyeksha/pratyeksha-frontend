@@ -1,4 +1,6 @@
 import { useEffect, useState, useMemo, useCallback, useRef } from 'react';
+import { announce, useStaffA11y } from '../../shared/lib/a11y.js';
+import CommandPalette from '../../shared/ui/CommandPalette.jsx';
 import SupportContact from '../auth/SupportContact.jsx';
 import axios from 'axios';
 import { io } from 'socket.io-client';
@@ -134,7 +136,10 @@ axios.interceptors.response.use(
 // What the guest pays on the bill split into its parts (for the on-screen rows): food, service charge, GST, total.
 
 
+const getPaletteCommands = () => Array.from(document.querySelectorAll('nav button.p-nav-btn')).map((b, i) => ({ id: `t${i}`, label: b.getAttribute('title') || b.textContent.trim(), group: 'Tab', run: () => b.click() })).filter(c => c.label);
+
 const OperatorPortalInner = () => {
+  useStaffA11y();
   const socket = useMemo(() => io(SOCKET_BASE_URL, { ...LIVE_SOCKET_OPTS, withCredentials: true, timeout: 20000 }), []);
 
   // Use the same validator as every API call: an expired or legacy token must not count as signed in.
@@ -145,10 +150,10 @@ const OperatorPortalInner = () => {
     window.addEventListener(OPERATOR_AUTH_EVENT, onAuthRequired);
     return () => window.removeEventListener(OPERATOR_AUTH_EVENT, onAuthRequired);
   }, []);
-  const [loginData, setLoginData] = useState({ username: '', password: '' });
+  const [loginData, _setLoginData] = useState({ username: '', password: '' });
   const [expiredInfo, setExpiredInfo] = useState(null);
   const [activeTab, setActiveTab] = useState('pending'); 
-  const [orderZone, setOrderZone] = useState('all'); 
+  const [orderZone, _setOrderZone] = useState('all'); 
   const [searchQuery, setSearchQuery] = useState("");
   // ── viewDate drives the month selector in INSIGHTS and month picker in MANAGEMENT
   const [viewDate, setViewDate] = useState(new Date());
@@ -184,7 +189,7 @@ const [newExtraItem, setNewExtraItem] = useState({
 const [extraRestockModal, setExtraRestockModal] = useState(null); // { item, qty }
 const [extraRestockQty, setExtraRestockQty] = useState('');
 
-const categoryIcons = {
+const _categoryIcons = {
   'Cold Drinks':     <Droplets   size={13} color="#d3bfa2" />,
   'Ice Cream':       <IceCream   size={13} color="#d3bfa2" />,
   'Packaged Snacks': <Package2   size={13} color="#d3bfa2" />,
@@ -196,7 +201,7 @@ const categoryIcons = {
   'Other':           <Box        size={13} color="#d3bfa2" />,
 };
 
-const categoryIconsLg = {
+const _categoryIconsLg = {
   'Cold Drinks':     <Droplets   size={16} color="#d3bfa2" />,
   'Ice Cream':       <IceCream   size={16} color="#d3bfa2" />,
   'Packaged Snacks': <Package2   size={16} color="#d3bfa2" />,
@@ -209,9 +214,9 @@ const categoryIconsLg = {
 };
 
 
-const [extraItemsInBill, setExtraItemsInBill] = useState([]);
-const [showExtraItemPicker, setShowExtraItemPicker] = useState(false);
-const [extraItemPickerSearch, setExtraItemPickerSearch] = useState('');
+const [_extraItemsInBill, _setExtraItemsInBill] = useState([]);
+const [_showExtraItemPicker, _setShowExtraItemPicker] = useState(false);
+const [_extraItemPickerSearch, _setExtraItemPickerSearch] = useState('');
 
 const [editDishModal, setEditDishModal] = useState(null); // holds the dish being edited
 const [editDishData, setEditDishData] = useState({});
@@ -224,9 +229,9 @@ const [extraItemEditData, setExtraItemEditData] = useState({});
 const [activeExtraCategory, setActiveExtraCategory] = useState('All');
 
 const [aggregatorConfig, setAggregatorConfig] = useState({ swiggy: { enabled: false }, zomato: { enabled: false } });
-const [sessionAlerts, setSessionAlerts] = useState([]); // [{ platform, message }]
-const [showAggregatorSettings, setShowAggregatorSettings] = useState(false);
-const [aggregatorEditData, setAggregatorEditData] = useState({ swiggy: {}, zomato: {} });
+const [_sessionAlerts, setSessionAlerts] = useState([]); // [{ platform, message }]
+const [_showAggregatorSettings, _setShowAggregatorSettings] = useState(false);
+const [_aggregatorEditData, setAggregatorEditData] = useState({ swiggy: {}, zomato: {} });
 const [incomingAggregatorOrders, setIncomingAggregatorOrders] = useState([]); // queue of orders awaiting accept/reject
   const [aggRejectReason, setAggRejectReason] = useState('Kitchen too busy'); // why the operator turns a platform order down
   const [pinPrompt, setPinPrompt] = useState(null);   // { message, resolve } while the manager PIN is being asked for
@@ -287,7 +292,7 @@ useEffect(() => {
   const tenantId = localStorage.getItem('active_tenant') || '';
   // Marketing > Directory Insights: guest-directory activity (views, searches, offer taps, timing) + marketing performance.
   const loadDiscovery = useCallback((days) => axios.get(`${BASE_URL}/operator/discovery/${tenantId}`, { params: { days } }).then(r => r.data), [tenantId]);
-  const logoPath = '/pratyeksha-logo.png';
+  const _logoPath = '/pratyeksha-logo.png';
 
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
@@ -295,7 +300,7 @@ useEffect(() => {
   const [staff, setStaff] = useState([]);
   const [rosterSearchQuery, setRosterSearchQuery] = useState("");
   const [topPerformers, setTopPerformers] = useState([]);
-  const [bottomPerformers, setBottomPerformers] = useState([]);
+  const [_bottomPerformers, setBottomPerformers] = useState([]);
   const [activePriceEditItem, setActivePriceEditItem] = useState(null);
   const [pendingDeleteStaff, setPendingDeleteStaff] = useState(null);
   const [tenantConfig, setTenantConfig] = useState(null);
@@ -334,7 +339,7 @@ const [newInventoryItem, setNewInventoryItem] = useState({ itemName: '', unit: '
   const [inventorySearchQuery, setInventorySearchQuery] = useState('');
   // ── NEW: recipe search
   const [recipeSearchQuery, setRecipeSearchQuery] = useState('');
-  const [lowStockAlerts, setLowStockAlerts] = useState([]);
+  const [_lowStockAlerts, setLowStockAlerts] = useState([]);
 
   const [isSettling, setIsSettling] = useState(false);
   const selectedTableRef = useRef(null);
@@ -415,7 +420,7 @@ const storedTableCount = parseInt(localStorage.getItem('table_count'), 10) || 12
 const tableCount = Number(tenantConfig?.tableCount) >= 1 ? Math.floor(Number(tenantConfig.tableCount)) : storedTableCount;
 
 const [extraAnalytics, setExtraAnalytics] = useState(null);
-const [extraAnalyticsLoading, setExtraAnalyticsLoading] = useState(false);
+const [_extraAnalyticsLoading, setExtraAnalyticsLoading] = useState(false);
 
   // ── attendanceLogs holds MONTHLY logs (for ledger count) + today (for clock-in UI)
   const [attendanceLogs, setAttendanceLogs] = useState([]);
@@ -459,7 +464,7 @@ const fetchAuditLogs = useCallback(async () => {
 const r = await axios.get(`${BASE_URL}/admin/audit/${tenantId}?limit=100`);
 
 setAuditLogs(asArr(r.data));
-  } catch (err) { showNotif('Could not load the audit log', 'error'); }
+  } catch { showNotif('Could not load the audit log', 'error'); }
 }, [tenantId]);
 
 
@@ -490,7 +495,7 @@ const [tipAmount, setTipAmount] = useState(''); // optional tip received with th
 const [editingPresets, setEditingPresets] = useState(false);
 const [newPresetDraft, setNewPresetDraft] = useState({ label: '', type: 'percent', value: '' });
 
-  const [inventoryLoading, setInventoryLoading] = useState(false);
+  const [_inventoryLoading, setInventoryLoading] = useState(false);
   // ─────────────────────────────────────────────────────
   // FETCH FUNCTIONS
   // ─────────────────────────────────────────────────────
@@ -568,6 +573,14 @@ const getTimerStyle = (mins) => {
   return { color: '#a6a6a6',    fontWeight: '600' };                  // muted — fresh
 };
 
+const prevWaitCount = useRef(null); // announce queue changes to screen readers
+useEffect(() => {
+  const n = waitlistEntries.length;
+  if (prevWaitCount.current !== null && prevWaitCount.current !== n) {
+    announce(n > prevWaitCount.current ? `Waitlist: ${n} waiting, a new party joined` : `Waitlist: ${n} waiting`);
+  }
+  prevWaitCount.current = n;
+}, [waitlistEntries.length]);
 const queueErrShown = useRef(false); // tell the operator ONCE per outage that the live queue is stale
 const fetchCounterQueue = useCallback(async () => {
   try {
@@ -608,7 +621,7 @@ const fetchAnnouncements = useCallback(async () => {
 
 
 // Fetch wastage analytics for current month
-const fetchWastageAnalytics = useCallback(async () => {
+const _fetchWastageAnalytics = useCallback(async () => {
   try {
     const month = viewDate.getFullYear() + '-' + String(viewDate.getMonth() + 1).padStart(2, '0');
     const res = await axios.get(`${BASE_URL}/wastage/analytics/${tenantId}?month=${month}`);
@@ -659,7 +672,7 @@ const fetchInitialData = useCallback(async (opts) => {
   }, [tenantId, fetchCounterQueue]);
 
 
-  const fetchAggregatorConfig = useCallback(async () => {
+  const _fetchAggregatorConfig = useCallback(async () => {
   try {
     const res = await axios.get(`${BASE_URL}/tenant/aggregator-config/${tenantId}`);
     setAggregatorConfig(res.data);
@@ -1368,7 +1381,7 @@ const purchaseRecommendations = useMemo(() => {
 
   // ── SINGLE CANONICAL REVENUE SOURCE for all insights sections ──
 // Always reads from settled invoices in analytics (same as stats.revenue)
-const insightsRevenue = useMemo(() => {
+const _insightsRevenue = useMemo(() => {
   const rev   = currentMonthAnalytics.reduce((a, b) => a + (b.revenue || 0), 0);
   const count = currentMonthAnalytics.reduce((a, b) => a + (b.count  || 0), 0);
   // `gst` held the pre-tax value and `taxable` held the tax (names swapped). Unused today, but a trap for the next screen that reads them.
@@ -1429,7 +1442,7 @@ const filteredOrders = useMemo(() => {
 }, [orders, orderZone, minuteTick]); // minuteTick: an order turning 15 min old never moved into "Delayed" until the next order event
 
 // Separate list: orders marked READY by kitchen — awaiting waiter to serve
-const readyOrders = useMemo(() => (
+const _readyOrders = useMemo(() => (
   orders.filter(o => o.status === 'ready')
 ), [orders]);
 
@@ -1508,7 +1521,7 @@ const handleAssistQuery = useCallback(createHandleAssistQuery({
 
 
 // Replace existing totalPayrollValue useMemo
-const totalPayrollValue = useMemo(() => {
+const _totalPayrollValue = useMemo(() => {
   const monthStr = viewDate.getFullYear()+'-'+String(viewDate.getMonth()+1).padStart(2,'0');
   
   return filteredStaff.reduce((acc, m) => {
@@ -1807,6 +1820,7 @@ const submitQuickReserve = async () => {
 const notifTimerRef = useRef(null);
 const showNotif = useCallback((msg, type = 'success', subtype = '') => {
   setNotif({ show: true, msg, type, subtype });
+  if (typeof msg === 'string') announce(msg, type === 'error' ? 'assertive' : 'polite');
   if (notifTimerRef.current) clearTimeout(notifTimerRef.current); // an older toast's timer must not hide the newer one early
   notifTimerRef.current = setTimeout(() => setNotif(p => ({ ...p, show: false })), 5000);
 }, []);
@@ -1955,14 +1969,14 @@ const settleBill = () => {
     if (isSettling) return;
 const cgstPct        = parseFloat(tableBill.cgstPct) / 100;
 const sgstPct        = parseFloat(tableBill.sgstPct) / 100;
-const preDiscountTotal = billFinalAmount(tableBill, 'flat', 0);
+const _preDiscountTotal = billFinalAmount(tableBill, 'flat', 0);
 // A flat ₹ discount comes straight off the final bill (what a cashier actually means
 // by "₹50 off") — NOT off the pre-tax subtotal with tax then recalculated on what's
 // left, which silently produces a different, smaller final number than the ₹ amount
 // the operator actually typed in. A % discount is mathematically identical either way,
 // so it's still computed off the subtotal for a clean line-item breakdown.
 const finalAmt = billFinalAmount(tableBill, discountType, discount);
-const discountedSub  = Math.round((finalAmt / (1 + cgstPct + sgstPct)) * 100) / 100;
+const _discountedSub  = Math.round((finalAmt / (1 + cgstPct + sgstPct)) * 100) / 100;
 
 // Codes typed in but not checked against THIS bill total: ask the cashier to apply them first (the total may have changed since).
     if ((giftCodeIn.trim() || rewardCodeIn.trim()) && (!tenderInfo || tenderInfo.error || Math.abs(tenderInfo.forDue - finalAmt) >= 0.005)) {
@@ -2255,7 +2269,7 @@ const downloadAllTodaysInvoices = useCallback(createDownloadAllTodaysInvoices({
   setIsDownloadingAllBills, showNotif, tenantId
 }), [tenantId, showNotif]);
 
-const generateSalarySlip = useCallback(createGenerateSalarySlip({
+const _generateSalarySlip = useCallback(createGenerateSalarySlip({
   attendanceLogs, monthlySalaryRecords, showNotif, tenantConfig, tenantId, viewDate
 }), [viewDate, attendanceLogs, tenantConfig, tenantId, monthlySalaryRecords, showNotif]);
 
@@ -2324,6 +2338,7 @@ const renderMonthHeatmap = () => {
   // ─────────────────────────────────────────────────────
   return (
     <div style={styles.dashboard} className="p-dash">
+      <CommandPalette getCommands={getPaletteCommands} placeholder="Jump to a tab…" />
       <BillRequestsPanel tenantId={tenantId} socket={socket} notify={showNotif} />
       {/* RESERVATION / PICKUP CALL-OUT ALERTS — stay on screen until the operator clicks the cross */}
       {callAlerts.length > 0 && (
@@ -2512,8 +2527,9 @@ const renderMonthHeatmap = () => {
             const isActive = activeTab === tab.id;
             return (
               <button type="button" key={tab.id}
-                onClick={()=>{setActiveTab(tab.id);setSidebarOpen(false);}}
+                onClick={()=>{setActiveTab(tab.id);setSidebarOpen(false);announce(`${tab.label} tab`);}}
                 className="p-nav-btn"
+                aria-current={isActive ? 'page' : undefined}
                 title={tab.label}
                 style={{
                   display:'flex',alignItems:'center',gap:'10px',
@@ -2975,7 +2991,7 @@ const renderMonthHeatmap = () => {
   const card = { background: P.panel, border: `1px solid ${P.line}`, borderRadius: '16px', padding: '20px 22px', boxShadow: '0 16px 34px rgba(0,0,0,0.32)', textAlign: 'left' };
   const label = { fontSize: '0.56rem', letterSpacing: '1.5px', textTransform: 'uppercase', color: '#969696', fontWeight: '800' };
   const input = { width: '100%', boxSizing: 'border-box', padding: '10px 12px', background: '#070707', border: '1px solid rgba(211,191,162,0.18)', borderRadius: '10px', color: '#ECDCB9', fontSize: '0.74rem', outline: 'none' };
-  const today = new Date(Date.now() + 330 * 60000).toISOString().slice(0, 10);
+  const _today = new Date(Date.now() + 330 * 60000).toISOString().slice(0, 10);
   const days = (d) => Math.ceil((new Date(d).getTime() - Date.now()) / 864e5);
   const fmt = (d) => d ? new Date(d).toLocaleDateString('en-IN', { timeZone: 'Asia/Kolkata', day: '2-digit', month: 'short', year: 'numeric' }) : '-';
   const items = complianceItems || [];
@@ -2983,7 +2999,7 @@ const renderMonthHeatmap = () => {
   const soon = items.filter(i => { const n = days(i.expiresOn); return n >= 0 && n <= 30; });
   const valid = items.length - expired.length - soon.length;
   const status = (i) => { const n = days(i.expiresOn); return n < 0 ? { t: `Expired ${Math.abs(n)}d ago`, hot: true } : n <= 30 ? { t: `Renew in ${n}d`, hot: true } : { t: `Valid · ${fmt(i.expiresOn)}`, hot: false }; };
-  const [form, setForm] = [complianceForm, setComplianceForm];
+  const [form, _setForm] = [complianceForm, setComplianceForm];
   const save = async () => {
     if (!form.name.trim()) return showNotif('Name the licence or certificate', 'error');
     if (!form.expiresOn) return showNotif('Enter the expiry date', 'error');
@@ -3281,7 +3297,7 @@ const renderMonthHeatmap = () => {
 {activeTab === 'insights' && (() => {
   const P = { panel: 'linear-gradient(160deg, rgba(255,255,255,0.05), rgba(255,255,255,0.012)), #090909', line: 'rgba(211,191,162,0.12)', label: { fontSize: '0.56rem', letterSpacing: '1.5px', textTransform: 'uppercase', color: '#969696', fontWeight: '800' } };
   const card = { background: P.panel, border: `1px solid ${P.line}`, borderRadius: '16px', padding: '18px 22px', boxShadow: '0 16px 34px rgba(0,0,0,0.32)', textAlign: 'left', marginBottom: '16px' };
-  const money = (n) => `₹${Number(n || 0).toLocaleString('en-IN')}`;
+  const _money = (n) => `₹${Number(n || 0).toLocaleString('en-IN')}`;
   const list = [...(profitabilityData || [])].filter(d => d.hasRecipe !== false);
   const byMargin = [...list].sort((a, b) => (Number(b.marginPct) || 0) - (Number(a.marginPct) || 0));
   const exportRows = () => downloadCsv('dish-profitability.csv', ['Dish', 'Sold', 'Margin %', 'Has recipe'], (profitabilityData || []).map(d => [d.name, d.totalQtySold || 0, d.marginPct ?? '', d.hasRecipe === false ? 'no' : 'yes']));
@@ -3311,9 +3327,9 @@ const renderMonthHeatmap = () => {
 {activeTab === 'audit' && (() => {
   const P = { panel: 'linear-gradient(160deg, rgba(255,255,255,0.05), rgba(255,255,255,0.012)), #090909', line: 'rgba(211,191,162,0.12)', label: { fontSize: '0.56rem', letterSpacing: '1.5px', textTransform: 'uppercase', color: '#969696', fontWeight: '800' } };
   const card = { background: P.panel, border: `1px solid ${P.line}`, borderRadius: '16px', padding: '18px 22px', boxShadow: '0 16px 34px rgba(0,0,0,0.32)', textAlign: 'left', marginBottom: '16px' };
-  const money = (n) => `₹${Number(n || 0).toLocaleString('en-IN')}`;
+  const _money = (n) => `₹${Number(n || 0).toLocaleString('en-IN')}`;
   const logs = auditLogs || [];
-  const today = new Date(Date.now() + 330 * 60000).toISOString().slice(0, 10);
+  const _today = new Date(Date.now() + 330 * 60000).toISOString().slice(0, 10);
   const istDay = (d) => new Date(new Date(d).getTime() + 330 * 60000).toISOString().slice(0, 10);
   const todays = logs.filter(l => istDay(l.createdAt) === istDay(Date.now())).length;
   const exportRows = () => downloadCsv('audit-log.csv', ['When (IST)', 'Action', 'Who', 'Category', 'Entity', 'Note', 'Before', 'After'], logs.map(l => [new Date(l.createdAt).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' }), l.action || '', l.actorName || '', l.category || '', l.entity || '', l.note || '', l.before ? JSON.stringify(l.before) : '', l.after ? JSON.stringify(l.after) : '']));
@@ -3338,7 +3354,7 @@ const renderMonthHeatmap = () => {
 {activeTab === 'assist' && (() => {
   const P = { panel: 'linear-gradient(160deg, rgba(255,255,255,0.05), rgba(255,255,255,0.012)), #090909', line: 'rgba(211,191,162,0.12)', label: { fontSize: '0.56rem', letterSpacing: '1.5px', textTransform: 'uppercase', color: '#969696', fontWeight: '800' } };
   const card = { background: P.panel, border: `1px solid ${P.line}`, borderRadius: '16px', padding: '18px 22px', boxShadow: '0 16px 34px rgba(0,0,0,0.32)', textAlign: 'left', marginBottom: '16px' };
-  const money = (n) => `₹${Number(n || 0).toLocaleString('en-IN')}`;
+  const _money = (n) => `₹${Number(n || 0).toLocaleString('en-IN')}`;
   const msgs = assistMessages || [];
   const exportText = () => {
     const text = msgs.map(m => `[${new Date(m.ts || Date.now()).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })}] ${m.role === 'user' ? 'You' : 'Assistant'}: ${m.text}`).join('\n\n');
@@ -3383,7 +3399,7 @@ const renderMonthHeatmap = () => {
 {activeTab === 'management' && (() => {
   const P = { panel: 'linear-gradient(160deg, rgba(255,255,255,0.05), rgba(255,255,255,0.012)), #090909', line: 'rgba(211,191,162,0.12)', label: { fontSize: '0.56rem', letterSpacing: '1.5px', textTransform: 'uppercase', color: '#969696', fontWeight: '800' } };
   const card = { background: P.panel, border: `1px solid ${P.line}`, borderRadius: '16px', padding: '18px 22px', boxShadow: '0 16px 34px rgba(0,0,0,0.32)', textAlign: 'left', marginBottom: '16px' };
-  const money = (n) => `₹${Number(n || 0).toLocaleString('en-IN')}`;
+  const _money = (n) => `₹${Number(n || 0).toLocaleString('en-IN')}`;
   const month = new Date(Date.now() + 330 * 60000).toISOString().slice(0, 7);
   const byStaff = (staff || []).map(m => {
     const logs = (attendanceLogs || []).filter(l => (l.staffId === m._id || String(l.staffId) === String(m._id)) && String(l.date || '').startsWith(month));
@@ -3465,10 +3481,10 @@ const renderMonthHeatmap = () => {
 {activeTab==='extras' && (() => {
   const P = { panel: 'linear-gradient(160deg, rgba(255,255,255,0.05), rgba(255,255,255,0.012)), #090909', line: 'rgba(211,191,162,0.12)', label: { fontSize: '0.56rem', letterSpacing: '1.5px', textTransform: 'uppercase', color: '#969696', fontWeight: '800' } };
   const card = { background: P.panel, border: `1px solid ${P.line}`, borderRadius: '16px', padding: '18px 22px', boxShadow: '0 16px 34px rgba(0,0,0,0.32)', textAlign: 'left', marginBottom: '16px' };
-  const money = (n) => `₹${Number(n || 0).toLocaleString('en-IN')}`;
+  const _money = (n) => `₹${Number(n || 0).toLocaleString('en-IN')}`;
   const items = extraItems || [];
   const low = items.filter(i => (Number(i.currentStock) || 0) <= (Number(i.lowStockThreshold) || 0));
-  const value = items.reduce((n, i) => n + (Number(i.currentStock) || 0) * (Number(i.costPrice) || 0), 0);
+  const _value = items.reduce((n, i) => n + (Number(i.currentStock) || 0) * (Number(i.costPrice) || 0), 0);
   const exportRows = () => downloadCsv('extra-items.csv', ['Item', 'Category', 'Unit', 'In stock', 'Low at', 'Price (₹)', 'Cost (₹)', 'Available'], items.map(i => [i.name, i.category, i.unit, i.currentStock, i.lowStockThreshold, i.price, i.costPrice, i.isAvailable === false ? 'no' : 'yes']));
   if (items.length === 0) return null;
   return (

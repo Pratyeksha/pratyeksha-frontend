@@ -573,3 +573,13 @@ h1 + .lead, h2 + .lead { margin-top: 22px; }
 .picked span { padding: 5px 11px; border-radius: 999px; background: var(--bronze-wash); color: var(--bronze-ink); font-weight: 600; }
 .picked:empty { display: none; }
 @media (prefers-reduced-motion: reduce) { .js .form--steps .fstep { animation: none; } .form-bar i { transition: none; } }
+
+/* Reference pass: comfortable touch targets without changing the look */
+.logo { min-height: 44px; }
+.crumbs a { display: inline-block; padding: 12px 4px; margin: -12px -4px; }
+.contact-list a { display: inline-flex; align-items: center; min-height: 44px; }
+.foot a, footer a { display: inline-block; padding-block: 8px; }
+/* Success tick draws itself (1.8) */
+.tick svg path, .tick svg polyline { stroke-dasharray: 40; stroke-dashoffset: 40; animation: tickDraw .6s .2s ease forwards; }
+@keyframes tickDraw { to { stroke-dashoffset: 0; } }
+@media (prefers-reduced-motion: reduce) { .tick svg path, .tick svg polyline { animation: none; stroke-dashoffset: 0; } }

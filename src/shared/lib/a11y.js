@@ -62,3 +62,60 @@ export function useFocusTrap(ref, active = true, onEscape) {
     };
   }, [active, ref]);
 }
+
+/* ---- Staff-portal helpers (operator, owner): automatic field names and 44px tap areas ---- */
+const _txt = (n) => (n && n.textContent ? n.textContent.replace(/\s+/g, ' ').trim() : '');
+function _nameFor(el) {
+  if (el.getAttribute('aria-label') || el.getAttribute('aria-labelledby') || el.getAttribute('title')) return null;
+  if (el.id && document.querySelector(`label[for="${CSS.escape(el.id)}"]`)) return null;
+  const wrap = el.closest('label');
+  if (wrap) { const t = _txt(wrap).replace(_txt(el), '').trim(); if (t.length > 1) return null; }
+  const ok = (n) => { const t = _txt(n); return t && t.length < 40 && !/^H[1-6]$/.test(n.tagName) && !n.querySelector('input,select,textarea,h1,h2,h3') ? t.replace(/[:*]\s*$/, '') : ''; };
+  let n = el.previousElementSibling, hops = 0;
+  while (n && hops < 2) { const t = ok(n); if (t) return t; n = n.previousElementSibling; hops++; }
+  const ph = el.getAttribute('placeholder'); if (ph) return ph;
+  const p = el.parentElement;
+  if (p) { const first = p.firstElementChild; if (first && first !== el) { const t = ok(first); if (t) return t; } }
+  if (el.tagName === 'SELECT' && el.options && el.options[0]) return _txt(el.options[0]) || 'Choose an option';
+  return el.type === 'number' ? 'Number' : el.type === 'date' ? 'Date' : el.type === 'time' ? 'Time' : 'Field';
+}
+export function useStaffA11y() {
+  useEffect(() => {
+    if (typeof document === 'undefined') return undefined;
+    const MIN = 44; let raf = 0; const seen = new WeakSet();
+    if (!document.getElementById('px-staff-hit')) {
+      const st = document.createElement('style'); st.id = 'px-staff-hit';
+      st.textContent = '.px-hit{position:relative}.px-hit::after{content:"";position:absolute;top:calc(var(--hit-y,0px)*-1);bottom:calc(var(--hit-y,0px)*-1);left:calc(var(--hit-x,0px)*-1);right:calc(var(--hit-x,0px)*-1)}main button:not(:disabled):active,.p-dash button:not(:disabled):active{filter:brightness(.9)}@media (prefers-reduced-motion:reduce){main button:active,.p-dash button:active{filter:none}}';
+      document.head.appendChild(st);
+    }
+    const scan = () => {
+      raf = 0; const r0 = document.body;
+      r0.querySelectorAll('input:not([type=hidden]):not([type=checkbox]):not([type=radio]),select,textarea').forEach((el) => {
+        if (seen.has(el)) return; const nm = _nameFor(el); seen.add(el); if (nm) el.setAttribute('aria-label', nm);
+      });
+      r0.querySelectorAll('button, a[href], [role="button"], [role="switch"]').forEach((el) => {
+        if (seen.has(el)) return; const r = el.getBoundingClientRect(); if (!r.width || !r.height) return; seen.add(el);
+        const dx = Math.max(0, (MIN - r.width) / 2), dy = Math.max(0, (MIN - r.height) / 2);
+        if (dx < 1 && dy < 1) return;
+        el.style.setProperty('--hit-x', `${dx.toFixed(1)}px`); el.style.setProperty('--hit-y', `${dy.toFixed(1)}px`); el.classList.add('px-hit');
+      });
+    };
+    const queue = () => { if (!raf) raf = requestAnimationFrame(scan); };
+    queue(); const mo = new MutationObserver(queue); mo.observe(document.body, { childList: true, subtree: true });
+    // Double-tap guard (reference 13.9): a second tap within 0.8 s on a Save / Send / Confirm / Pay style button is ignored,
+    // so a nervous double tap cannot send an order, bill or payment twice.
+    const GUARD = /^(save|submit|send|confirm|place|pay|settle|generate|create|publish|close day|record|mark paid|add payment|finalise|finalize|issue)\b/i;
+    const last = new WeakMap();
+    const onClick = (e) => {
+      const b = e.target && e.target.closest ? e.target.closest('button') : null;
+      if (!b || b.disabled) return;
+      const label = (b.getAttribute('aria-label') || b.textContent || '').replace(/\s+/g, ' ').trim();
+      if (!GUARD.test(label)) return;
+      const now = performance.now(); const prev = last.get(b);
+      if (prev && now - prev < 800) { e.preventDefault(); e.stopPropagation(); return; }
+      last.set(b, now);
+    };
+    document.addEventListener('click', onClick, true);
+    return () => { document.removeEventListener('click', onClick, true); mo.disconnect(); if (raf) cancelAnimationFrame(raf); };
+  }, []);
+}

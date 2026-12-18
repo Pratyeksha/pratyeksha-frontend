@@ -11,7 +11,7 @@ const TenantMap = lazy(() => import('./TenantMap.jsx'));
 import { useLocation, useNavigate } from 'react-router-dom';
 import { createPortal } from 'react-dom';
 import PwaInstallButton from '../../shared/ui/PwaInstallButton.jsx';
-import { fx, PrefsMenu, CustomerExtras, TimeGreeting, useBackClose } from './customerFx.jsx';
+import { fx, PrefsMenu, CustomerExtras, TimeGreeting, useBackClose, useTouchTargets } from './customerFx.jsx';
 import SpoonForkIcon from '../../shared/ui/SpoonForkIcon.jsx';
 import OffersExplorer from './OffersExplorer.jsx';
 import { CupArt, PlateArt } from './chat/chatArt.jsx';
@@ -22,6 +22,7 @@ import '../../shared/ui/premium-polish.css';
 import './homeRefresh.css';
 import './appleTheme.css';
 import './homeStudio.css';
+import './refFx.css';
 import ChatLauncher from './chat/ChatLauncher.jsx';
 import { useStorefronts, usePlatformStats } from './homeData.js';
 import { TileExtras, DealsSection, TonightSection, DetailExtras, HighlightFilter, JoinSheet } from './HomeGrowth.jsx';
@@ -1170,6 +1171,7 @@ function PlaceDetail({ t, pos, onOrder, onService, tr, noMap = false, sf = { sto
 const CHAT_KIT = { L, todayHours, openStatus, statusLabel, bestOffer, offerValue, offerTerms, offerRank, distanceKm, fmtKm, areaOf, isCafe, addressLine, hoursRange, matchWhy, isFeatured, directionsUrl, hasPlace };
 
 export default function CustomerHome() {
+  useTouchTargets();
   const navigate = useNavigate();
   const location = useLocation();
   // Last good list is cached: the page paints instantly, refreshes in the background, and still works offline.

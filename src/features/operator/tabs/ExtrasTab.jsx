@@ -97,7 +97,7 @@ export default function ExtrasTab({
               style={{width:'100%',padding:'10px 12px',background:'linear-gradient(160deg, rgba(255,255,255,0.06), rgba(255,255,255,0.016)), #0b0b0b',border:'1px solid rgba(211,191,162,0.16)',color:'#888',borderRadius:'8px',fontSize:'0.78rem',outline:'none',boxSizing:'border-box'}}/>
           </div>
  
-          <div onClick={()=>setExtraItemEditData(p=>({...p,isAvailable:!p.isAvailable}))}
+          <div role="switch" tabIndex={0} aria-checked={!!extraItemEditData.isAvailable} aria-label="Visible on menu" onKeyDown={(e)=>{ if (e.key===' '||e.key==='Enter') { e.preventDefault(); setExtraItemEditData(p=>({...p,isAvailable:!p.isAvailable})); } }} onClick={()=>setExtraItemEditData(p=>({...p,isAvailable:!p.isAvailable}))}
             style={{display:'flex',alignItems:'center',justifyContent:'space-between',padding:'12px 14px',background:extraItemEditData.isAvailable?'rgba(236,220,185,0.04)':'#0d0d0d',border:`1px solid ${extraItemEditData.isAvailable?'rgba(236,220,185,0.18)':'rgba(211,191,162,0.16)'}`,borderRadius:'10px',cursor:'pointer',marginBottom:'20px',transition:'all 0.15s'}}>
             <span style={{fontSize:'0.68rem',fontWeight:'800',color:extraItemEditData.isAvailable?'#ecdcb9':'#969696'}}>
               {extraItemEditData.isAvailable?'Visible on menu':'Hidden from menu'}

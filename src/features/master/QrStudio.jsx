@@ -3,6 +3,7 @@ import axios from 'axios';
 import { loadJsZip } from '../../shared/lib/lazyLibs.js';
 import '@fontsource/roboto-condensed/700.css';
 import { QrCode, Download, Printer, Upload, RefreshCcw, CheckCircle2, AlertTriangle, Loader2, SlidersHorizontal, FileArchive } from 'lucide-react';
+import { announce, useFocusTrap } from '../../shared/lib/a11y.js';
 import API_BASE_URL from '../../shared/lib/apiBase.js';
 import { detectTemplate, renderCard, decodeCard, cardFileName } from './qrCompose.js';
 
@@ -41,6 +42,9 @@ export default function QrStudio({ clients = [] }) {
   const urlsRef = useRef([]);
   const previewRef = useRef(null);
   const fileRef = useRef(null);
+  const [inspect, setInspect] = useState(null);          // result opened full-size
+  const inspectRef = useRef(null);
+  useFocusTrap(inspectRef, !!inspect, () => setInspect(null));
 
   const tenants = useMemo(() => [...clients].filter((c) => c && c.tenantId).sort((a, b) => String(a.name).localeCompare(String(b.name))), [clients]);
   const selected = tenants.find((t) => t.tenantId === tenantId) || null;
@@ -107,6 +111,7 @@ export default function QrStudio({ clients = [] }) {
         if (i % 2 === 1) await yieldUi();
       }
       setResults(out);
+      announce(failed ? `${failed} of ${out.length} codes did not read back` : `${out.length} QR cards ready`, failed ? 'assertive' : 'polite');
       setInfo(failed ? '' : `All ${out.length} codes were decoded again after printing onto the template and match their links.`);
       if (failed) setError(`${failed} card(s) did not read back correctly. Increase the output size or check the QR box in "Template regions".`);
     } catch (e) { setError(e?.response?.data?.error || e.message || 'Could not generate the QR codes'); }
@@ -172,7 +177,7 @@ export default function QrStudio({ clients = [] }) {
                 <button type="button" style={btn(false, busy)} disabled={busy} onClick={printAll}><Printer size={15} /> Print all</button>
               </>}
             </div>
-            {busy && progress.total > 0 && <div style={{ height: 4, background: BORDER, borderRadius: 4, marginTop: 14, overflow: 'hidden' }}><div style={{ height: '100%', width: `${(progress.done / progress.total) * 100}%`, background: GOLD, transition: 'width .2s' }} /></div>}
+            {busy && progress.total > 0 && <div role="progressbar" aria-label="Generating QR cards" aria-valuemin={0} aria-valuemax={progress.total} aria-valuenow={progress.done} style={{ height: 4, background: BORDER, borderRadius: 4, marginTop: 14, overflow: 'hidden' }}><div style={{ height: '100%', width: `${(progress.done / progress.total) * 100}%`, background: GOLD, transition: 'width .2s' }} /></div>}
             {error && <div role="alert" style={{ marginTop: 12, color: '#e0907a', fontSize: 12.5, lineHeight: 1.5, display: 'flex', gap: 8 }}><AlertTriangle size={15} style={{ flexShrink: 0, marginTop: 2 }} /> {error}</div>}
             {info && <div style={{ marginTop: 12, color: GOLD, fontSize: 12.5, lineHeight: 1.5, display: 'flex', gap: 8 }}><CheckCircle2 size={15} style={{ flexShrink: 0, marginTop: 2 }} /> {info}</div>}
           </div>
@@ -210,11 +215,23 @@ export default function QrStudio({ clients = [] }) {
           </div>
         </div>
 
+        {results.length > 0 && <div style={{ fontSize: 12.5, color: 'rgba(255,255,255,0.7)', marginBottom: 10 }}>{results.filter((r) => r.verified).length} of {results.length} cards verified by scanning. Tap a card to inspect it full size.</div>}
+        {inspect && (
+          <div role="dialog" aria-modal="true" aria-label={`QR card ${inspect.label}`} ref={inspectRef} tabIndex={-1} onClick={() => setInspect(null)} style={{ position: 'fixed', inset: 0, zIndex: 9999, background: 'rgba(0,0,0,.82)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
+            <div onClick={(e) => e.stopPropagation()} style={{ maxHeight: '100%', display: 'flex', flexDirection: 'column', gap: 10, alignItems: 'center' }}>
+              <img src={inspect.thumb} alt={`QR card ${inspect.label}`} style={{ maxHeight: 'calc(100vh - 90px)', maxWidth: '100%', borderRadius: 10 }} />
+              <div style={{ display: 'flex', gap: 10 }}>
+                <button type="button" style={btn(true)} onClick={() => save(inspect.blob, cardFileName(inspect.label))}><Download size={14} /> Download</button>
+                <button type="button" style={btn(false)} onClick={() => setInspect(null)}>Close</button>
+              </div>
+            </div>
+          </div>
+        )}
         {results.length > 0 && (
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(150px, 1fr))', gap: 14 }}>
             {results.map((r) => (
               <div key={r.label} style={{ ...card, padding: 10 }}>
-                <img src={r.thumb} alt={`QR card ${r.label}`} style={{ width: '100%', borderRadius: 6, display: 'block' }} />
+                <button type="button" onClick={() => setInspect(r)} aria-label={`Inspect QR card ${r.label} full size`} style={{ padding: 0, border: 'none', background: 'none', cursor: 'zoom-in', width: '100%' }}><img src={r.thumb} alt={`QR card ${r.label}`} style={{ width: '100%', borderRadius: 6, display: 'block' }} /></button>
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: 8, gap: 6 }}>
                   <span style={{ fontSize: 12, fontWeight: 800, color: GOLD }}>{/^\d+$/.test(r.label) ? `Table ${r.label}` : 'Counter (CT)'}</span>
                   {r.verified ? <CheckCircle2 size={14} color="#4ad37a" title="Scan verified" /> : <AlertTriangle size={14} color="#e0907a" title="Did not read back" />}

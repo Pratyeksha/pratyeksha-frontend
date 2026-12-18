@@ -3,6 +3,7 @@ import axios from 'axios';
 import { BkColumns } from '../../owner/ownerCharts.jsx';
 import { ALLERGENS } from '../../../shared/lib/allergens.js';
 import { motion, AnimatePresence } from 'motion/react';
+import { announce } from '../../../shared/lib/a11y.js';
 import { AlertTriangle, X, Layers, Search, UtensilsCrossed, CheckCircle2, PackageX, ShieldAlert, Wrench, Flame, Sparkles, SquarePen } from 'lucide-react';
 import { BASE_URL, OpBars, OpDonut, OpGauge, OpVisualGrid, opPanel, opSub, opTitle, styles } from '../operatorShared.jsx';
 
@@ -141,7 +142,7 @@ export default function MenuTab({
                 {[{ key: 'isVeg', label: 'Vegetarian', onColor: '#a8957a' }, { key: 'isAvailable', label: 'Available', onColor: '#d3bfa2' }, { key: 'isChefSpecial', label: "Chef's Special", onColor: '#d9c8a6' }].map(f => {
                   const isOn = !!editDishData[f.key];
                   return (
-                    <div key={f.key} onClick={() => setEditDishData(p => ({ ...p, [f.key]: !p[f.key] }))}
+                    <div key={f.key} role="switch" tabIndex={0} aria-checked={isOn} aria-label={f.label} onKeyDown={(e) => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); setEditDishData(p => ({ ...p, [f.key]: !p[f.key] })); } }} onClick={() => setEditDishData(p => ({ ...p, [f.key]: !p[f.key] }))}
                       style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '10px 14px', background: isOn ? `${f.onColor}12` : '#101010', border: `1px solid ${isOn ? `${f.onColor}40` : 'rgba(211,191,162,0.16)'}`, borderRadius: '10px', cursor: 'pointer', transition: 'all 0.15s' }}>
                       <span style={{ fontSize: '0.65rem', fontWeight: '800', color: isOn ? f.onColor : '#a6a6a6' }}>{f.label}</span>
                       <div style={{ width: '32px', height: '17px', borderRadius: '9px', position: 'relative', background: isOn ? f.onColor : '#171717', transition: 'background 0.2s', flexShrink: 0 }}>
@@ -515,8 +516,10 @@ export default function MenuTab({
                         setMenuItems(prev => prev.map(i => i._id === item._id ? { ...i, isAvailable: newVal, _autoHiddenByIngredient: null } : i));
                         try {
                           await updateMenu(item._id, { isAvailable: newVal, _autoHiddenByIngredient: null, outOfStockReason: '' });
+                          announce(`${item.name} is now ${newVal ? 'visible to guests' : 'hidden from guests'}`);
                         } catch {
                           setMenuItems(prev => prev.map(i => i._id === item._id ? { ...i, isAvailable: !newVal } : i));
+                          announce(`Could not update ${item.name}. Change was undone.`, 'assertive');
                         }
                       }} style={{ flex: 1, padding: '9px 8px', background: item.isAvailable ? '#101010' : 'rgba(211,191,162,0.06)', border: item.isAvailable ? '1px solid rgba(211,191,162,0.16)' : '1px solid rgba(211,191,162,0.2)', color: item.isAvailable ? '#a6a6a6' : '#d3bfa2', borderRadius: '9px', fontSize: '0.62rem', fontWeight: '900', cursor: 'pointer', transition: 'all 0.15s' }}>
                         {item.isAvailable ? 'HIDE' : 'SHOW'}
