@@ -583,3 +583,24 @@ h1 + .lead, h2 + .lead { margin-top: 22px; }
 .tick svg path, .tick svg polyline { stroke-dasharray: 40; stroke-dashoffset: 40; animation: tickDraw .6s .2s ease forwards; }
 @keyframes tickDraw { to { stroke-dashoffset: 0; } }
 @media (prefers-reduced-motion: reduce) { .tick svg path, .tick svg polyline { animation: none; stroke-dashoffset: 0; } }
+
+/* ===== Type scale: one size per role, so the same kind of text is the same size everywhere =====
+   display  h1 · heading  h2 · module  h2 inside a module · lead  intro under a heading
+   body  1rem paragraphs · small  .9rem list items, card text, captions · title  card and step titles */
+:root { --fs-body: 1rem; --fs-sm: .9rem; --fs-title: 1.1rem; --fs-lead: clamp(1rem, 1.2vw, 1.125rem); }
+:root body { font-size: var(--fs-body); }
+:root h1 { font-size: clamp(2.2rem, 4.3vw, 3.5rem); line-height: 1.06; }
+:root h2 { font-size: clamp(1.75rem, 3vw, 2.5rem); }
+:root .chap h2, :root .fmod h2 { font-size: clamp(1.6rem, 2.4vw, 2.1rem); }
+:root .lead { font-size: var(--fs-lead); line-height: 1.6; }
+:root .chap .tag { font-size: clamp(1.2rem, 1.7vw, 1.4rem); }
+:root .persona h3 { font-size: clamp(1.5rem, 2.2vw, 1.9rem); }
+:root .cta-card h3, :root .form h3, :root .form h2 { font-size: 1.5rem; }
+:root .step h3, :root .card h3, :root .node strong, :root .trust-item strong { font-size: var(--fs-title); line-height: 1.3; }
+:root .cards--roles h3 { font-size: 1.35rem; }
+:root .step p, :root .card p, :root .node p, :root .persona li, :root .trust-item span, :root .assure, :root .pn p, :root .facts dt { font-size: var(--fs-sm); line-height: 1.5; }
+:root .persona p, :root .chap-copy p, :root .facts dd, :root .ans p { font-size: var(--fs-body); }
+:root .facts dt { font-size: .78rem; }
+:root .hero { padding-top: clamp(28px, 4vw, 56px); }
+:root .hero h1 { margin-bottom: 20px; }
+:root .hero .lead { margin-bottom: 28px; max-width: 32em; }

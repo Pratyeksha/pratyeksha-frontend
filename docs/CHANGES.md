@@ -313,3 +313,9 @@ Not applied (judged decoration that would slow a menu or kitchen): parallax, per
 - Fixed while testing: class-name collisions with existing styles, header "Sign in" wrapping, 390 px horizontal scroll.
 - Browser-tested (Chromium): 28 interaction checks pass, desktop/390 px/dark/reduced-motion render, no console errors.
 - **Not done on purpose:** AR product placement (8.10; needs a real 3D model, none supplied), password rules (4.4; no password field on the site), captions (13.6; no video content).
+
+## Deploy 53 — Landing type scale
+- One type scale for the landing site (block at the end of `site/site.css`): h1 up to 56 px (was 85 px), h2 up to 40 px (was 56), module headings 34 px (were 48), intro text about 17 px (was 20), body 16 px, list and card text 14.4 px, card/step titles 17.6 px.
+- Same kind of text is now the same size: step, card, module and trust titles share one size; card, step, node, trust and persona list text share one size (they were 14.1, 15, 15.5, 13.6 and 14.4 px before).
+- Home first screen: shorter intro line, three reassurance ticks instead of four, tighter spacing, so the headline, intro, buttons and ticks fit above the fold with the product picture.
+- Experience hero headline matched to the same scale. Quality gate still 1092/1092.

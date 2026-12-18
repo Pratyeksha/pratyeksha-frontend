@@ -181,9 +181,9 @@ export function home(ctx) {
   <div>
     <span class="eyebrow">Restaurant &amp; caf\u00e9 system</span>
     <h1 id="h1">Every table, every order, every rupee, <em>in plain sight</em>.</h1>
-    <p class="lead" data-speakable>Pratyeksha is the restaurant and caf\u00e9 system that connects your guests\u2019 phones, your kitchen, your manager and you. Nothing is typed twice, and your profit is visible today, not next month.</p>
+    <p class="lead" data-speakable>Guests, kitchen, manager and owner on one live system. Nothing is typed twice, and your profit is visible today, not next month.</p>
     <div class="hero-cta"><a class="btn btn--primary" href="/landing/demo">Book a private demo ${ic('arrow')}</a><a class="btn btn--ghost" href="#system">See how it works</a></div>
-    <ul class="assure"><li>${ic('check')}No app for guests</li><li>${ic('check')}English &amp; Marathi</li><li>${ic('check')}GST-ready invoices</li><li>${ic('check')}Works on any phone or tablet</li></ul>
+    <ul class="assure"><li>${ic('check')}No app for guests</li><li>${ic('check')}English &amp; Marathi</li><li>${ic('check')}GST-ready invoices</li></ul>
   </div>
   <div class="hero-stage-wrap">${M.heroStage()}</div>
 </div></section>
