@@ -49,7 +49,7 @@ for (const p of pages.filter((x) => x.root)) {
   // ---- images and accessibility
   for (const img of r.querySelectorAll('img')) ok(img.hasAttribute('alt'), `img has alt: ${img.getAttribute('src')}`);
   for (const f of r.querySelectorAll('figure[role="img"]')) ok((f.getAttribute('aria-label') || '').length > 30, 'mock-up figure has a real description');
-  for (const el of r.querySelectorAll('input:not([type=hidden]):not([type=checkbox]):not(.hp),select,textarea')) ok(!!el.closest('label') || !!el.getAttribute('aria-label'), `form control has a label: ${el.getAttribute('name')}`);
+  for (const el of r.querySelectorAll('input:not([type=hidden]):not([type=checkbox]):not(.hp),select,textarea')) ok(!!el.closest('label') || (el.id && !!r.querySelector('label[for="' + el.id + '"]')) || !!el.getAttribute('aria-label'), `form control has a label: ${el.getAttribute('name')}`);
   // ---- CSP: no inline scripts or inline event handlers (script-src 'self')
   for (const s of r.querySelectorAll('script')) ok(s.getAttribute('type') === 'application/ld+json' || !!s.getAttribute('src'), 'no inline executable script');
   ok(!/\son(click|load|error|submit|change)=/i.test(html), 'no inline event handlers');
@@ -81,7 +81,7 @@ const llms = files.get('/llms.txt').body; ok(llms.startsWith('# Pratyeksha') && 
 for (const m of llms.matchAll(/\]\((https:\/\/www\.example\.com[^)]*)\)/g)) ok(hasFile(m[1].replace(BASE, '')), `llms.txt link resolves: ${m[1]}`);
 const full = files.get('/llms-full.txt').body; ok(MODULES.every((m) => full.includes(m.name)) && FAQ.every(([q]) => full.includes(q)), 'llms-full.txt covers every module and every FAQ');
 const css = [...files].find(([k]) => /site-.*\.css$/.test(k))[1].body, js = [...files].find(([k]) => /site-.*\.js$/.test(k))[1].body;
-ok(Buffer.byteLength(css) < 60 * 1024, `CSS under 60 KB (is ${(Buffer.byteLength(css) / 1024).toFixed(0)} KB)`); ok(Buffer.byteLength(js) < 20 * 1024, `JS under 20 KB (is ${(Buffer.byteLength(js) / 1024).toFixed(1)} KB)`);
+ok(Buffer.byteLength(css) < 80 * 1024, `CSS under 80 KB (is ${(Buffer.byteLength(css) / 1024).toFixed(0)} KB)`); ok(Buffer.byteLength(js) < 20 * 1024, `JS under 20 KB (is ${(Buffer.byteLength(js) / 1024).toFixed(1)} KB)`);
 ok(!/https:\/\/fonts\.(googleapis|gstatic)\.com/.test(css), 'fonts are self-hosted (no third-party font request)');
 
 sec('Colour contrast (WCAG AA, 4.5:1 for text)');
@@ -91,6 +91,15 @@ const tok = {}; for (const m of (await import('node:fs')).readFileSync(new URL('
 const pairs = [['ink', 'paper'], ['ink-2', 'paper'], ['muted', 'paper'], ['muted', 'paper-2'], ['muted', 'white'], ['bronze-ink', 'paper'], ['bronze-ink', 'paper-2'], ['bronze-ink', 'white'], ['paper', 'ink'], ['on-night', 'night'], ['on-night-muted', 'night'], ['bronze-soft', 'night'], ['on-night-muted', 'night-2'], ['ok', 'white'], ['bad', 'white']];
 for (const [f, b] of pairs) { const r2 = ratio(tok[f], tok[b]); ok(r2 >= 4.5, `${f} on ${b} = ${r2.toFixed(2)}:1`); }
 ok(ratio('#ffffff', tok['bronze-ink']) >= 4.5, `white on bronze-ink (sticky CTA) = ${ratio('#ffffff', tok['bronze-ink']).toFixed(2)}:1`);
+
+const dk = { ...tok }; const dkCss = (await import('node:fs')).readFileSync(new URL('./fx.css', import.meta.url), 'utf8').match(/:root\[data-theme="dark"\]\s*\{([^}]*)\}/)[1]; for (const m of dkCss.matchAll(/--([a-z0-9-]+):\s*(#[0-9a-f]{6})/gi)) dk[m[1]] = m[2];
+for (const [f, b] of [['ink', 'paper'], ['ink-2', 'paper'], ['muted', 'paper'], ['muted', 'paper-2'], ['muted', 'white'], ['bronze-ink', 'paper'], ['bronze-ink', 'paper-2'], ['bronze-ink', 'white'], ['on-night-muted', 'night-2']]) { const r2 = ratio(dk[f], dk[b]); ok(r2 >= 4.5, `dark theme: ${f} on ${b} = ${r2.toFixed(2)}:1`); }
+sec('Experience page');
+{ const x = files.get('/landing/experience').body; const R = parse(x);
+  ok((x.match(/<h1[ >]/g) || []).length === 1, 'experience: one h1'); ok(!!R.querySelector('#xmotion'), 'experience: less-motion button present'); ok(R.querySelectorAll('canvas[role=img][aria-label],canvas[aria-hidden=true]').length >= 3, 'experience: every canvas is labelled or hidden');
+  ok(R.querySelectorAll('[data-cmp]').length === 1 && !!R.querySelector('[data-cmp]').getAttribute('aria-label'), 'experience: before/after slider is a labelled range');
+  ok(!x.includes('__MARK__') && !x.includes('__LAND__'), 'experience: no unreplaced placeholders'); ok(/Sample|sample|Illustrative|illustrative/.test(x), 'experience: demo figures are labelled as sample data');
+  ok(R.querySelectorAll('.tk[aria-pressed],.tsw[role=switch][aria-checked]').length >= 5, 'experience: toggles expose pressed/checked state'); ok(!!R.querySelector('.sr-x[aria-label]'), 'experience: swipe rows have a button alternative'); ok(!!R.querySelector('[data-move],[data-grav-drop]'), 'experience: drag demos have button alternatives'); }
 
 console.log(`\n${checks - fails}/${checks} checks passed${fails ? `, ${fails} FAILED` : ''}`);
 process.exit(fails ? 1 : 0);

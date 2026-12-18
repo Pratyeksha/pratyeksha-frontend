@@ -299,3 +299,17 @@ Not applied (judged decoration that would slow a menu or kitchen): parallax, per
 - Command palette (Ctrl/Cmd+K, section 12.6): owner (all pages) and operator (all tabs); master admin already had one.
 - Shared helper `useStaffA11y` now also on master admin, manager app and kitchen (field names, 44 px hit areas, double-tap guard).
 - Reset-password screen shows the minimum length up front for staff roles (owner already showed rules + strength).
+
+## Deploy 52 — UI/UX reference applied to the landing site
+**New page `/landing/experience`** (in nav, sitemap, search): live demos of the reference techniques. Every demo is complete static HTML first; `lab.js` only adds motion. Less motion (page button, footer switch, or device setting) turns movement off while every demo stays usable.
+- Hero: WebGL particle field (canvas fallback), cursor-reactive particle logo, split-flap word swap, 3D-extruded headline following the pointer, glass floating chips with depth.
+- Scroll: exploded 4-layer order view, infinite-zoom scenes, before/after slider (native range, keyboard operable).
+- Playground: magnetic type, gravity headline (drag letters), spotlight reveal, liquid distortion, image displacement, dither burst of the real mark.
+- Interaction lab: drag-lift board with velocity tilt, drop zones, multi-select and button/arrow-key alternatives; swipe rows with collapse + Undo; stacking alerts; avatar fan-out; squash switch; hold-to-confirm (mouse, touch, Space); liquid heart; button-to-progress; copy tick; badge bounce; pull-to-refresh with Refresh button; inline edit (remembered); origin-aware menu; dependent choices.
+- Data: odometer stats that expand, area/line/bar morph, timeline scrubber, live line, re-sorting ranking, radial goal, heatmap tooltips, draggable/zoomable globe (keyboard: arrows, + / -). All numbers labelled sample / illustrative.
+- Cards: depth carousel with elastic edge, 3D flip cards, draggable 3D phone, morphing shape, shared-element card open (FLIP).
+**Site-wide layer (`fx.js`/`fx.css`/`boot.js`, every landing page):** five page-transition styles (static pages only), smart back (restores open sections), ripple, magnetic labels, nav pill glide, header search (Ctrl/Cmd+K or `/`), light/dark theme with circular wipe, floating dock, full-screen menu, odometer, text decode on eyebrows, perspective sections, elastic page ends, copy buttons beside email/phone, demo-form polish (done ticks, city suggestions, draft saved in the tab and cleared on the thank-you page, "Start over").
+- Quality gate extended 917 → 1092 checks: dark-theme contrast, experience-page checks, `label[for]` accepted. CSS budget raised 60 → 80 KB (main sheet is now ~67 KB).
+- Fixed while testing: class-name collisions with existing styles, header "Sign in" wrapping, 390 px horizontal scroll.
+- Browser-tested (Chromium): 28 interaction checks pass, desktop/390 px/dark/reduced-motion render, no console errors.
+- **Not done on purpose:** AR product placement (8.10; needs a real 3D model, none supplied), password rules (4.4; no password field on the site), captions (13.6; no video content).

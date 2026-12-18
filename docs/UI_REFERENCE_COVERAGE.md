@@ -76,3 +76,7 @@ Done: 5 shared nav indicator (GUEST categories, OWN alerts filter), 10 animated 
 
 ## 10. Data visualization
 OWN: Done 1 charts draw themselves (and respect reduced motion), 4 radial progress, 3 smooth value changes. Not applied: 2 interactive heatmap (the owner dashboard has no heatmap), 5 animated ranking, 6 draggable timeline, 7 chart morphing, 8 expandable stats (drill-downs exist only in some cards), 9 map data viz, 10 comparison slider.
+
+
+## Landing site update (Deploy 52)
+The landing site now implements the sections that fit a marketing site on `/landing/experience` and in a site-wide layer: 1 (animation), 2 (micro-interactions), 3 (visual effects), 6 (advanced motion), 7 (advanced micro-interactions), 8 (3D/visual, except 8.10), 9 (transitions, search, theme), 10 (data visualisation, sample data), 11 (premium UI), 12 (interaction patterns) and 13 (accessibility, except 13.6). Not applied: 8.10 AR placement (no real model), 4.4 password rules (no password field), 13.6 captions (no video). Points that describe staff-app workflows (bulk edit, real-time collaboration) are demonstrated with sample data only.

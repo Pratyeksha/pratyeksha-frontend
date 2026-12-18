@@ -43,18 +43,32 @@ export function buildSite({ siteUrl = '', apiUrl = '', ga = '', day = BRAND.upda
   const min = (code, loader) => transformSync(code, { loader, minify: true, legalComments: 'none', target: 'es2018' }).code;
   const cssMin = min(cssRaw, 'css');
   const jsMin = min(read(path.join(HERE, 'site.js')).toString(), 'js');
-  const cssUrl = `/assets/site-${hash(cssMin)}.css`, jsUrl = `/assets/site-${hash(jsMin)}.js`;
-  put(cssUrl, cssMin, 'text/css; charset=utf-8'); put(jsUrl, jsMin, 'application/javascript; charset=utf-8');
+  // Motion layer (all pages), boot script (theme + page-transition flag, runs before first paint) and the Experience-page demos (that page only).
+  const cssMin2 = min(cssRaw + '\n' + read(path.join(HERE, 'fx.css')).toString(), 'css');
+  const searchIndex = JSON.stringify([
+    ...Object.entries(PAGES).filter(([, p]) => !p.noindex).map(([k, p]) => ({ t: p.title.split(/[:|]/)[0].trim(), u: p.path, k: 'Page', w: p.description })),
+    ...MODULES.map((m) => ({ t: m.name, u: `/landing/features#${m.id}`, k: 'Module', w: m.promise })),
+    ...FAQ.map(([q, a], i) => ({ t: q, u: `/landing#faq`, k: 'FAQ', w: a.slice(0, 120) })),
+  ]);
+  const fxMin = min(read(path.join(HERE, 'fx.js')).toString().replace('__INDEX__', () => searchIndex), 'js');
+  const bootMin = min(read(path.join(HERE, 'boot.js')).toString(), 'js');
+  const labMin = min(read(path.join(HERE, 'lab.js')).toString().replace('__LAND__', () => 'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAf4P+AAAAAAAAAAAAAAAD+P//ADQAAAYAAAAAAAZL8f/+AAAACADgAAAAAAYvsB/+AAAAgH/9BAAA8ADy/g/4AAMADf///+Ah////64/gAB/z/f/////A////7wcBgDv///////+B///+DAMAAPf//////9cAIP/+DoAACLP/////+BAAAD//j8AACCf/////4DAAAB//7+AAF////////CAAAAf//wAAB////////AAAAAf//wAAB/9e////9AAAAAf//gAAF34d////5AAAAAf/+AAAHBz+///9gAAAAAf/+AAAHCX+///+iAAAAAP/8AAAD4A////8MAAAAAH/4AAAH+Y////+QAAAAAB8IAAAP/+9///+AAAAAAA8AAAAf//+P//8AAAAAAAYEAAAf//fx/fwAAAAAAAcggAAf//Pg8egAAAAAAAHgAAA///vA4fCAAAAAAAAwAAA///8AYHAAAAAAAAAR0AAf//+AYBAAAAAAAAAD8AAP//+AAABAAAAAAAAD/gAEP/8AAIMAAAAAAAAD/gAAH/4AAG4AAAAAAAAH/4AAH/wAACaIAAAAAAAH/+AAD/gAACAHAAAAAAAH//AAD/gAAAwDgAAAAAAD//AAD/gAAAAAAAAAAAAB/+AAD/yAAAAZAAAAAAAA/+AAD/mAAAB9gAAAAAAAf+AAD/EAAAD/gAAAAAAAf8AAB/MAAAP/wAAAAAAA/wAAB+AAAAP/4AAAAAAA/wAAB+AAAAP/4AAAAAAA/gAAA8AAAAH/4AAAAAAA/AAAAgAAAAEDwAAAAAAB+AAAAAAAAAABwCAAAAAB4AAAAAAAAAAAACAAAAAAwAAAAAAAAAAAAEAAAAABwAAAAAAAAAAAAIAAAAABgAAAAAAAAAAAAAAAAAABgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAQAAAAADwH///gAAAAAAA4AAALv/+/////AAAAQL08AAf/////////wAB////gAH//////////gAj///8AcP//////////AAH////8////////////g/9//////////////////////////////////////'), 'js');
+  const labCssMin = min(read(path.join(HERE, 'lab.css')).toString(), 'css');
+  const cssUrl = `/assets/site-${hash(cssMin2)}.css`, jsUrl = `/assets/site-${hash(jsMin)}.js`;
+  const fxUrl = `/assets/fx-${hash(fxMin)}.js`, bootUrl = `/assets/boot-${hash(bootMin)}.js`, labUrl = `/assets/lab-${hash(labMin)}.js`, labCssUrl = `/assets/lab-${hash(labCssMin)}.css`;
+  put(cssUrl, cssMin2, 'text/css; charset=utf-8'); put(jsUrl, jsMin, 'application/javascript; charset=utf-8');
+  put(fxUrl, fxMin, 'application/javascript; charset=utf-8'); put(bootUrl, bootMin, 'application/javascript; charset=utf-8');
+  put(labUrl, labMin, 'application/javascript; charset=utf-8'); put(labCssUrl, labCssMin, 'text/css; charset=utf-8');
 
   // 3. images (brand lockups made from the real logo)
   const img = {};
   for (const [k, f] of [['logo', 'logo.png'], ['logoDark', 'logo-dark.png'], ['mark', 'mark.png']]) { const buf = read(path.join(HERE, 'assets', f)); img[k] = `/assets/${f.replace('.png', '')}-${hash(buf)}.png`; put(img[k], buf, 'image/png'); }
 
-  const ctx = { base, api: apiUrl, ga, assets: { css: cssUrl, js: jsUrl, logo: img.logo, logoDark: img.logoDark, mark: img.mark, fonts: { inter: fontUrl['inter-latin.woff2'], serif: fontUrl['serif.woff2'] } } };
+  const ctx = { base, api: apiUrl, ga, assets: { css: cssUrl, js: jsUrl, fx: fxUrl, boot: bootUrl, lab: labUrl, labCss: labCssUrl, logo: img.logo, logoDark: img.logoDark, mark: img.mark, fonts: { inter: fontUrl['inter-latin.woff2'], serif: fontUrl['serif.woff2'] } } };
 
   // 4. pages
   const pages = [
-    ['home', R.home(ctx)], ['features', R.features(ctx)], ['restaurants', R.persona('restaurants', ctx)], ['cafes', R.persona('cafes', ctx)],
+    ['home', R.home(ctx)], ['features', R.features(ctx)], ['experience', R.experience(ctx)], ['restaurants', R.persona('restaurants', ctx)], ['cafes', R.persona('cafes', ctx)],
     ['about', R.about(ctx)], ['demo', R.demo(ctx)], ['privacy', R.legal('privacy', ctx)], ['terms', R.legal('terms', ctx)], ['thanks', R.thanks(ctx)],
   ];
   for (const [key, html] of pages) put(PAGES[key].path, html.replaceAll('__MARK__', img.mark), 'text/html; charset=utf-8');
@@ -73,7 +87,7 @@ export function buildSite({ siteUrl = '', apiUrl = '', ga = '', day = BRAND.upda
     base ? `Sitemap: ${base}/sitemap.xml` : '', '',
   ].join('\n'), 'text/plain; charset=utf-8');
   if (base) {
-    const prio = { home: '1.0', features: '0.9', restaurants: '0.9', cafes: '0.9', demo: '0.8', about: '0.6', privacy: '0.3', terms: '0.3' };
+    const prio = { home: '1.0', features: '0.9', experience: '0.7', restaurants: '0.9', cafes: '0.9', demo: '0.8', about: '0.6', privacy: '0.3', terms: '0.3' };
     const urls = Object.entries(PAGES).filter(([, p]) => !p.noindex).map(([k, p]) => `  <url><loc>${base}${p.path}</loc><lastmod>${day}</lastmod><changefreq>${k === 'privacy' || k === 'terms' ? 'yearly' : 'monthly'}</changefreq><priority>${prio[k] || '0.5'}</priority></url>`).join('\n');
     put('/sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`, 'application/xml; charset=utf-8');
   }

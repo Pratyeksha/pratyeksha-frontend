@@ -21,6 +21,7 @@ export const NAV = [
   { href: '/landing/features', label: 'Features' },
   { href: '/landing/restaurants', label: 'Restaurants' },
   { href: '/landing/cafes', label: 'Cafés' },
+  { href: '/landing/experience', label: 'Experience' },
   { href: '/landing#faq', label: 'FAQ' },
   { href: '/landing/about', label: 'About' },
 ];
@@ -42,6 +43,11 @@ export const PAGES = {
     path: '/landing/features',
     title: 'Features: QR Ordering, Kitchen Display, Billing, Stock | Pratyeksha',
     description: 'Every feature in the five Pratyeksha modules: guest discovery, QR menu and ordering, kitchen display, manager portal and the owner app, explained in plain language.',
+  },
+  experience: {
+    path: '/landing/experience',
+    title: 'Experience Pratyeksha: Live Interactive Demos | Pratyeksha',
+    description: 'Try Pratyeksha in motion: drag kitchen tickets, swipe orders, watch a live dashboard and explore the product in 3D. Every demo on this page is interactive.',
   },
   restaurants: {
     path: '/landing/restaurants',

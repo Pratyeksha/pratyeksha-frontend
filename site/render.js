@@ -1,5 +1,6 @@
 // HTML templates for every page of the marketing site. Pure functions: (data, ctx) -> string. Nothing here touches the file system.
 // ctx = { base, assets: { css, js, logo, logoDark, mark, fonts: {inter, serif, serifItalic} }, api, ga }
+import { experienceBody } from './experience.js';
 import { BRAND, NAV, SIGN_IN, PAGES, FACTS, MODULES, JOURNEY, SAFEGUARDS, COMPARE, ROLES, STEPS, FAQ, PERSONAS, ABOUT, LEGAL, BUSINESS_TYPES, CONSENT_VERSION } from './content.js';
 import { ic } from './icons.js';
 import * as M from './mock.js';
@@ -79,18 +80,19 @@ ${ctx.ga ? `<div class="consent-bar" id="consent" role="dialog" aria-label="Anal
 <div class="sticky-cta" id="sticky"><a class="btn btn--primary" href="/landing/demo">Book a private demo</a><a class="btn wa" href="${wa('Hi Pratyeksha, I would like a demo for my restaurant or caf\u00e9.')}" aria-label="Chat on WhatsApp" rel="noopener">${ic('wa')}</a></div>`;
 }
 
-export function shell({ key, ctx, current, body, graph, noindex }) {
+export function shell({ key, ctx, current, body, graph, noindex, lab = false }) {
   const page = PAGES[key]; const a = ctx.assets;
   const ld = jsonLd(buildGraph({ base: ctx.base, key, url: ctx.base ? `${ctx.base}${page.path}` : '', ...graph }));
   return `<!doctype html>
 <html lang="en-IN" class="no-js">
-${head(page, ctx, { noindex, extraSchema: ld })}
+${head(page, ctx, { noindex, extraSchema: ld }).replace('</head>', `<script src="${a.boot}"></script>${lab ? `<link rel="stylesheet" href="${a.labCss}">` : ''}\n</head>`)}
 <body data-api="${esc(ctx.api)}" data-ga="${esc(ctx.ga || '')}" data-consent-v="${CONSENT_VERSION}">
 ${header(ctx, current)}
 <main id="main">${body}</main>
 ${footer(ctx)}
 <script src="${a.js}" defer></script>
-</body>
+<script src="${a.fx}" defer></script>
+${lab ? `<script src="${a.lab}" defer></script>\n` : ''}</body>
 </html>
 `;
 }
@@ -303,6 +305,12 @@ export function about(ctx) {
 <section class="sec sec--tint" id="glance"><div class="wrap two two--top"><div><span class="eyebrow">Key facts</span><h2>Pratyeksha <em>at a glance</em>.</h2></div><dl class="facts" data-speakable>${FACTS.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl></div></section>
 ${ctaBand()}`;
   return shell({ key: 'about', ctx, current: '/landing/about', body, graph: { crumbs: [['Home', '/landing'], ['About', '/landing/about']] } });
+}
+
+/* ---------------- EXPERIENCE ---------------- */
+export function experience(ctx) {
+  const body = `${crumbs([['Home', '/landing'], ['Experience', '/landing/experience']])}${experienceBody()}${ctaBand()}`;
+  return shell({ key: 'experience', ctx, current: '/landing/experience', body, lab: true, graph: { crumbs: [['Home', '/landing'], ['Experience', '/landing/experience']] } });
 }
 
 /* ---------------- DEMO ---------------- */
