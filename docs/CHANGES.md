@@ -392,3 +392,12 @@ Tests: 46 backend checks (fake DB) and a browser run on Customer Home against a 
 - Dish photo badge: "3D" → "3D view" (gold cube dot, glass pill, centred on the photo, localised via `label3d`); first-time hint toast reworded to match.
 - Extra Items screen: pill category chips with icons and counts, short note strip, section headers with icon tiles, tinted rounded item cards, gold-outline Add button, "1 item" plural fix, refined footer. Marathi note added.
 - Files: `menuLuxe.css` (new, imported last in App.jsx), `ExtraItemsSheet.{jsx,css}`, `DishVisual.jsx`, `App.jsx`.
+
+## Deploy 64 — Brand header, restored heading, theme-only insights
+- Customer Home header redesigned: slim sticky bar with gold Pratyeksha mark + serif wordmark; new brand hero with large gradient "Pratyeksha" wordmark, प्रत्यक्ष + "Dine · Reserve · Order" rule, watermark mark and soft glow, then the rotating heading line ("Hungry? We've got you." etc.) and the "N places live now" line restored. Search + glass category squares follow.
+- Place sheet: Reserve a table / Join the waitlist / Order pickup are compact rows with the icon beside its action text.
+- Menu app: category insights use theme gold/bronze only (no green/orange); 3D badge restored to the previous small "3D" chip and original hint text.
+
+## Deploy 65 — Header uses the real logo image
+- Removed the gradient text wordmark, tagline rule, glow and watermark from the Customer Home header.
+- Hero now shows the actual Pratyeksha logo image, large, on a plain cream card; heading line and live count underneath. The top bar shows the small logo only after scrolling.

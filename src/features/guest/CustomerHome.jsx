@@ -72,7 +72,7 @@ const L = {
     locNA: 'Location is not available on this device', locBusy: 'Location unavailable right now', finding: 'Finding you…', inArea: 'in',
     featured: 'Featured', isNew: 'New',
     didYouMean: 'Did you mean', voice: 'Voice search', listening: 'Listening…', servedAt: 'at',
-    reserveNow: 'Reserve a table', joinWaitlist: 'Join waitlist', orderPickup: 'Order pickup', share: 'Share', copy: 'Copy', googleMaps: 'Google Maps',
+    reserveNow: 'Reserve a table', joinWaitlist: 'Join the waitlist', orderPickup: 'Order pickup', share: 'Share', copy: 'Copy', googleMaps: 'Google Maps',
     reportBtn: 'Report a problem', reportWhy: 'What is wrong?', rWrong: 'Wrong information', rClosed: 'Closed or moved', rOffer: 'Offer is not valid', rBad: 'Inappropriate', rOther: 'Something else', reportNote: 'Add a note (optional)', reportSend: 'Send report', reportThanks: 'Thank you — we will look into it.', reportFail: 'Could not send. Try again.', reportLimit: 'Too many reports. Please try again later.',
     loadingMap: 'Loading map', noLocation: 'Location not added yet', surprise: 'Surprise me', backToTop: 'Back to top', addrCopied: 'Address copied', copyNA: 'Copy not available',
     nearLandmark: 'Near', validTill: 'Valid till', minBill: 'Min bill', useCode: 'Code', straightLine: 'in a straight line', away: 'away', featuredRail: 'Featured places', statOffers: 'live offers', statPickup: 'offer pickup', statReserve: 'take reservations',
@@ -1158,7 +1158,7 @@ function PlaceDetail({ t, pos, onOrder, onService, tr, noMap = false, sf = { sto
         {services.length > 0 && (
           <div className="pxd-svc">
             {services.map(([id, Icon, label]) => (
-              <button key={id} type="button" onClick={() => onService(t, id)}><Icon size={20} /><span>{label}</span></button>
+              <button key={id} type="button" onClick={() => onService(t, id)}><Icon size={18} strokeWidth={1.9} /><span>{label}</span><ChevronRight size={15} className="chv" aria-hidden="true" /></button>
             ))}
           </div>
         )}
@@ -1913,9 +1913,7 @@ export default function CustomerHome() {
 
         {/* ── Top bar: install · logo · scan · offers ── */}
         <header className={`pxh-sticky${stuck ? ' stuck' : ''}`} style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          <div style={{ background: '#f7f3eb', borderRadius: 12, padding: '5px 9px', display: 'flex', alignItems: 'center' }}>
-            <img src={logo} alt="Pratyeksha" style={{ width: 132, height: 'auto', display: 'block' }} />
-          </div>
+          <a className="pxb-logo" href="/landing" aria-label="Pratyeksha"><img src={logo} alt="Pratyeksha" /></a>
           <div style={{ flex: 1 }} />
           <button type="button" onClick={() => chooseLang(lang === 'en' ? 'mr' : 'en')} aria-label={lang === 'en' ? 'मराठी' : 'English'} style={{ ...iconBtn, width: 'auto', padding: '0 12px', color: GOLD, fontSize: 11, fontWeight: 900, fontFamily: 'inherit' }}>{lang === 'en' ? 'मराठी' : 'EN'}</button>
           <button type="button" className="pxh-scan" onClick={() => setScanning(true)} aria-label="Scan table QR"><ScanLine size={17} strokeWidth={2} /><span>{lang === 'mr' ? 'स्कॅन' : 'Scan'}</span></button>
@@ -1924,6 +1922,33 @@ export default function CustomerHome() {
             {totalOffers > 0 && <span style={{ position: 'absolute', top: -4, right: -4, minWidth: 17, height: 17, padding: '0 4px', borderRadius: 9, background: GOLD, color: '#101010', fontSize: 9, fontWeight: 900, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{totalOffers > 99 ? '99+' : totalOffers}</span>}
           </button>
         </header>
+
+        {/* ── Greeting + search ── */}
+        <section className="pxh-hero pxb-hero">
+          <div className="pxb-row">
+            <div className={`pxh-eyebrow ${lang === 'mr' ? 'mr' : 'en'}`}>
+              <TimeGreeting lang={lang} name={guestName || ''} />
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, flex: '0 0 auto' }}>
+              <PwaInstallButton kind="customer" compact />
+              <PrefsMenu lang={lang} /><CustomerExtras lang={lang} banner={false} topButton={false} toasts />
+            </div>
+          </div>
+          <div className="pxb-logocard"><img src={logo} alt="Pratyeksha" /></div>
+          <HeroLine lang={lang} />
+          {!loading && tenants.length > 0 && <div className="pxh-liveline"><i /><span><AnimatedNumber value={tenants.length} /> {tenants.length === 1 && lang !== 'mr' ? 'place live now' : tr.heroLive}</span></div>}
+          {init.audit && !loading && tenants.length > 0 && (
+            <div role="region" aria-label="Listing audit" style={{ marginTop: 12, padding: '10px 12px', border: '1px solid rgba(211,191,162,.4)', background: 'rgba(211,191,162,.08)', borderRadius: 14, display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10, fontSize: 11.5, color: 'rgba(255,255,255,.8)' }}>
+              <b style={{ color: '#d3bfa2' }}>Audit mode</b>
+              <span>{auditRows.length} of {tenants.length} listings incomplete</span>
+              <span style={{ flex: 1 }} />
+              <button type="button" className={`pxh-area${incompleteOnly ? ' on' : ''}`} aria-pressed={incompleteOnly} onClick={() => setIncompleteOnly(!incompleteOnly)}>{incompleteOnly ? 'Show all' : 'Only incomplete'}</button>
+              <button type="button" className="pxh-area" onClick={copyAudit}>Copy report</button>
+              {auditMsg && <span role="status" style={{ color: '#d3bfa2' }}>{auditMsg}</span>}
+            </div>
+          )}
+        </section>
+
 
         {/* ── Search: first thing under the header, pinned while scrolling ── */}
         <div className="pxh-searchdock">
@@ -2002,32 +2027,7 @@ export default function CustomerHome() {
           </div>
         )}
 
-        {/* ── Greeting + search ── */}
-        <section className="pxh-hero">
-          <span className="pxh-orb a" aria-hidden="true" />
-          <span className="pxh-orb b" aria-hidden="true" />
-          {/* Eyebrow: live count of places (or the time-of-day greeting + name for a returning guest), with install / sound on the right.
-              The install button used to sit in the top bar, where it pushed the offers button off a 390px screen. */}
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
-            <div className={`pxh-eyebrow ${lang === 'mr' ? 'mr' : 'en'}`}>
-              <TimeGreeting lang={lang} name={guestName || ''} />
-            </div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8, flex: '0 0 auto' }}>
-              <PwaInstallButton kind="customer" compact />
-              <PrefsMenu lang={lang} /><CustomerExtras lang={lang} banner={false} topButton={false} toasts />
-            </div>
-          </div>
-          {init.audit && !loading && tenants.length > 0 && (
-            <div role="region" aria-label="Listing audit" style={{ marginTop: 12, padding: '10px 12px', border: '1px solid rgba(211,191,162,.4)', background: 'rgba(211,191,162,.08)', borderRadius: 14, display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10, fontSize: 11.5, color: 'rgba(255,255,255,.8)' }}>
-              <b style={{ color: '#d3bfa2' }}>Audit mode</b>
-              <span>{auditRows.length} of {tenants.length} listings incomplete</span>
-              <span style={{ flex: 1 }} />
-              <button type="button" className={`pxh-area${incompleteOnly ? ' on' : ''}`} aria-pressed={incompleteOnly} onClick={() => setIncompleteOnly(!incompleteOnly)}>{incompleteOnly ? 'Show all' : 'Only incomplete'}</button>
-              <button type="button" className="pxh-area" onClick={copyAudit}>Copy report</button>
-              {auditMsg && <span role="status" style={{ color: '#d3bfa2' }}>{auditMsg}</span>}
-            </div>
-          )}
-        </section>
+
 
 
         {searchOpen && !query && (searches.length > 0 || trending.length > 0 || menuLookup?.top.length > 0) && (

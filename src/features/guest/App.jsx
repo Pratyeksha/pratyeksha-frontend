@@ -602,7 +602,7 @@ const waitlistSocket = useMemo(() => io(SOCKET_BASE_URL, { transports: ['websock
       addFull: "ADD FULL",
       half: "Half",
       full: "Full",
-      view3d: "3D view",
+      view3d: "3D",
       roundOrder: "Round Order",
       emptyRound: "Round is empty.",
       orderNow: "ORDER NOW",
@@ -661,7 +661,7 @@ const waitlistSocket = useMemo(() => io(SOCKET_BASE_URL, { transports: ['websock
       addFull: "फुल घ्या",
       half: "हाफ",
       full: "फुल",
-      view3d: "३डी व्ह्यू",
+      view3d: "३डी",
       roundOrder: "तुमची ऑर्डर",
       emptyRound: "तुमची ऑर्डर रिकामी आहे.",
       orderNow: "ऑर्डर पाठवा",
@@ -2782,7 +2782,7 @@ const notifyWaiter = async (serviceType = "Custom") => {
     if (!tableNumber || isLoading || activeModel || !allMenuItems.some((m) => m.modelUrl)) return undefined;
     let seen = true; try { seen = localStorage.getItem('px_3d_hint') === '1'; } catch { /* blocked */ }
     if (seen) return undefined;
-    const id = window.setTimeout(() => { try { localStorage.setItem('px_3d_hint', '1'); } catch { /* blocked */ } fx.toast(language === 'mr' ? 'पदार्थावरील ३डी व्ह्यू दाबा आणि तो तुमच्या टेबलवर पाहा' : 'Tap “3D view” on a dish to see it on your table'); }, 9000);
+    const id = window.setTimeout(() => { try { localStorage.setItem('px_3d_hint', '1'); } catch { /* blocked */ } fx.toast(language === 'mr' ? '3D बटण दाबा आणि पदार्थ तुमच्या टेबलवर पाहा' : 'Tap 3D to see a dish on your table'); }, 9000);
     return () => window.clearTimeout(id);
   }, [tableNumber, isLoading, allMenuItems, language, activeModel]);
   useEffect(() => {
@@ -5906,7 +5906,7 @@ if (qrCheck === 'unverified') {
     </div>
   )}
 </div>
-<DishVisual item={item} catName={railCatName(item.categoryId)} label3d={t[language].view3d} chefLabel={item.isChefSpecial === true ? (language === 'mr' ? 'शेफ पसंती' : 'Chef pick') : ''} />
+<DishVisual item={item} catName={railCatName(item.categoryId)} chefLabel={item.isChefSpecial === true ? (language === 'mr' ? 'शेफ पसंती' : 'Chef pick') : ''} />
 <div style={styles.itemContentLeft} className="px-body">
 <div style={{
   fontSize: '1.12rem', fontWeight: '700', color: '#fff', lineHeight: 1.3,

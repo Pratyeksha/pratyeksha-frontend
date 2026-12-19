@@ -228,3 +228,22 @@
 :root .pxf-sheet .pxh-chip::after,:root .pxf-sheet .pxh-chip::before{display:none}
 :root .pxf-sheet button.pxh-chip,:root .pxf-sheet .pxg-hl button{border:1px solid rgba(211,191,162,.3)!important;background:rgba(211,191,162,.08)!important;color:#f1e6cf!important;border-radius:999px!important;padding:0 14px!important;min-height:42px!important;text-transform:none!important;letter-spacing:0!important;font-size:13.5px!important;border-bottom-width:1px!important;box-shadow:none!important}
 :root .pxf-sheet button.pxh-chip.on,:root .pxf-sheet .pxg-hl button.on{background:linear-gradient(145deg,#f0e2c4,#d3bfa2)!important;color:#1a140a!important;border-color:transparent!important}
+
+/* ===== Header: our logo image, plain (Deploy 65) ===== */
+:root a.pxb-logo{display:inline-flex;align-items:center;text-decoration:none;padding:4px 9px!important;border-radius:11px!important;background:#f7f3eb!important;border:0!important}
+:root .pxh-sticky a.pxb-logo img{width:96px!important;height:auto;display:block}
+:root .pxh-sticky:not(.stuck) a.pxb-logo{display:none}
+:root .pxh-hero.pxb-hero{display:block!important;position:relative;padding:4px 0 6px;margin:0}
+:root .pxb-hero .pxh-orb{display:none}
+:root .pxb-row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+:root .pxb-logocard{margin:12px 0 4px;padding:14px 16px;border-radius:20px;background:#f7f3eb;display:flex;justify-content:center}
+:root .pxb-logocard img{display:block;width:min(260px,72%);height:auto}
+:root .pxb-hero .pxh-hl{font-size:clamp(20px,5.8vw,24px)!important;line-height:1.22!important;margin:12px 0 0!important}
+:root .pxb-hero .pxh-liveline{margin-top:10px}
+
+/* ===== Place sheet: Reserve / Join the waitlist / Order pickup as compact icon + text rows ===== */
+:root .pxd-svc{grid-template-columns:1fr!important;gap:6px!important}
+:root .pxd-svc button{flex-direction:row!important;justify-content:flex-start;align-items:center;gap:11px!important;padding:0 12px!important;min-height:44px;height:44px;border-radius:14px!important;font:600 13.5px/1 -apple-system,system-ui,sans-serif!important;text-align:left}
+:root .pxd-svc button svg:first-child{flex:none;width:30px!important;height:30px!important;padding:7px;border-radius:10px;background:rgba(211,191,162,.13);color:#d3bfa2}
+:root .pxd-svc button span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+:root .pxd-svc button .chv{flex:none;width:15px!important;height:15px!important;opacity:.5;color:#d3bfa2}
