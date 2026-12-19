@@ -2,7 +2,7 @@ import NotifyPrompt from './NotifyPrompt.jsx';
 import React, { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import axios from 'axios';
 import {
-  Coffee, UtensilsCrossed, Search,  ChevronRight, MapPin, Wifi, Sparkles, X, Tag,
+  Coffee, UtensilsCrossed, Languages, Search,  ChevronRight, MapPin, Wifi, Sparkles, X, Tag,
   Heart, ScanLine, Shuffle, ShoppingBag, CalendarCheck, Clock, LayoutGrid, RotateCcw,
   Navigation, Map as MapIcon, List as ListIcon, Copy, Share2, Crosshair, ExternalLink, Check, ArrowUp, ArrowUpDown, History, Phone, WifiOff, Leaf, Star,
   CalendarClock, Armchair, Mic, Square, TrendingUp, ChevronDown, BookOpenText, Zap, Store, Quote, ListFilter }  from 'lucide-react';
@@ -1272,7 +1272,7 @@ export default function CustomerHome() {
   const [sort, setSort] = useState(() => { try { return localStorage.getItem(SORT_KEY) || 'recommended'; } catch { return 'recommended'; } });
   const [guestName] = useState(readGuestFirstName);
   const [showTop, setShowTop] = useState(false);
-  const [stuck, setStuck] = useState(false);
+  const [, setStuck] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [searches, setSearches] = useState(() => readList(SEARCHES_KEY));
   // What other guests are searching for this week (anonymous, server-aggregated); fetched once, the first time the search box is used.
@@ -1912,17 +1912,6 @@ export default function CustomerHome() {
       <div style={{ maxWidth: 1100, margin: '0 auto', padding: 'calc(14px + env(safe-area-inset-top, 0px)) 16px 28px' }}>
 
         {/* ── Top bar: install · logo · scan · offers ── */}
-        <header className={`pxh-sticky${stuck ? ' stuck' : ''}`} style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          <a className="pxb-logo" href="/landing" aria-label="Pratyeksha"><img src={logo} alt="Pratyeksha" /></a>
-          <div style={{ flex: 1 }} />
-          <button type="button" onClick={() => chooseLang(lang === 'en' ? 'mr' : 'en')} aria-label={lang === 'en' ? 'मराठी' : 'English'} style={{ ...iconBtn, width: 'auto', padding: '0 12px', color: GOLD, fontSize: 11, fontWeight: 900, fontFamily: 'inherit' }}>{lang === 'en' ? 'मराठी' : 'EN'}</button>
-          <button type="button" className="pxh-scan" onClick={() => setScanning(true)} aria-label="Scan table QR"><ScanLine size={17} strokeWidth={2} /><span>{lang === 'mr' ? 'स्कॅन' : 'Scan'}</span></button>
-          <button type="button" onClick={loadAllOffers} aria-label="All offers" style={{ ...iconBtn, position: 'relative' }}>
-            <Tag size={17} color={GOLD} />
-            {totalOffers > 0 && <span style={{ position: 'absolute', top: -4, right: -4, minWidth: 17, height: 17, padding: '0 4px', borderRadius: 9, background: GOLD, color: '#101010', fontSize: 9, fontWeight: 900, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{totalOffers > 99 ? '99+' : totalOffers}</span>}
-          </button>
-        </header>
-
         {/* ── Greeting + search ── */}
         <section className="pxh-hero pxb-hero">
           <div className="pxb-row">
@@ -1935,8 +1924,6 @@ export default function CustomerHome() {
             </div>
           </div>
           <div className="pxb-logocard"><img src={logo} alt="Pratyeksha" /></div>
-          <HeroLine lang={lang} />
-          {!loading && tenants.length > 0 && <div className="pxh-liveline"><i /><span><AnimatedNumber value={tenants.length} /> {tenants.length === 1 && lang !== 'mr' ? 'place live now' : tr.heroLive}</span></div>}
           {init.audit && !loading && tenants.length > 0 && (
             <div role="region" aria-label="Listing audit" style={{ marginTop: 12, padding: '10px 12px', border: '1px solid rgba(211,191,162,.4)', background: 'rgba(211,191,162,.08)', borderRadius: 14, display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10, fontSize: 11.5, color: 'rgba(255,255,255,.8)' }}>
               <b style={{ color: '#d3bfa2' }}>Audit mode</b>
@@ -2370,6 +2357,17 @@ export default function CustomerHome() {
           </Suspense>
         )}
       </AnimatePresence>, document.body)}
+      {createPortal(      <nav className="pxn" aria-label={lang === 'mr' ? 'द्रुत क्रिया' : 'Quick actions'}>
+          <button type="button" className="pxn-i" onClick={() => chooseLang(lang === 'en' ? 'mr' : 'en')} aria-label={lang === 'en' ? 'मराठी' : 'English'}>
+            <Languages size={20} strokeWidth={1.8} /><span>{lang === 'en' ? 'मराठी' : 'English'}</span>
+          </button>
+          <button type="button" className="pxn-i pxn-scan" onClick={() => setScanning(true)} aria-label="Scan table QR">
+            <ScanLine size={22} strokeWidth={2} /><span>{lang === 'mr' ? 'स्कॅन' : 'Scan'}</span>
+          </button>
+          <button type="button" className="pxn-i" onClick={loadAllOffers} aria-label="All offers">
+            <span className="pxn-ic"><Tag size={20} strokeWidth={1.8} />{totalOffers > 0 && <b>{totalOffers > 99 ? '99+' : totalOffers}</b>}</span><span>{tr.offers}</span>
+          </button>
+        </nav>, document.body)}
       {showTop && (
         <button type="button" className="pxh-top" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })} aria-label={tr.backToTop}><ArrowUp size={18} /></button>
       )}

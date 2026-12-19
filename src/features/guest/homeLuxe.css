@@ -247,3 +247,18 @@
 :root .pxd-svc button svg:first-child{flex:none;width:30px!important;height:30px!important;padding:7px;border-radius:10px;background:rgba(211,191,162,.13);color:#d3bfa2}
 :root .pxd-svc button span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 :root .pxd-svc button .chv{flex:none;width:15px!important;height:15px!important;opacity:.5;color:#d3bfa2}
+
+/* ===== No top bar: floating bottom navigation (Deploy 66) ===== */
+:root .pxh-searchdock{top:calc(6px + env(safe-area-inset-top,0px))!important}
+:root .pxb-hero{padding-top:calc(10px + env(safe-area-inset-top,0px))!important}
+.pxn{position:fixed;left:0;right:0;margin:0 auto;width:max-content;max-width:calc(100vw - 24px);bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:70;display:flex;align-items:center;gap:2px;padding:6px;border-radius:26px;
+  background:rgba(22,20,17,.72);-webkit-backdrop-filter:blur(22px) saturate(180%);backdrop-filter:blur(22px) saturate(180%);border:1px solid rgba(211,191,162,.2);box-shadow:0 16px 36px -10px rgba(0,0,0,.7),inset 0 1px 0 rgba(255,255,255,.06)}
+.pxn-i{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-width:68px;height:52px;padding:0 10px;border:0;border-radius:20px;background:transparent;color:rgba(246,236,216,.78);font:600 10.5px/1 -apple-system,system-ui,sans-serif;letter-spacing:.02em;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:background .2s,transform .15s}
+.pxn-i:active{transform:scale(.95);background:rgba(255,255,255,.08)}
+.pxn-i svg{display:block}
+.pxn-scan{min-width:76px;background:linear-gradient(135deg,#f1e3c6,#d3bfa2 55%,#b99a6a);color:#1a140a}
+.pxn-scan:active{background:linear-gradient(135deg,#e3d3b6,#c4ad88)}
+.pxn-ic{position:relative;display:grid}
+.pxn-ic b{position:absolute;top:-6px;right:-10px;min-width:16px;height:16px;padding:0 4px;border-radius:8px;background:#d3bfa2;color:#1a140a;font:800 9.5px/16px -apple-system,system-ui,sans-serif;text-align:center}
+:root .pxh-top{bottom:calc(84px + env(safe-area-inset-bottom,0px))}
+:root .pxh-foot{padding-bottom:96px}

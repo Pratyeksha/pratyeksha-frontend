@@ -401,3 +401,8 @@ Tests: 46 backend checks (fake DB) and a browser run on Customer Home against a 
 ## Deploy 65 — Header uses the real logo image
 - Removed the gradient text wordmark, tagline rule, glow and watermark from the Customer Home header.
 - Hero now shows the actual Pratyeksha logo image, large, on a plain cream card; heading line and live count underneath. The top bar shows the small logo only after scrolling.
+
+## Deploy 66 — Customer Home: no top bar, floating bottom navigation
+- Removed the top bar (language, Scan, Offers) and the heading/live-count lines under the logo.
+- New floating glass bottom navigation (rendered into document.body so it stays fixed): language toggle, Scan (gold, centre), Offers with count badge.
+- Search now sticks at the very top; the logo card leads the page.
