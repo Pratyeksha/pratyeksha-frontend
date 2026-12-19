@@ -1,4 +1,6 @@
 import { useEffect, useState, useMemo, useCallback, useRef } from 'react';
+import RollText from '../../shared/ui/RollText.jsx';
+import { askConfirm } from '../../shared/ui/askConfirm.jsx';
 import { announce, useStaffA11y } from '../../shared/lib/a11y.js';
 import CommandPalette from '../../shared/ui/CommandPalette.jsx';
 import SupportContact from '../auth/SupportContact.jsx';
@@ -1668,7 +1670,7 @@ const [tablesBusy, setTablesBusy] = useState(false);
 const changeTables = async (op) => {
   if (tablesBusy) return;
   const n = Number(tenantConfig?.tableCount) || 0;
-  if (op === 'remove' && !window.confirm(`Remove Table ${n}? Tables are numbered 1 to ${n}, so the highest-numbered table is the one removed. It must have no open order, bill or reservation.`)) return;
+  if (op === 'remove' && !(await askConfirm({ title: `Remove Table ${n}?`, body: `Tables are numbered 1 to ${n}, so the highest-numbered table is the one removed. It must have no open order, bill or reservation.`, confirmLabel: `Remove Table ${n}`, cancelLabel: 'Keep it' }))) return;
   setTablesBusy(true);
   try {
     const r = await axios.post(`${BASE_URL}/admin/tables/${encodeURIComponent(tenantId)}/${op}`);
@@ -2701,7 +2703,7 @@ const renderMonthHeatmap = () => {
           <div key={i} style={{...styles.hudStatBox,borderLeft:i>0?'1px solid rgba(211,191,162,0.16)':'none'}}>
             <small style={{...styles.hudStatLabel,color:i===0?'#bda88a':undefined}}>{s.label}</small>
             <div style={{...styles.hudStatValue,color:s.color||'#fff'}} className="mono">
-              {typeof s.val==='number'?(s.val<10?`0${s.val}`:s.val):s.val}
+              <RollText text={typeof s.val==='number'?(s.val<10?`0${s.val}`:String(s.val)):s.val} />
             </div>
           </div>
         ))}

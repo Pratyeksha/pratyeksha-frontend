@@ -1,4 +1,5 @@
 // Operator screen "dayclose". Moved out of OperatorPortal.jsx unchanged; every value it needs from the portal arrives as a prop.
+import RollText from '../../../shared/ui/RollText.jsx';
 import DayCloseSaver from '../DayCloseSaver.jsx';
 import { OpDonut } from '../operatorShared.jsx';
 
@@ -52,7 +53,7 @@ export default function DaycloseTab({
   const tile = (l, v, sub, hot) => (
     <div style={{ ...panel, padding: '16px 18px', background: hot ? 'linear-gradient(160deg, rgba(211,191,162,0.14), rgba(211,191,162,0.03))' : panel.background, border: `1px solid ${hot ? 'rgba(211,191,162,0.32)' : 'rgba(211,191,162,0.12)'}`, textAlign: 'left' }}>
       <div style={label}>{l}</div>
-      <div style={{ marginTop: '8px', fontFamily: 'monospace', fontSize: '1.5rem', fontWeight: '900', color: hot ? '#d3bfa2' : '#ECDCB9', lineHeight: 1 }}>{v}</div>
+      <div style={{ marginTop: '8px', fontFamily: 'monospace', fontSize: '1.5rem', fontWeight: '900', color: hot ? '#d3bfa2' : '#ECDCB9', lineHeight: 1 }}><RollText text={v} /></div>
       {sub && <div style={{ marginTop: '6px', fontSize: '0.62rem', color: '#8a8a8a', fontWeight: '700' }}>{sub}</div>}
     </div>
   );

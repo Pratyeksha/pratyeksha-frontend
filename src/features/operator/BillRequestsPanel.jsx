@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { askConfirm } from '../../shared/ui/askConfirm.jsx';
 import axios from 'axios';
 import { ReceiptText, X, Send, Ban, Tag, AlertTriangle, Loader2, CheckCircle2 } from 'lucide-react';
 import { API_BASE_URL } from '../../shared/lib/apiBase.js';
@@ -70,7 +71,7 @@ function ReviewModal({ tenantId, request, onClose, onDone, notify }) {
     } finally { setBusy(false); }
   };
   const cancelReq = async () => {
-    if (!window.confirm(`Cancel the bill request for Table ${request.tableNumber}? The guest will be asked to speak to staff.`)) return;
+    if (!(await askConfirm({ title: `Cancel the bill request for Table ${request.tableNumber}?`, body: 'The guest will be asked to speak to staff.', confirmLabel: 'Cancel request', cancelLabel: 'Keep request' }))) return;
     setBusy(true);
     try { await axios.post(`${base}/cancel`); notify && notify('Bill request cancelled'); onDone(); }
     catch (e) { setErr(e?.response?.data?.error || 'Could not cancel'); } finally { setBusy(false); }

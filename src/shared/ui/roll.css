@@ -1,0 +1,8 @@
+.pxr{display:inline-flex;align-items:baseline;white-space:pre;font-variant-numeric:tabular-nums}
+.pxr-ch{display:inline-block}
+.pxr-reel{display:inline-block;height:1.1em;line-height:1.1;overflow:hidden;vertical-align:bottom}
+.pxr-strip{display:flex;flex-direction:column;transition:transform .7s cubic-bezier(.2,.8,.2,1)}
+.pxr-strip.still{transition:none}
+.pxr-strip>span{display:block;height:1.1em;line-height:1.1}
+@media (prefers-reduced-motion:reduce){.pxr-strip{transition:none}}
+html[data-reduce-motion] .pxr-strip{transition:none}

@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { askConfirm } from '../../shared/ui/askConfirm.jsx';
 import axios from 'axios';
 import { Plus, Minus, Trash2, Pencil, X, Search, Loader2, AlertTriangle, Layers } from 'lucide-react';
 import { API_BASE_URL } from '../../shared/lib/apiBase.js';
@@ -103,7 +104,7 @@ export default function ComboBuilder({ tenantId, menuItems = [], notify }) {
   useEffect(() => { load(); }, [load]);
   const toggle = async (c) => { try { await axios.patch(`${API_BASE_URL}/admin/combos/${encodeURIComponent(tenantId)}/${c._id}`, { isActive: !c.isActive }); load(); } catch (e) { notify && notify(e?.response?.data?.error || 'Could not update', 'error'); } };
   const del = async (c) => {
-    if (!window.confirm(`Delete the combo “${c.name}”? Guests will no longer see it.`)) return;
+    if (!(await askConfirm({ title: `Delete the combo “${c.name}”?`, body: 'Guests will no longer see it.', confirmLabel: 'Delete combo', cancelLabel: 'Keep it' }))) return;
     try { await axios.delete(`${API_BASE_URL}/admin/combos/${encodeURIComponent(tenantId)}/${c._id}`); notify && notify('Combo deleted'); load(); } catch (e) { notify && notify(e?.response?.data?.error || 'Could not delete', 'error'); }
   };
   return (

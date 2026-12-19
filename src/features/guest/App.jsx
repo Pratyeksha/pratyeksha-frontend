@@ -15,6 +15,7 @@ import DishVisual, { CatGlyph, ServesTag } from './DishVisual';
 import './appleTheme.css';
 import './menuStudio.css';
 import './refFx.css';
+import Odometer from './Odometer.jsx';
 import { useParams } from 'react-router-dom';
 import PwaInstallButton from '../../shared/ui/PwaInstallButton.jsx';
 import { AmbientBackdrop, BrandLoader } from '../../shared/ui/PremiumUI.jsx';
@@ -6635,13 +6636,17 @@ if (qrCheck === 'unverified') {
 
     {(() => {
       const ready = customerInfo.name.trim() && customerInfo.phone.length === 10 && guestConsent;
+      const why = !customerInfo.name.trim() ? (language === 'mr' ? 'सुरू करण्यासाठी तुमचे नाव लिहा.' : 'Enter your name to continue.') : customerInfo.phone.length !== 10 ? (language === 'mr' ? '१० अंकी मोबाईल नंबर लिहा.' : 'Enter a 10-digit mobile number.') : !guestConsent ? (language === 'mr' ? 'सहमती बॉक्सवर टिक करा.' : 'Tick the consent box to continue.') : '';
       return (
-        <button type="button" className="px-gold" disabled={!ready || billSending} onClick={requestFinalBill}
+        <>
+        {!ready && why && <p id="why-bill" className="px-why" role="status">{why}</p>}
+        <button type="button" className="px-gold" aria-describedby={!ready && why ? 'why-bill' : undefined} disabled={!ready || billSending} onClick={requestFinalBill}
           style={{ width: '100%', padding: '18px', borderRadius: 20, fontWeight: 900, fontSize: '0.88rem', letterSpacing: '0.6px', textTransform: 'uppercase', cursor: ready ? 'pointer' : 'not-allowed', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10, fontFamily: '-apple-system,BlinkMacSystemFont,Inter,system-ui,sans-serif' }}>
           <ReceiptText size={17} strokeWidth={2.2} />
           {billSending ? (language === 'mr' ? 'पाठवत आहे…' : 'Sending…') : t[language].generateBill}
           <ChevronRight size={16} />
         </button>
+        </>
       );
     })()}
     <GuestLegalLinks language={language} onOpen={openLegal} style={{ marginTop: 18 }} />
@@ -6737,7 +6742,7 @@ if (qrCheck === 'unverified') {
 <div style={styles.billLineTotal}>
           <span>{t[language].grandTotal}</span>
           <span style={{ color: primaryColor, fontSize: '1.2rem' }}>
-            ₹{Number.isInteger(Math.round(grandTotal * 100) / 100) ? Math.round(grandTotal * 100) / 100 : (Math.round(grandTotal * 100) / 100).toFixed(2)}
+            <Odometer value={Math.round(grandTotal * 100) / 100} />
           </span>
         </div>
       </>
@@ -7279,6 +7284,7 @@ if (qrCheck === 'unverified') {
         )}
         {totalItemsInCart > 0 && (
 <button type="button"
+  className={isPlacingOrder ? 'px-busybar' : undefined}
   style={{
     ...styles.kitchenBtn,
     background: isPlacingOrder ? '#555' : PX.gold,
@@ -7722,8 +7728,10 @@ if (qrCheck === 'unverified') {
             </div>
           )}
           {/* ── CTA ── */}
+          {!guestConsent && <p id="why-welcome" className="px-why" role="status">{language === 'mr' ? 'पुढे जाण्यासाठी सहमती बॉक्सवर टिक करा.' : 'Tick the consent box to continue.'}</p>}
           <button type="button"
             disabled={!guestConsent}
+            aria-describedby={!guestConsent ? 'why-welcome' : undefined}
             onClick={() => { if (!guestConsent) return; try { localStorage.setItem(`pratyeksha_phone_${tenantId}`, welcomePhone); } catch { /* storage unavailable */ } setWelcomeDismissed(true); }}
             style={{
               width: '100%', padding: '14px',
@@ -7832,8 +7840,10 @@ if (qrCheck === 'unverified') {
           <div style={{ marginBottom: 12 }}>
             <ConsentCheck compact checked={guestConsent} onChange={toggleGuestConsent} onOpen={openLegal} language={language} tenantName={restaurantData?.name || 'the restaurant'} />
           </div>
+          {(welcomePhoneInput.length !== 10 || !guestConsent) && <p id="why-recognize" className="px-why" role="status">{welcomePhoneInput.length !== 10 ? (language === 'mr' ? '१० अंकी मोबाईल नंबर लिहा.' : 'Enter your 10-digit mobile number.') : (language === 'mr' ? 'सहमती बॉक्सवर टिक करा.' : 'Tick the consent box to continue.')}</p>}
           <button type="button"
             id="recognize-btn"
+            aria-describedby={(welcomePhoneInput.length !== 10 || !guestConsent) ? 'why-recognize' : undefined}
             disabled={welcomePhoneInput.length !== 10 || welcomeLoading || !guestConsent}
             onClick={async () => {
               const phone = welcomePhoneInput;

@@ -80,3 +80,32 @@ OWN: Done 1 charts draw themselves (and respect reduced motion), 4 radial progre
 
 ## Landing site update (Deploy 52)
 The landing site now implements the sections that fit a marketing site on `/landing/experience` and in a site-wide layer: 1 (animation), 2 (micro-interactions), 3 (visual effects), 6 (advanced motion), 7 (advanced micro-interactions), 8 (3D/visual, except 8.10), 9 (transitions, search, theme), 10 (data visualisation, sample data), 11 (premium UI), 12 (interaction patterns) and 13 (accessibility, except 13.6). Not applied: 8.10 AR placement (no real model), 4.4 password rules (no password field), 13.6 captions (no video). Points that describe staff-app workflows (bulk edit, real-time collaboration) are demonstrated with sample data only.
+
+
+## Customer Home and menu app pass (Deploy 55)
+Done in GUEST this round (browser-tested where marked):
+- 1.2 Number odometer: the cart grand total now rolls digit by digit (`Odometer.jsx`); final figure read by screen readers; reduced motion jumps. Tested: digits and label, both motion modes. Only the grand total uses it; other numbers keep LiveNumber.
+- 5.9 Explain disabled buttons: the bill button, the welcome "continue" button and the phone-recognise button now say why they are disabled (name, 10-digit number, consent), linked with aria-describedby. Reservation/registration buttons already show a hint line.
+- 2.6 Button to progress: the place-order button shows a sliding progress bar while sending, on top of the existing spinner and aria-busy.
+- 5.10 Line lengths: running text in legal/about blocks capped at 62ch (CSS hook).
+- Elastic/contained edges on horizontal chip rows (overscroll contained, proximity snap).
+- 5.4 Preserve scroll position: Customer Home already restores its scroll (existing, not changed).
+
+Reviewed and deliberately NOT applied to ordering screens: 3D card flip, perspective/depth scroll, liquid/curtain transitions, particles, exploded view, gravity headline, shared-element morph (risk of slow phones and mis-taps while ordering; no real assets for the showcase effects).
+Still not done/measured: contrast measurement outside LAND, 200% zoom test, full keyboard test of every custom widget, mobile bill-table audit, staff-style undo on every guest flow.
+
+
+## Operator portal and owner app pass (Deploy 56)
+Done (shared pieces tested in Chromium on a harness at 390px; the real staff screens behind login were NOT driven):
+- 4.2 / 5.7 Confirmation dialog (`askConfirm`): all 14 native window.confirm pop-ups in OP and OWN (bill-request cancel, combo delete x2, remove table, recipe remove, guest-data erase, win-back send, group price update, copy settings, unlink outlet, manager remove, authenticator reset) now use one accessible dialog: names the consequence, safe choice first, destructive choice apart and red, focus trapped, Escape = cancel, announced to screen readers. Tested: focus lands on Cancel, Escape returns false, confirm returns true. This is a confirmation, not a true undo: nothing is restored afterwards. The owner "new password" step still uses the browser prompt (it needs a text box).
+- 5.9 Disabled buttons explain themselves (all staff screens using `useStaffA11y`): when a disabled button has empty required fields, unticked required boxes or invalid fields near it, it gets a title ("Fill in: Guest name") and a tap shows a short tip. Only works for fields marked `required` / `aria-invalid`; buttons disabled for other reasons get no message (nothing is invented). Tested.
+- 2.6 Busy buttons (`aria-busy`) show a sliding progress bar; reduced motion shows a static bar. Tested.
+- 4.10 Tables wider than their box scroll sideways inside a labelled, keyboard-focusable region. Tested on a harness; the 15 real tables not individually checked.
+Not done: 5.1 consistent primary-action place, 5.4 scroll position across tabs, true undo for deletes, contrast measurement, 200% zoom test, per-screen spacing/radii audit (11.2-11.4), line-length audit. Showcase effects (3D, particles, liquid, exploded view) deliberately not applied to working screens.
+
+
+## Rolling numbers in Operator and Owner (Deploy 57)
+1.2 Number odometer is now in both staff modules via `shared/ui/RollText.jsx` (each digit is a reel; first view rolls up from 0, later changes roll from the old digit; symbols stay still; whole text read by screen readers; reduced motion shows the value at once).
+- OWN: every KPI card (revenue, profit, orders and the rest), `Money` figures, StatBlock tiles, the insight matrix counts and health score. The old per-frame count-up was removed (it would have fought the reels).
+- OP: Insights KPI strip and waitlist tiles, Day close tiles, Management stat tiles, Marketing tiles, Ops Suite food-cost figures, the live HUD counters.
+Not rolled on purpose: numbers inside table rows, lists and forms (constant motion in dense data hurts reading), and charts. Tested on a harness (digits, label, reduced motion); the real screens behind login were not driven.

@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { askConfirm } from '../../shared/ui/askConfirm.jsx';
 import axios from 'axios';
 import API_BASE_URL from '../../shared/lib/apiBase.js';
 
@@ -101,7 +102,7 @@ export function OperatorCombos({ tenantId, menuItems, notify }) {
     catch (e) { notify?.(errMsg(e, 'Could not update the combo.'), 'error'); } finally { setBusy(''); }
   };
   const del = async (c) => {
-    if (!window.confirm(`Delete combo "${c.name}"?`)) return; setBusy('d' + c._id);
+    if (!(await askConfirm({ title: `Delete combo “${c.name}”?`, body: 'Guests will no longer see it.', confirmLabel: 'Delete combo', cancelLabel: 'Keep it' }))) return; setBusy('d' + c._id);
     try { await axios.delete(`${BASE_URL}/operator/combos/${tenantId}/${c._id}`); await load(); notify?.('Combo deleted'); }
     catch (e) { notify?.(errMsg(e, 'Could not delete the combo.'), 'error'); } finally { setBusy(''); }
   };
@@ -199,7 +200,7 @@ export function OperatorBillRequests({ tenantId, notify, onGoBilling }) {
     } catch (e) { const d = e?.response?.data; setMsg(d?.error || 'Could not send the bill.'); if (d?.code === 'ORDERS_CHANGED') doReview(sel, discountBody); } finally { setBusy(''); }
   };
   const cancel = async () => {
-    if (!window.confirm('Cancel this bill request?')) return; setBusy('cancel');
+    if (!(await askConfirm({ title: 'Cancel this bill request?', body: 'The guest will be asked to speak to staff.', confirmLabel: 'Cancel request', cancelLabel: 'Keep request' }))) return; setBusy('cancel');
     try { await axios.post(`${BASE_URL}/operator/bill-requests/${tenantId}/${sel}/cancel`); setSel(null); await loadList(); } catch (e) { setMsg(errMsg(e, 'Could not cancel.')); } finally { setBusy(''); }
   };
   const p = review?.preview;

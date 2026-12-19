@@ -12,6 +12,8 @@
  * Requires: react-router-dom, axios, socket.io-client, recharts,
  * lucide-react (all already in the Pratyeksha dependency tree).
  */
+import RollText from '../../shared/ui/RollText.jsx';
+import { askConfirm } from '../../shared/ui/askConfirm.jsx';
 import StatusPage from '../../shared/ui/StatusPage.jsx';
 import React, { useState, useEffect, useCallback, useMemo, useRef, createContext, useContext, useId } from 'react';
 import { announce, useFocusTrap, useStaffA11y } from '../../shared/lib/a11y.js';
@@ -728,40 +730,11 @@ const SectionHeading = ({ icon: Icon, title, action }) => (
   </div>
 );
 
-/** Animates a number counting up/down to its new value whenever it changes. */
-function useCountUp(target, duration = 700) {
-  const numericTarget = Number(target) || 0;
-  const [display, setDisplay] = useState(numericTarget);
-  // Tracks what is actually on screen. It used to hold the last *finished* target, so a new value arriving mid-animation restarted from
-  // a stale number, and returning to that stale number skipped the animation and left a half-way figure showing.
-  const shownRef = useRef(numericTarget);
-  useEffect(() => {
-    const start = shownRef.current;
-    const end = numericTarget;
-    if (start === end) { setDisplay(end); return; }
-    let startTime = null;
-    let raf;
-    const step = (ts) => {
-      if (!startTime) startTime = ts;
-      const progress = Math.min(1, (ts - startTime) / duration);
-      const eased = 1 - Math.pow(1 - progress, 3);
-      const v = progress < 1 ? Math.round(start + (end - start) * eased) : end;
-      shownRef.current = v;
-      setDisplay(v);
-      if (progress < 1) raf = requestAnimationFrame(step);
-    };
-    raf = requestAnimationFrame(step);
-    return () => cancelAnimationFrame(raf);
-  }, [numericTarget, duration]);
-  return display;
-}
-
 const Money = ({ value, size = 15, weight = 700, color = T.textHigh, prefix = '\u20B9', animate = true }) => {
-  const animated = useCountUp(value);
-  const shown = animate ? animated : (Number(value) || 0);
+  const shown = Number(value) || 0;
   return (
     <span className="pown-mono" style={{ fontSize: size, fontWeight: weight, color }}>
-      {prefix}{shown.toLocaleString('en-IN')}
+      {animate ? <RollText text={`${prefix}${shown.toLocaleString('en-IN')}`} /> : `${prefix}${shown.toLocaleString('en-IN')}`}
     </span>
   );
 };
@@ -1791,7 +1764,7 @@ const KpiCard = ({ icon: Icon, label, value, sub, delta, tone = 'default', hero 
     <div className="pown-mono" style={{
       marginTop: 10, fontSize: hero ? 30 : 26, fontWeight: 700, color: tone === 'danger' ? T.danger : '#f7f3eb',
       lineHeight: 1.05, letterSpacing: -0.5
-    }}>{value}</div>
+    }}><RollText text={value} /></div>
     <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 6, flexWrap: 'wrap' }}>
       {delta !== undefined && <Delta pct={delta} />}
       {sub && <span style={{ fontSize: 11, color: 'rgba(255,255,255,0.45)' }}>{sub}</span>}
@@ -1936,8 +1909,6 @@ const DashboardPage = () => {
   const navigate = useNavigate();
   const { tenantId, liveOrderEvent, liveStaffEvent } = useOwner();
   const { data, loading, error, refetch } = useOwnerData('/api/owner/dashboard/:tenantId', { refreshMs: 45000 });
-  const animatedRevenue = useCountUp(data?.revenue?.today || 0);
-  const animatedProfit = useCountUp(data?.liveProfit?.estimatedGrossProfit || 0);
 
   // Refetch the instant a new order comes in or any order's status changes
   // (kitchen marks ready, waiter serves, bill settles) — the 45s poll above
@@ -1956,11 +1927,11 @@ const DashboardPage = () => {
       <LiveClock />
       {/* Hero KPI row */}
       <div className="pown-stagger pown-kpi-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))', gap: 12 }}>
-        <KpiCard hero icon={IndianRupee} label="TODAY REVENUE" value={`\u20B9${animatedRevenue.toLocaleString('en-IN')}`}
+        <KpiCard hero icon={IndianRupee} label="TODAY REVENUE" value={`\u20B9${(Number(data?.revenue?.today) || 0).toLocaleString('en-IN')}`}
           delta={data.revenue.todayVsYday} sub="vs yesterday" />
         <KpiCard icon={LayoutGrid} label="LIVE TABLES" value={`${data.tables.occupied} / ${data.tables.total}`}
           sub={`${data.tables.billPending} bill pending · ${data.tables.free} free`} />
-        <KpiCard icon={Wallet} label="GROSS PROFIT" value={`\u20B9${animatedProfit.toLocaleString('en-IN')}`}
+        <KpiCard icon={Wallet} label="GROSS PROFIT" value={`\u20B9${(Number(data?.liveProfit?.estimatedGrossProfit) || 0).toLocaleString('en-IN')}`}
           sub={data.revenue.today > 0 ? `${100 - data.liveProfit.foodCostPct}% margin est.` : 'No sales yet today'} /> {/* with no revenue the food-cost % is 0, which read as a "100% margin" */}
         <KpiCard icon={Target} label="BREAK-EVEN" value={`${data.breakEven.pct}% achieved`}
           sub={`\u20B9${data.breakEven.remaining.toLocaleString('en-IN')} more to target`} />
@@ -2323,7 +2294,7 @@ const MenuPage = () => {
               {Object.entries(QUADRANT_META).map(([key, meta]) => (
                 <Card key={key}>
                   <Badge tone={meta.tone}>{meta.label}</Badge>
-                  <div className="pown-mono" style={{ fontSize: 22, fontWeight: 800, margin: '10px 0 4px' }}>{data.matrix[key]?.length || 0}</div>
+                  <div className="pown-mono" style={{ fontSize: 22, fontWeight: 800, margin: '10px 0 4px' }}><RollText text={data.matrix[key]?.length || 0} /></div>
                   <div style={{ fontSize: 11, color: T.textLow, lineHeight: 1.5 }}>{meta.hint}</div>
                 </Card>
               ))}
@@ -2426,7 +2397,7 @@ const InventoryPage = () => {
             <Card>
               <SectionHeading icon={Gauge} title="Stock Health" action={<Money value={data.totalValue} size={14} weight={700} />} />
               <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, marginBottom: 10 }}>
-                <span className="pown-mono" style={{ fontSize: 26, fontWeight: 800 }}>{data.healthScorePct}%</span>
+                <span className="pown-mono" style={{ fontSize: 26, fontWeight: 800 }}><RollText text={`${data.healthScorePct}%`} /></span>
               </div>
               <ProgressBar pct={data.healthScorePct} height={9} />
               <div className="pown-grid-4" style={{ marginTop: 16 }}>
@@ -2499,7 +2470,7 @@ const InventoryPage = () => {
 
 const StatBlock = ({ label, value, tone }) => (
   <div style={{ textAlign: 'center', padding: '10px 6px', background: 'rgba(255,255,255,0.02)', borderRadius: 10 }}>
-    <div className="pown-mono" style={{ fontSize: 16, fontWeight: 800, color: tone === 'danger' ? T.danger : tone === 'warning' ? T.warning : T.primary }}>{value}</div>
+    <div className="pown-mono" style={{ fontSize: 16, fontWeight: 800, color: tone === 'danger' ? T.danger : tone === 'warning' ? T.warning : T.primary }}><RollText text={value} /></div>
     <div style={{ fontSize: 10, color: T.textLow, fontWeight: 700, marginTop: 2 }}>{label}</div>
   </div>
 );
@@ -2649,7 +2620,7 @@ const PrivacyRequestsCard = ({ tenantId }) => {
   const resolve = async (id, action) => {
     if (busyId) return;
     // Erasing a guest's data cannot be undone and was a single click.
-    if (action === 'erase' && !window.confirm('Permanently delete this guest\'s data? Bills are kept for tax records with their name and number removed. This cannot be undone.')) return;
+    if (action === 'erase' && !(await askConfirm({ title: 'Permanently delete this guest\'s data?', body: 'Bills are kept for tax records with their name and number removed. This cannot be undone.', confirmLabel: 'Delete data', cancelLabel: 'Keep data' }))) return;
     setBusyId(id);
     try {
       await api.post(`/api/data-requests/${encodeURIComponent(tenantId)}/${id}/resolve`, { action });
@@ -2692,7 +2663,7 @@ const CustomersPage = () => {
   const sendWinback = async () => {
     if (sending || sentOnce || !data?.atRiskList?.length) return;
     // This messages every at-risk customer with an offer, and could be fired again with another click: confirm first, then lock.
-    if (!window.confirm(`Send the 15% win-back offer to ${data.atRiskList.length} customers now? This cannot be undone.`)) return;
+    if (!(await askConfirm({ title: `Send the 15% win-back offer to ${data.atRiskList.length} customers?`, body: 'They get the message now. This cannot be undone.', confirmLabel: 'Send offer', cancelLabel: 'Not now', danger: false }))) return;
     setSending(true);
     try {
       await api.post(`/api/owner/customers/winback/${tenantId}`, {
@@ -3179,7 +3150,7 @@ const GroupSyncCard = ({ rows }) => {
         <label style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: 12.5 }}><input type="checkbox" checked={what.availability} onChange={e => setWhat(w => ({ ...w, availability: e.target.checked }))} />Available / not available today</label>
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
           <button type="button" disabled={off} onClick={() => run(true)} style={{ ...grpBtn(off), background: 'transparent', color: T.primary, border: `1px solid ${T.border}` }}>Preview</button>
-          <button type="button" disabled={off} onClick={() => { if (window.confirm('Update these outlets now? Guests see the new prices straight away.')) run(false); }} style={grpBtn(off)}>{g.busy ? 'Working…' : 'Apply'}</button>
+          <button type="button" disabled={off} onClick={async () => { if (await askConfirm({ title: 'Update these outlets now?', body: 'Guests see the new prices straight away.', confirmLabel: 'Apply now', cancelLabel: 'Not yet', danger: false })) run(false); }} style={grpBtn(off)}>{g.busy ? 'Working…' : 'Apply'}</button>
         </div>
         {g.out && <div style={{ fontSize: 12, color: T.textMed, lineHeight: 1.6 }}>{g.out}</div>}
       </div>
@@ -3203,7 +3174,7 @@ const GroupSettingsCard = ({ rows }) => {
           {opts.map(o => <label key={o.id} style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: 12.5 }}><input type="checkbox" checked={sel.includes(o.id)} onChange={() => setSel(s => s.includes(o.id) ? s.filter(x => x !== o.id) : [...s, o.id])} />{o.label}</label>)}
         </div>
         <button type="button" disabled={off} onClick={async () => {
-          if (!window.confirm('Replace these settings on the chosen outlets? Their bills change from now on.')) return;
+          if (!(await askConfirm({ title: 'Replace these settings on the chosen outlets?', body: 'Their bills change from now on.', confirmLabel: 'Replace settings', cancelLabel: 'Keep theirs' }))) return;
           g.setBusy(true); g.setOut('');
           try { const r = await api.post('/api/owner/group/copy-settings', { fromTenantId: g.f.from, toTenantIds: g.f.to, groups: sel }); g.setOut(`Copied to ${r.data.outlets} outlet${r.data.outlets === 1 ? '' : 's'}: ${r.data.copied.join(', ')}.`); }
           catch (e) { g.setOut(e?.response?.data?.error || 'Could not copy the settings.'); }
@@ -3327,7 +3298,7 @@ const GroupOverviewPage = () => {
     setBusy(false);
   };
   const unlink = async (id) => {
-    if (!window.confirm(`Remove ${id} from this group? It keeps its own login and data.`)) return;
+    if (!(await askConfirm({ title: `Remove ${id} from this group?`, body: 'It keeps its own login and data.', confirmLabel: 'Remove outlet', cancelLabel: 'Keep it' }))) return;
     try { await api.post('/api/owner/group/unlink', { tenantId: id }); load(); } catch (e) { setMsg(e?.response?.data?.error || 'Could not remove that outlet.'); }
   };
   const rows = sum?.outlets || [];
@@ -3482,8 +3453,8 @@ const GroupOverviewPage = () => {
                   <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap' }}>
                     {[
                       [m.active ? 'Pause' : 'Resume', () => mgCall(() => api.put(`/api/owner/group/managers/${m.id}`, { active: !m.active }))],
-                      ['New password', async () => { const pw = window.prompt(`New password for ${m.username} (8+ characters, letters and numbers)`); if (!pw) return; const rt = window.confirm('Also reset their authenticator? Choose OK if they lost their phone.'); await mgCall(() => api.post(`/api/owner/group/managers/${m.id}/password`, { password: pw, resetTwoFactor: rt }), 'Password changed. They are signed out everywhere.'); }],
-                      ['Remove', async () => { if (window.confirm(`Remove ${m.username}? They lose access immediately.`)) await mgCall(() => api.delete(`/api/owner/group/managers/${m.id}`)); }]
+                      ['New password', async () => { const pw = window.prompt(`New password for ${m.username} (8+ characters, letters and numbers)`); if (!pw) return; const rt = await askConfirm({ title: 'Also reset their authenticator?', body: 'Choose Reset if they lost their phone.', confirmLabel: 'Reset it too', cancelLabel: 'Password only', danger: false }); await mgCall(() => api.post(`/api/owner/group/managers/${m.id}/password`, { password: pw, resetTwoFactor: rt }), 'Password changed. They are signed out everywhere.'); }],
+                      ['Remove', async () => { if (await askConfirm({ title: `Remove ${m.username}?`, body: 'They lose access immediately.', confirmLabel: 'Remove manager', cancelLabel: 'Keep access' })) await mgCall(() => api.delete(`/api/owner/group/managers/${m.id}`)); }]
                     ].map(([l, f]) => <button key={l} type="button" onClick={f} style={{ background: 'none', border: 0, padding: 0, color: l === 'Remove' ? T.textLow : T.primary, fontSize: 12, fontWeight: 700, cursor: 'pointer' }}>{l}</button>)}
                   </div>
                 </div>

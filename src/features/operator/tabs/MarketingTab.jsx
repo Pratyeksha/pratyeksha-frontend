@@ -1,4 +1,5 @@
 // Operator screen "marketing". Moved out of OperatorPortal.jsx unchanged; every value it needs from the portal arrives as a prop.
+import RollText from '../../../shared/ui/RollText.jsx';
 import axios from 'axios';
 import NotifImagePicker from '../NotifImagePicker.jsx';
 import ComboBuilder from '../ComboBuilder.jsx';
@@ -662,7 +663,7 @@ fetchOffers();showNotif(`"${offer.title}" deleted`);}catch{showNotif('Delete fai
   const stat = (label, value, sub) => (
     <div style={{ flex: '1 1 130px', minWidth: '120px', padding: '14px 14px 12px', borderRadius: '12px', background: 'rgba(255,255,255,0.025)', border: '1px solid rgba(211,191,162,0.12)' }}>
       <div style={{ fontSize: '0.46rem', fontWeight: 900, letterSpacing: '1.2px', color: MUTED, textTransform: 'uppercase' }}>{label}</div>
-      <div style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: '1.5rem', fontWeight: 700, color: IVORY, margin: '6px 0 2px', lineHeight: 1 }}>{value}</div>
+      <div style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: '1.5rem', fontWeight: 700, color: IVORY, margin: '6px 0 2px', lineHeight: 1 }}><RollText text={value} /></div>
       <div style={{ fontSize: '0.5rem', color: MUTED, fontWeight: 700 }}>{sub}</div>
     </div>
   );

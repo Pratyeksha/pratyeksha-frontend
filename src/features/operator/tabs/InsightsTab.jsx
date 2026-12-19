@@ -1,4 +1,5 @@
 // Operator screen "insights". Moved out of OperatorPortal.jsx unchanged; every value it needs from the portal arrives as a prop.
+import RollText from '../../../shared/ui/RollText.jsx';
 import axios from 'axios';
 import { BkArea } from '../../owner/ownerCharts.jsx';
 import { motion } from 'motion/react';
@@ -54,7 +55,7 @@ export default function InsightsTab({
       transition: 'transform 0.15s, border-color 0.15s'
     }}>
       <div style={{ fontSize: '0.46rem', fontWeight: '900', color: 'rgba(255,255,255,0.24)', letterSpacing: '2px', textTransform: 'uppercase' }}>{label}</div>
-      <div style={{ fontSize: '1.32rem', fontWeight: '900', color: c, fontFamily: 'monospace', letterSpacing: '-0.5px', lineHeight: 1.05 }}>{value}</div>
+      <div style={{ fontSize: '1.32rem', fontWeight: '900', color: c, fontFamily: 'monospace', letterSpacing: '-0.5px', lineHeight: 1.05 }}><RollText text={value} /></div>
       {sub && <div style={{ fontSize: '0.48rem', color: 'rgba(255,255,255,0.22)', fontWeight: '500' }}>{sub}</div>}
     </div>
   );
@@ -501,7 +502,7 @@ export default function InsightsTab({
               ].map(s=>(
                 <div key={s.l} style={{ background:'rgba(255,255,255,0.02)', border:'1px solid rgba(255,255,255,0.06)', borderRadius:'11px', padding:'13px' }}>
                   <div style={{ display:'flex', alignItems:'center', gap:'6px', marginBottom:'7px', color:s.c }}>{s.icon}<span style={{ fontSize:'0.44rem', fontWeight:'900', letterSpacing:'1.2px' }}>{s.l}</span></div>
-                  <div style={{ fontSize:'1.5rem', fontWeight:'900', color:s.c, lineHeight:1, fontFamily:'monospace' }}>{s.v}</div>
+                  <div style={{ fontSize:'1.5rem', fontWeight:'900', color:s.c, lineHeight:1, fontFamily:'monospace' }}><RollText text={s.v} /></div>
                 </div>
               ))}
             </div>

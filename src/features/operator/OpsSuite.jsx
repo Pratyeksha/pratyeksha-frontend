@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import RollText from '../../shared/ui/RollText.jsx';
 import axios from 'axios';
 import { CalendarDays, ShoppingCart, Percent, FileSpreadsheet, Gift, BookUser, Star, Loader2, Trash2, Plus, MessageCircle, Download, AlertTriangle, CheckCircle2 } from 'lucide-react';
 import { API_BASE_URL } from '../../shared/lib/apiBase.js';
@@ -142,9 +143,9 @@ function Costing({ api }) {
   const col = { high: '#f87171', watch: '#fbbf24', healthy: '#34d399' };
   return (<div style={card}>
     <div style={{ display: 'flex', gap: 22, flexWrap: 'wrap', marginBottom: 14 }}>
-      <div><div style={lab}>Average food cost</div><div style={{ fontSize: '1.6rem', fontWeight: 800, color: '#EFE7D8' }}>{d.avgFoodCostPct}%</div></div>
-      <div><div style={lab}>Dishes above 40%</div><div style={{ fontSize: '1.6rem', fontWeight: 800, color: d.highCount ? '#f87171' : '#34d399' }}>{d.highCount}</div></div>
-      <div><div style={lab}>Dishes without a recipe</div><div style={{ fontSize: '1.6rem', fontWeight: 800, color: '#EFE7D8' }}>{d.uncostedMenu}</div></div></div>
+      <div><div style={lab}>Average food cost</div><div style={{ fontSize: '1.6rem', fontWeight: 800, color: '#EFE7D8' }}><RollText text={`${d.avgFoodCostPct}%`} /></div></div>
+      <div><div style={lab}>Dishes above 40%</div><div style={{ fontSize: '1.6rem', fontWeight: 800, color: d.highCount ? '#f87171' : '#34d399' }}><RollText text={d.highCount} /></div></div>
+      <div><div style={lab}>Dishes without a recipe</div><div style={{ fontSize: '1.6rem', fontWeight: 800, color: '#EFE7D8' }}><RollText text={d.uncostedMenu} /></div></div></div>
     {d.dishes.length === 0 ? <Empty>Link recipes (Catalog → Recipes) with ingredient costs to see food cost per dish.</Empty> : (<div style={{ overflowX: 'auto' }}><table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '.78rem', color: '#cfcfcf' }}>
       <thead><tr style={{ textAlign: 'left', ...lab }}><th style={{ padding: 8 }}>Dish</th><th>Price</th><th>Cost</th><th>Margin</th><th>Food cost</th><th>Suggested price</th></tr></thead>
       <tbody>{d.dishes.map((r) => (<tr key={r.menuItemId} style={{ borderTop: '1px solid rgba(211,191,162,.08)' }}><td style={{ padding: 8, color: '#EFE7D8' }}>{r.name}{r.missingCosts > 0 && <span title="Some ingredients have no cost yet" style={{ marginLeft: 6, color: '#fbbf24' }}>*</span>}</td><td>{money(r.price)}</td><td>{money(r.cost)}</td><td>{money(r.margin)}</td><td><span style={pill(col[r.status])}>{r.foodCostPct}%</span></td><td>{r.suggestedPrice ? money(r.suggestedPrice) : '–'}</td></tr>))}</tbody></table>

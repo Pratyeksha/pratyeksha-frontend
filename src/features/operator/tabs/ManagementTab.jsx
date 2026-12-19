@@ -1,4 +1,5 @@
 // Operator screen "management". Moved out of OperatorPortal.jsx unchanged; every value it needs from the portal arrives as a prop.
+import RollText from '../../../shared/ui/RollText.jsx';
 import React from 'react';
 import axios from 'axios';
 import { motion } from 'motion/react';
@@ -58,7 +59,7 @@ sub: (()=>{const ids=new Set(attendanceLogs.filter(l=>l.date===istTodayStr&&l.cl
           <span style={{fontSize:'0.5rem',color:'#969696',fontWeight:'900',letterSpacing:'1.5px',textTransform:'uppercase'}}>{s.label}</span>
         </div>
         <div>
-          <div style={{fontSize:'1.7rem',fontWeight:'900',color:'#fff',lineHeight:1,fontFamily:'monospace'}}>{s.val}</div>
+          <div style={{fontSize:'1.7rem',fontWeight:'900',color:'#fff',lineHeight:1,fontFamily:'monospace'}}><RollText text={s.val} /></div>
           <div style={{fontSize:'0.58rem',color:'#a6a6a6',marginTop:'5px',fontWeight:'600'}}>{s.sub}</div>
         </div>
       </div>
@@ -548,7 +549,7 @@ try { await axios.delete(`${BASE_URL}/staff/remove/${m._id}`, { data: { tenantId
               borderRight:i<3?'1px solid rgba(211,191,162,0.12)':'none',
               textAlign:'center'
             }}>
-              <div style={{fontSize:'1.4rem',fontWeight:'900',color:s.c,fontFamily:'monospace'}}>{s.v}</div>
+              <div style={{fontSize:'1.4rem',fontWeight:'900',color:s.c,fontFamily:'monospace'}}><RollText text={s.v} /></div>
               <div style={{fontSize:'0.52rem',color:'#969696',fontWeight:'900',letterSpacing:'1px',marginTop:'3px'}}>{s.l.toUpperCase()}</div>
             </div>
           ))}

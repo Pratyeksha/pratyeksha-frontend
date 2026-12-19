@@ -328,3 +328,22 @@ Not applied (judged decoration that would slow a menu or kitchen): parallax, per
 - **Tracking:** a view counts after half the ad has been on screen for a second, once per person per hour; a click counts once per person per minute. Clicks go through the server, which redirects to the advertiser (only https links or a page inside Pratyeksha are accepted). Pausing or ending stops serving within seconds.
 - **Backend (new):** `src/modules/ads-core.js` (rules), `ads-module.js` (routes), collections `ads_campaigns`, `ads_stats`, `ads_seen` (auto-expires after 3 days). Admin routes are under `/api/admin/master/ads/*`, so they sit behind the existing master login; public routes are `/api/ads/serve`, `/api/ads/event`, `/api/ads/r/:id`. Frontend: `shared/ui/AdSlot.jsx`, `features/master/MasterAds.jsx`.
 - **Honest limits:** (1) The order-tracking offer card from the plan is defined but **not on sale**: CustomerHome has no order-tracking screen, tracking lives in the menu app, which your plan excludes. Tell me if you want a place for it in CustomerHome. (2) The backend was tested with an in-memory stand-in for the database (37 route checks) and in a browser against a mock server; it has **not** been run against a real MongoDB. Run it on staging first. (3) Impression and click counts come from the public endpoints, so they can be inflated by someone scripting requests; per-person de-duplication and a per-address rate limit make casual abuse pointless but do not stop a determined one. Treat the numbers as billing-grade for friendly advertisers, and add stronger checks before paying out on them. (4) Advertisers cannot log in yet; you create their campaigns and share the report as an Excel file.
+
+
+## Deploy 55: Customer Home and menu app reference points
+- New `Odometer` digit-roll for the cart grand total.
+- Disabled bill/welcome/recognise buttons explain why (aria-describedby).
+- Place-order button shows a progress bar while sending.
+- Line-length cap and contained horizontal edges (refFx.css).
+- Coverage doc updated honestly; unsuitable showcase effects intentionally left out of the ordering screens.
+- Verified: build passes, App.jsx lint stays at its 81 baseline, odometer tested in Chromium (390px, normal and reduced motion). The guest cart/bill flow itself was not driven end to end.
+
+
+## Deploy 56: Operator portal and owner app reference points
+- New `shared/ui/askConfirm` dialog replaces every native confirm in operator and owner.
+- `useStaffA11y` now explains disabled buttons, shows a progress bar on busy buttons, and makes wide tables scroll inside a labelled region (applies to every staff app that uses the hook).
+- Verified: build passes; OperatorPortal 56 and OwnerApp 20 lint baselines unchanged; shared pieces tested on a harness. Real operator/owner screens behind login not browser-driven.
+
+
+## Deploy 57: rolling numbers in Operator and Owner
+- New `RollText` odometer used for headline figures across the owner app and operator tabs (see coverage doc). Build passes; OperatorPortal 56 and OwnerApp 20 lint baselines unchanged.

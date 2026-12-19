@@ -1,4 +1,5 @@
 // Operator screen "recipes". Moved out of OperatorPortal.jsx unchanged; every value it needs from the portal arrives as a prop.
+import { askConfirm } from '../../../shared/ui/askConfirm.jsx';
 import axios from 'axios';
 import { motion } from 'motion/react';
 import { ChefHat, CookingPot, AlertTriangle, X, Package, PackageCheck, Boxes, Search } from 'lucide-react';
@@ -493,7 +494,7 @@ export default function RecipesTab({
                   <button type="button"
                     onClick={async e => {
                       e.stopPropagation();
-                      if (!window.confirm(`Remove recipe for "${dish.name}"?\n\nStock tracking for this dish will stop: selling it will no longer deduct ingredients, and it will not hide itself when an ingredient runs out.`)) return;
+                      if (!(await askConfirm({ title: `Remove recipe for “${dish.name}”?`, body: 'Stock tracking for this dish will stop: selling it will no longer deduct ingredients, and it will not hide itself when an ingredient runs out.', confirmLabel: 'Remove recipe', cancelLabel: 'Keep recipe' }))) return;
                       try {
                         await axios.delete(`${BASE_URL}/recipes/${tenantId}/${dish._id}`);
                         const recipesRes = await axios.get(`${BASE_URL}/recipes/${tenantId}`);
