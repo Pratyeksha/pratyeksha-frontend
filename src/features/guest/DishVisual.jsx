@@ -63,7 +63,7 @@ export function DishArt({ name, cat, size = 56, glyphOnly = false }) {
   );
 }
 
-export default function DishVisual({ item, catName, chefLabel, children, eager = false }) {
+export default function DishVisual({ item, catName, chefLabel, label3d = '3D view', children, eager = false }) {
   const [bad, setBad] = useState(false);
   const url = typeof item.imageUrl === 'string' && /^https:\/\//i.test(item.imageUrl) && !bad ? item.imageUrl : '';
   return (
@@ -74,7 +74,7 @@ export default function DishVisual({ item, catName, chefLabel, children, eager =
       <i className="dv-shade" />
       {chefLabel && <span className="dv-chef"><Sparkles size={10} aria-hidden="true" />{chefLabel}</span>}
       {item.spicylevel === 'high' && <span className="dv-heat" aria-hidden="true"><Flame size={12} /></span>}
-      <span className="dv-3d" aria-hidden="true"><Box size={11} strokeWidth={2.2} />3D</span>
+      <span className="dv-3d" aria-hidden="true"><i><Box size={10} strokeWidth={2.4} /></i>{label3d}</span>
       {children}
     </div>
   );

@@ -15,6 +15,7 @@ import DishVisual, { CatGlyph, ServesTag } from './DishVisual';
 import './appleTheme.css';
 import './menuStudio.css';
 import './refFx.css';
+import './menuLuxe.css';
 import Odometer from './Odometer.jsx';
 import { useParams } from 'react-router-dom';
 import PwaInstallButton from '../../shared/ui/PwaInstallButton.jsx';
@@ -23,7 +24,7 @@ import { GuestLegalSheet, ConsentCheck, getGuestConsent, setGuestConsent, setGue
 import { io } from "socket.io-client";
 import { 
   CheckCircle2, AlertCircle, Utensils, Info, X, Sparkles, Volume1, Volume2, Play, Pause,ChevronDown ,
-  MessageSquare, StickyNote, Flame, Globe2, Timer, Search, BellRing, 
+  MessageSquare, StickyNote, TrendingUp, Flame, Globe2, Timer, Search, BellRing, 
   Droplets, Trash2, HelpCircle, Minus, Plus, ReceiptText, ChevronRight, UtensilsCrossed, Layers, ShoppingBag ,Armchair,
   Clock3, Users, ChevronLeft,RefreshCw ,
   Hourglass, MapPin, CalendarClock, CircleDot, Hash, ArrowLeft,
@@ -601,7 +602,7 @@ const waitlistSocket = useMemo(() => io(SOCKET_BASE_URL, { transports: ['websock
       addFull: "ADD FULL",
       half: "Half",
       full: "Full",
-      view3d: "3D",
+      view3d: "3D view",
       roundOrder: "Round Order",
       emptyRound: "Round is empty.",
       orderNow: "ORDER NOW",
@@ -660,7 +661,7 @@ const waitlistSocket = useMemo(() => io(SOCKET_BASE_URL, { transports: ['websock
       addFull: "फुल घ्या",
       half: "हाफ",
       full: "फुल",
-      view3d: "३डी",
+      view3d: "३डी व्ह्यू",
       roundOrder: "तुमची ऑर्डर",
       emptyRound: "तुमची ऑर्डर रिकामी आहे.",
       orderNow: "ऑर्डर पाठवा",
@@ -2781,7 +2782,7 @@ const notifyWaiter = async (serviceType = "Custom") => {
     if (!tableNumber || isLoading || activeModel || !allMenuItems.some((m) => m.modelUrl)) return undefined;
     let seen = true; try { seen = localStorage.getItem('px_3d_hint') === '1'; } catch { /* blocked */ }
     if (seen) return undefined;
-    const id = window.setTimeout(() => { try { localStorage.setItem('px_3d_hint', '1'); } catch { /* blocked */ } fx.toast(language === 'mr' ? '3D बटण दाबा आणि पदार्थ तुमच्या टेबलवर पाहा' : 'Tap 3D to see a dish on your table'); }, 9000);
+    const id = window.setTimeout(() => { try { localStorage.setItem('px_3d_hint', '1'); } catch { /* blocked */ } fx.toast(language === 'mr' ? 'पदार्थावरील ३डी व्ह्यू दाबा आणि तो तुमच्या टेबलवर पाहा' : 'Tap “3D view” on a dish to see it on your table'); }, 9000);
     return () => window.clearTimeout(id);
   }, [tableNumber, isLoading, allMenuItems, language, activeModel]);
   useEffect(() => {
@@ -5821,65 +5822,39 @@ if (qrCheck === 'unverified') {
   const puzzles   = catItems.filter(i => i._eng?.quadrant === 'puzzle').length;
   const totalSold = catItems.reduce((a, i) => a + (i._eng?.qtySold || 0), 0);
   if (totalSold === 0) return null;
- 
+  const mr = language === 'mr';
+  const n = (v) => (mr ? convertToMrNumber(v) : v);
+  const rest = Math.max(0, catItems.length - stars - puzzles);
+  const top = [...catItems].sort((x, y) => (y._eng?.qtySold || 0) - (x._eng?.qtySold || 0))[0];
+  const topName = top && (top._eng?.qtySold || 0) > 0 ? ((mr && top.name_mr) || top.name) : '';
+  const pct = (v) => `${catItems.length ? (v / catItems.length) * 100 : 0}%`;
   return (
-    <div style={{
-      margin: '0 0 14px',
-      padding: '11px 15px',
-      background: 'rgba(201,168,76,0.04)',
-      border: '1px solid rgba(201,168,76,0.1)',
-      borderRadius: '13px',
-      display: 'flex', alignItems: 'center', gap: '14px',
-      flexWrap: 'wrap'
-    }}>
-      {/* Left: label + count */}
-      <div style={{ flex: 1, minWidth: '100px' }}>
-        <div style={{
-          fontSize: '0.46rem', color: 'rgba(211,191,162,0.62)',
-          fontWeight: '900', letterSpacing: '2px', textTransform: 'uppercase', marginBottom: '3px'
-        }}>
-          {language === 'mr' ? 'श्रेणी अंतर्दृष्टी' : 'Category Insights'}
+    <section className="pxi fx-rise" aria-label={mr ? 'श्रेणी अंतर्दृष्टी' : 'Category insights'}>
+      <div className="pxi-top">
+        <span className="pxi-ico" aria-hidden="true"><TrendingUp size={17} strokeWidth={2} /></span>
+        <div className="pxi-txt">
+          <small>{mr ? 'श्रेणी अंतर्दृष्टी' : 'Category insights'}</small>
+          <b>{n(catItems.length)} {mr ? 'पदार्थ' : (catItems.length === 1 ? 'dish' : 'dishes')}<i aria-hidden="true">·</i>{n(totalSold)} {mr ? 'विक्री' : 'sold'}</b>
         </div>
-        <div style={{ fontSize: '0.68rem', color: 'rgba(255,255,255,0.52)', fontWeight: '600' }}>
-          {catItems.length} {language === 'mr' ? 'पदार्थ' : 'dishes'}
-          {totalSold > 0 && ` · ${totalSold} ${language === 'mr' ? 'विक्री (३० दिवस)' : 'sold (30 days)'}`}
-        </div>
+        <em className="pxi-when">{mr ? 'गेले ३० दिवस' : 'Last 30 days'}</em>
       </div>
- 
-      {/* Right: badges */}
-      <div style={{ display: 'flex', gap: '7px' }}>
-        {stars > 0 && (
-          <div style={{
-            textAlign: 'center', padding: '6px 11px',
-            background: 'rgba(201,168,76,0.08)',
-            borderRadius: '9px',
-            border: '1px solid rgba(201,168,76,0.18)'
-          }}>
-            <div style={{ fontSize: '1rem', fontWeight: '900', color: '#c9a84c', fontFamily: 'monospace', lineHeight: 1 }}>
-              {stars}
-            </div>
-            <div style={{ fontSize: '0.44rem', color: 'rgba(201,168,76,0.45)', fontWeight: '900', letterSpacing: '1px', marginTop: '2px' }}>
-              STARS
-            </div>
+      {(stars > 0 || puzzles > 0) && (
+        <>
+          <div className="pxi-bar" role="img" aria-label={`${stars} ${mr ? 'आवडते' : 'favourites'}, ${puzzles} ${mr ? 'खास निवड' : 'hidden gems'}`}>
+            {stars > 0 && <span className="s1" style={{ width: pct(stars) }} />}
+            {puzzles > 0 && <span className="s2" style={{ width: pct(puzzles) }} />}
+            {rest > 0 && <span className="s3" style={{ width: pct(rest) }} />}
           </div>
-        )}
-        {puzzles > 0 && (
-          <div style={{
-            textAlign: 'center', padding: '6px 11px',
-            background: 'rgba(189,168,138,0.07)',
-            borderRadius: '9px',
-            border: '1px solid rgba(189,168,138,0.16)'
-          }}>
-            <div style={{ fontSize: '1rem', fontWeight: '900', color: '#bda88a', fontFamily: 'monospace', lineHeight: 1 }}>
-              {puzzles}
-            </div>
-            <div style={{ fontSize: '0.44rem', color: 'rgba(189,168,138,0.4)', fontWeight: '900', letterSpacing: '1px', marginTop: '2px' }}>
-              PICKS
-            </div>
+          <div className="pxi-legend">
+            {stars > 0 && <span><i className="s1" /><b>{n(stars)}</b> {mr ? 'ग्राहकांचे आवडते' : 'Guest favourites'}</span>}
+            {puzzles > 0 && <span><i className="s2" /><b>{n(puzzles)}</b> {mr ? 'खास निवड' : 'Hidden gems'}</span>}
           </div>
-        )}
-      </div>
-    </div>
+        </>
+      )}
+      {topName && (
+        <div className="pxi-top1"><Flame size={13} strokeWidth={2} aria-hidden="true" /><span>{mr ? 'सर्वाधिक मागणी' : 'Most ordered'}</span><b>{topName}</b></div>
+      )}
+    </section>
   );
 })()}
 
@@ -5931,7 +5906,7 @@ if (qrCheck === 'unverified') {
     </div>
   )}
 </div>
-<DishVisual item={item} catName={railCatName(item.categoryId)} chefLabel={item.isChefSpecial === true ? (language === 'mr' ? 'शेफ पसंती' : 'Chef pick') : ''} />
+<DishVisual item={item} catName={railCatName(item.categoryId)} label3d={t[language].view3d} chefLabel={item.isChefSpecial === true ? (language === 'mr' ? 'शेफ पसंती' : 'Chef pick') : ''} />
 <div style={styles.itemContentLeft} className="px-body">
 <div style={{
   fontSize: '1.12rem', fontWeight: '700', color: '#fff', lineHeight: 1.3,

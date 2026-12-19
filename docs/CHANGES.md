@@ -386,3 +386,9 @@ Tests: 46 backend checks (fake DB) and a browser run on Customer Home against a 
 - Open now, Offers, Pure veg, highlights, area (Near me) and sort moved into a Filters bottom sheet.
 - Removed: "Hungry?" headline + live-count line, "Jump back in" circles, everything after the Deals section's old extras. Specials/events and Featured kept.
 - Tenant card cover height reduced to 108px; tighter card spacing.
+
+## Deploy 63 — Menu app: insights, 3D view label, Extra Items
+- Category insights: new card (trend icon, "N dishes · N sold", Last 30 days, proportion bar, "Guest favourites" / "Hidden gems" legend, "Most ordered" line). All figures come from the real 30-day sales data; hidden when there are no sales. Marathi included.
+- Dish photo badge: "3D" → "3D view" (gold cube dot, glass pill, centred on the photo, localised via `label3d`); first-time hint toast reworded to match.
+- Extra Items screen: pill category chips with icons and counts, short note strip, section headers with icon tiles, tinted rounded item cards, gold-outline Add button, "1 item" plural fix, refined footer. Marathi note added.
+- Files: `menuLuxe.css` (new, imported last in App.jsx), `ExtraItemsSheet.{jsx,css}`, `DishVisual.jsx`, `App.jsx`.

@@ -1,0 +1,30 @@
+/* Menu app v3 — category insights + 3D view pill. Loaded last in App.jsx. */
+
+/* ---- Category insights ---- */
+.pxi{margin:4px 0 12px;padding:13px 14px 12px;border-radius:18px;background:linear-gradient(160deg,rgba(211,191,162,.11),rgba(255,255,255,.02));border:1px solid rgba(211,191,162,.16);display:grid;gap:10px}
+.pxi-top{display:flex;align-items:center;gap:11px}
+.pxi-ico{flex:none;width:34px;height:34px;border-radius:11px;display:grid;place-items:center;color:#1a140a;background:linear-gradient(135deg,#f1e3c6,#d3bfa2 55%,#b99a6a)}
+.pxi-txt{flex:1;min-width:0;display:grid;gap:3px}
+.pxi-txt small{font:700 10px/1 -apple-system,system-ui,sans-serif;letter-spacing:.18em;text-transform:uppercase;color:#d3bfa2}
+.pxi-txt b{font:600 15px/1.2 -apple-system,system-ui,sans-serif;color:#f6ecd8;font-variant-numeric:tabular-nums}
+.pxi-txt b i{font-style:normal;margin:0 7px;color:rgba(246,236,216,.35)}
+.pxi-when{flex:none;font:600 10.5px/1 -apple-system,system-ui,sans-serif;font-style:normal;color:rgba(246,236,216,.6);padding:5px 9px;border-radius:999px;background:rgba(255,255,255,.07)}
+.pxi-bar{display:flex;gap:3px;height:6px;border-radius:999px;overflow:hidden;background:rgba(255,255,255,.06)}
+.pxi-bar span{display:block;height:100%;min-width:4px;border-radius:999px;transform-origin:left;animation:pxiGrow .7s cubic-bezier(.2,.8,.2,1) both}
+.pxi .s1{background:linear-gradient(90deg,#f1e3c6,#d3bfa2)}
+.pxi .s2{background:#8fb7a6}
+.pxi .s3{background:rgba(255,255,255,.14)}
+.pxi-legend{display:flex;flex-wrap:wrap;gap:6px 16px;font:500 12px/1.2 -apple-system,system-ui,sans-serif;color:rgba(246,236,216,.7)}
+.pxi-legend span{display:inline-flex;align-items:center;gap:6px}
+.pxi-legend i{width:8px;height:8px;border-radius:50%;display:inline-block}
+.pxi-legend b{color:#f6ecd8;font-weight:700}
+.pxi-top1{display:flex;align-items:center;gap:7px;padding-top:9px;border-top:1px solid rgba(255,255,255,.07);font:500 12px/1.2 -apple-system,system-ui,sans-serif;color:rgba(246,236,216,.6);min-width:0}
+.pxi-top1 svg{flex:none;color:#e8a35c}
+.pxi-top1 b{color:#f6ecd8;font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@keyframes pxiGrow{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@media(prefers-reduced-motion:reduce){.pxi-bar span{animation:none}}
+
+/* ---- 3D view pill (the badge on the dish photo; the real button stays for keyboards/screen readers) ---- */
+:root .dv .dv-3d{right:auto;left:50%;bottom:6px;transform:translateX(-50%);height:24px;padding:0 10px 0 4px;gap:6px;white-space:nowrap;
+  background:rgba(12,10,8,.78);border:1px solid rgba(211,191,162,.5);color:#f1e3c6;font:700 10.5px/1 -apple-system,system-ui,sans-serif;letter-spacing:.02em;box-shadow:0 4px 12px rgba(0,0,0,.45)}
+:root .dv .dv-3d i{display:grid;place-items:center;width:16px;height:16px;border-radius:50%;color:#1a140a;background:linear-gradient(135deg,#f1e3c6,#d3bfa2 55%,#b99a6a)}

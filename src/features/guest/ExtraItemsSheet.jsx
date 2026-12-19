@@ -2,7 +2,7 @@ import React, { useMemo, useRef, useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   GlassWater, IceCream2, Cookie, Apple, Droplets, Milk, Candy, Coffee, Sandwich, Wind, Box,
-  Search, X, Plus, Minus, ShoppingBag, ChevronUp, Trash2, ArrowRight, LayoutGrid,
+  Search, X, Plus, Minus, ShoppingBag, ChevronUp, Trash2, ArrowRight, LayoutGrid, BellRing,
 } from 'lucide-react';
 import { fx } from './customerFx.jsx';
 import './ExtraItemsSheet.css';
@@ -16,8 +16,8 @@ const CAT_MR = {
   Dairy: 'दुग्धजन्य', Sweets: 'मिठाई', Coffee: 'कॉफी', Snacks: 'स्नॅक्स', Other: 'इतर',
 };
 const L = {
-  en: { eyebrow: 'FROM THE COUNTER', title: 'Extra Items', sub: 'Cold drinks, ice cream, snacks & more', search: 'Search drinks, ice cream, snacks…', all: 'All', items: 'items', add: 'Add', soldOut: 'Sold out', left: 'left', onlyMore: 'only {n} more', none: 'No items found', tryCat: 'Try a different category', noRes: 'No results for', clear: 'Clear search', selected: 'selected', total: 'Estimated total', send: 'Request to waiter', sending: 'Sending…', clearAll: 'Clear all', review: 'Review', hide: 'Hide', close: 'Close', loading: 'Loading items…' },
-  mr: { eyebrow: 'काउंटरवरून मागवा', title: 'अतिरिक्त वस्तू', sub: 'थंड पेये · आईस्क्रीम · स्नॅक्स', search: 'वस्तू शोधा…', all: 'सर्व', items: 'वस्तू', add: 'निवडा', soldOut: 'उपलब्ध नाही', left: 'शिल्लक', onlyMore: 'फक्त {n} शिल्लक', none: 'कोणतीही वस्तू सापडली नाही', tryCat: 'वेगळी श्रेणी निवडा', noRes: 'यासाठी निकाल नाही', clear: 'शोध साफ करा', selected: 'निवडल्या', total: 'अंदाजे रक्कम', send: 'वेटरला विनंती पाठवा', sending: 'पाठवत आहे…', clearAll: 'सर्व काढा', review: 'पहा', hide: 'लपवा', close: 'बंद करा', loading: 'वस्तू लोड होत आहेत…' },
+  en: { eyebrow: 'FROM THE COUNTER', title: 'Extra Items', sub: 'Cold drinks, ice cream, snacks & more', search: 'Search drinks, ice cream, snacks…', all: 'All', items: 'items', item: 'item', note: 'Choose what you would like and send it to your waiter.', add: 'Add', soldOut: 'Sold out', left: 'left', onlyMore: 'only {n} more', none: 'No items found', tryCat: 'Try a different category', noRes: 'No results for', clear: 'Clear search', selected: 'selected', total: 'Estimated total', send: 'Request to waiter', sending: 'Sending…', clearAll: 'Clear all', review: 'Review', hide: 'Hide', close: 'Close', loading: 'Loading items…' },
+  mr: { eyebrow: 'काउंटरवरून मागवा', title: 'अतिरिक्त वस्तू', sub: 'थंड पेये · आईस्क्रीम · स्नॅक्स', search: 'वस्तू शोधा…', all: 'सर्व', items: 'वस्तू', item: 'वस्तू', note: 'हव्या त्या वस्तू निवडा आणि वेटरला पाठवा.', add: 'निवडा', soldOut: 'उपलब्ध नाही', left: 'शिल्लक', onlyMore: 'फक्त {n} शिल्लक', none: 'कोणतीही वस्तू सापडली नाही', tryCat: 'वेगळी श्रेणी निवडा', noRes: 'यासाठी निकाल नाही', clear: 'शोध साफ करा', selected: 'निवडल्या', total: 'अंदाजे रक्कम', send: 'वेटरला विनंती पाठवा', sending: 'पाठवत आहे…', clearAll: 'सर्व काढा', review: 'पहा', hide: 'लपवा', close: 'बंद करा', loading: 'वस्तू लोड होत आहेत…' },
 };
 const num = (v) => (Number.isFinite(Number(v)) ? Number(v) : 0);
 
@@ -126,6 +126,7 @@ export default function ExtraItemsSheet({ open, language, items, loading, cart, 
           </div>
 
           <div className="xt-body no-scrollbar">
+            {available.length > 0 && <p className="xt-note"><BellRing size={14} strokeWidth={2} aria-hidden="true" /><span>{tr.note}</span></p>}
             {loading && available.length === 0 ? (
               <div className="xt-empty"><div className="xt-spin" /><b>{tr.loading}</b></div>
             ) : filtered.length === 0 ? (
@@ -144,7 +145,7 @@ export default function ExtraItemsSheet({ open, language, items, loading, cart, 
                       <span className="xt-group-ico"><CatIco size={14} strokeWidth={1.8} /></span>
                       <b>{mr ? (CAT_MR[cat] || cat) : cat}</b>
                       <i />
-                      <small>{list.length} {tr.items}</small>
+                      <small>{list.length} {list.length === 1 ? tr.item : tr.items}</small>
                     </div>
                     <div className="xt-grid">
                       {list.map((item, idx) => {
