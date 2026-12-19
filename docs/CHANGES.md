@@ -379,3 +379,10 @@ Tests: 46 backend checks (fake DB) and a browser run on Customer Home against a 
 - Deals section now shows ONE card per restaurant. A restaurant with several offers gets a single card ("3 offers" with a preview of the first three); "View all 3 offers" opens a sheet listing every offer with its own Claim button, then the usual claim form. A restaurant with one offer keeps the old card with "Claim deal".
 - Bug fixed on the way: the claim sheet (and the new list sheet) were positioned against a parent element that carries an identity transform, so on a scrolled page they could appear far down the page instead of over the screen. Both are now rendered on the document body.
 - Tested in Chromium at 390px with injected offers: 2 cards for 2 restaurants, list shows 3 offers, claiming one opens the right claim form, single-offer card unchanged. Submitting a real claim was not tested (the test server has no claim endpoint).
+
+## Deploy 62 — Compact Customer Home
+- Search bar is now the first thing under the header and stays sticky on scroll; new Filters button beside it with an active-count badge.
+- Category row (All / Café / Dine / Saved) is now scrolling glass squares.
+- Open now, Offers, Pure veg, highlights, area (Near me) and sort moved into a Filters bottom sheet.
+- Removed: "Hungry?" headline + live-count line, "Jump back in" circles, everything after the Deals section's old extras. Specials/events and Featured kept.
+- Tenant card cover height reduced to 108px; tighter card spacing.

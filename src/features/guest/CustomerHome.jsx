@@ -5,7 +5,7 @@ import {
   Coffee, UtensilsCrossed, Search,  ChevronRight, MapPin, Wifi, Sparkles, X, Tag,
   Heart, ScanLine, Shuffle, ShoppingBag, CalendarCheck, Clock, LayoutGrid, RotateCcw,
   Navigation, Map as MapIcon, List as ListIcon, Copy, Share2, Crosshair, ExternalLink, Check, ArrowUp, ArrowUpDown, History, Phone, WifiOff, Leaf, Star,
-  CalendarClock, Armchair, Mic, Square, TrendingUp, ChevronDown, BookOpenText, Zap, Store, Quote }  from 'lucide-react';
+  CalendarClock, Armchair, Mic, Square, TrendingUp, ChevronDown, BookOpenText, Zap, Store, Quote, ListFilter }  from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 const TenantMap = lazy(() => import('./TenantMap.jsx'));
 import { useLocation, useNavigate } from 'react-router-dom';
@@ -1268,6 +1268,7 @@ export default function CustomerHome() {
   const [scanning, setScanning] = useState(false);
   const [area, setArea] = useState(init.area);
   const [view, setView] = useState('list');
+  const [filterOpen, setFilterOpen] = useState(false);
   const [sort, setSort] = useState(() => { try { return localStorage.getItem(SORT_KEY) || 'recommended'; } catch { return 'recommended'; } });
   const [guestName] = useState(readGuestFirstName);
   const [showTop, setShowTop] = useState(false);
@@ -1790,10 +1791,6 @@ export default function CustomerHome() {
   const byId = useMemo(() => new Map(tenants.map((t) => [t.tenantId, t])), [tenants]);
   // Ads can be aimed at a city: use the city most of the listed places are in.
   const adCity = useMemo(() => { const c = {}; let best = ''; for (const t of tenants) { const k = String(t.address?.city || '').trim(); if (k) { c[k] = (c[k] || 0) + 1; if (!best || c[k] > c[best]) best = k; } } return best; }, [tenants]);
-  const jumpBack = useMemo(() => {
-    const ids = [...recent, ...favs.filter((id) => !recent.includes(id))];
-    return ids.map((id) => byId.get(id)).filter(Boolean).slice(0, 10);
-  }, [recent, favs, byId]);
 
   const dealCards = useMemo(() => filtered.flatMap((t) => (t.activeOffers || []).filter((o) => o && o._id).map((o) => ({ ...o, _tenant: t }))).slice(0, 14), [filtered]);
   const totalOffers = useMemo(() => tenants.reduce((n, t) => n + (Array.isArray(t.activeOffers) ? t.activeOffers.length : 0), 0), [tenants]);
@@ -1826,6 +1823,7 @@ export default function CustomerHome() {
   const greetingLine = guestName ? `${greeting}, ${guestName}` : greeting;
   const visible = filtered.slice(0, limit);
   const resetFilters = () => { setFilter('all'); setService(null); setFavOnly(false); setOffersOnly(false); setVegOnly(false); setOpenOnly(false); setIncompleteOnly(false); setQuery(''); chooseArea('all'); };
+  const activeFilterCount = (openOnly ? 1 : 0) + (offersOnly ? 1 : 0) + (vegOnly ? 1 : 0) + hlFilter.length + (area !== 'all' || nearMe ? 1 : 0) + (sort !== 'recommended' ? 1 : 0);
   const hasFilters = hlFilter.length > 0 || filter !== 'all' || service || favOnly || offersOnly || vegOnly || openOnly || incompleteOnly || query || area !== 'all';
   const hasMore = filtered.length > limit;
   const showFeatured = !loading && !hasFilters && view === 'list' && featuredList.length > 0;
@@ -1927,6 +1925,69 @@ export default function CustomerHome() {
           </button>
         </header>
 
+        {/* ── Search: first thing under the header, pinned while scrolling ── */}
+        <div className="pxh-searchdock">
+          <div className={`pxs${listening ? ' is-listening' : ''}${hearing ? ' is-hearing' : ''}`}>
+            <div className="pxs-box">
+              <Search size={17} className="pxs-ic" aria-hidden="true" />
+              <input value={query} onFocus={() => { setSearchOpen(true); ensureMenu(); }} onBlur={() => { rememberSearch(query); setTimeout(() => setSearchOpen(false), 150); }} onKeyDown={(e) => {
+                if (e.key === 'ArrowDown' && showSug) { e.preventDefault(); setSugIdx((i) => (i + 1) % suggestions.length); }
+                else if (e.key === 'ArrowUp' && showSug) { e.preventDefault(); setSugIdx((i) => (i <= 0 ? suggestions.length - 1 : i - 1)); }
+                else if (e.key === 'Escape' && showSug) { e.preventDefault(); setSearchOpen(false); setSugIdx(-1); }
+                else if (e.key === 'Enter') {
+                  if (showSug && sugIdx >= 0 && suggestions[sugIdx]) { e.preventDefault(); pickSuggestion(suggestions[sugIdx].text); } else rememberSearch(query);
+                  e.currentTarget.blur();
+                }
+              }} onChange={(e) => { setQuery(e.target.value); setSearchOpen(true); setSugIdx(-1); }} placeholder={listening ? '' : (typeof window !== 'undefined' && window.innerWidth < 360 ? tr.searchPhShort : tr.searchPh)} aria-label={tr.search}
+                role="combobox" aria-expanded={showSug} aria-controls="pxh-sug" aria-autocomplete="list" aria-activedescendant={showSug && sugIdx >= 0 ? `pxh-sug-${sugIdx}` : undefined} />
+              {listening && (
+                <div className="pxs-live" role="status" aria-live="polite">
+                  <span className="pxs-wave" aria-hidden="true"><i /><i /><i /><i /><i /><i /><i /></span>
+                  <span className="pxs-say">{interim || (hearing ? tr.hearing : tr.listening)}</span>
+                </div>
+              )}
+              {query && !listening && <button type="button" className="pxs-x" onClick={() => setQuery('')} aria-label="Clear search"><X size={15} /></button>}
+              {speechCtor && (
+                <button type="button" className={`pxs-mic${listening ? ' on' : ''}`} onClick={listening ? stopVoice : startVoice} aria-pressed={listening} aria-label={listening ? tr.stopListening : tr.voice} title={listening ? tr.stopListening : tr.voice}>
+                  <span className="pxs-ring" aria-hidden="true" /><span className="pxs-ring r2" aria-hidden="true" />
+                  {listening ? <Square size={13} fill="currentColor" /> : <Mic size={18} />}
+                </button>
+              )}
+              {showSug && (
+                <div id="pxh-sug" role="listbox" aria-label={tr.suggestions} className="pxs-sug">
+                  {suggestions.map((sg, i) => (
+                    <div role="option" id={`pxh-sug-${i}`} key={`${sg.kind}-${sg.text}`} aria-selected={i === sugIdx} className={`pxs-row${i === sugIdx ? ' on' : ''}`} onMouseDown={(e) => e.preventDefault()} onMouseEnter={() => setSugIdx(i)}>
+                      {(i === 0 || suggestions[i - 1].kind !== sg.kind) && <div className="pxs-grp">{{ place: tr.sugPlaces, category: tr.sugCategory, dish: tr.sugDishes, area: tr.sugArea, fuzzy: tr.sugClose }[sg.kind]}</div>}
+                      <div className="pxs-line">
+                        <button type="button" className="pxs-main" onClick={() => pickSuggestion(sg.text)}>
+                          <span className="pxs-ico">{sg.kind === 'area' ? <MapPin size={14} /> : sg.kind === 'category' ? <LayoutGrid size={14} /> : (sg.kind === 'dish' || sg.kind === 'fuzzy') ? <Sparkles size={14} /> : sg.cafe ? <Coffee size={14} /> : <UtensilsCrossed size={14} />}</span>
+                          <span className="pxs-t"><Hl text={sg.text} q={qNorm} /></span>
+                          <span className="pxs-sub">{sg.kind === 'place' || sg.kind === 'area' ? sg.sub : (sg.n > 1 ? `${sg.n} ${tr.places}` : '')}</span>
+                        </button>
+                        {(sg.kind === 'dish' || sg.kind === 'category' || sg.kind === 'fuzzy') && sg.ts?.length > 0 && (
+                          <div className="pxs-at">
+                            <span>{tr.servedAt}</span>
+                            {sg.ts.map((t) => <button type="button" key={t.tenantId} onClick={() => { setSearchOpen(false); rememberSearch(sg.text); openTenant(t, 'search'); }}>{t.name}</button>)}
+                            {sg.n > sg.ts.length && <button type="button" className="more" onClick={() => pickSuggestion(sg.text)}>+{sg.n - sg.ts.length}</button>}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+            <button type="button" className={`pxs-sur pxs-flt${activeFilterCount ? ' has' : ''}`} onClick={() => setFilterOpen(true)} aria-haspopup="dialog" aria-label={activeFilterCount ? `Filters, ${activeFilterCount} on` : 'Filters'} title="Filters"><ListFilter size={18} />{activeFilterCount > 0 && <b className="pxs-fn">{activeFilterCount}</b>}</button>
+            <button type="button" className="pxs-sur" onClick={surprise} disabled={!filtered.length} aria-label={tr.surprise} title={tr.surprise}><Shuffle size={18} /></button>
+          </div>
+        {query.trim() && didYouMean && (
+          <div role="status" style={{ marginTop: 10, fontSize: 12.5, color: 'rgba(255,255,255,.6)' }}>
+            {tr.didYouMean} <button type="button" onClick={() => { setQuery(didYouMean); setSearchOpen(false); }} style={{ background: 'transparent', border: 0, color: GOLD, fontWeight: 800, fontSize: 12.5, cursor: 'pointer', textDecoration: 'underline', padding: 0 }}>{didYouMean}</button>?
+          </div>
+        )}
+        </div>
+
+
         {(fromCache || !online) && (
           <div role="status" style={{ marginTop: 14, padding: '9px 14px', border: '1px solid rgba(211,191,162,.18)', background: 'rgba(211,191,162,.05)', borderRadius: 14, display: 'flex', gap: 9, alignItems: 'center', fontSize: 11.5, color: 'rgba(255,255,255,.7)' }}>
             <WifiOff size={14} color={GOLD} /> {fromCache ? tr.offlineCached : tr.offline}
@@ -1956,8 +2017,6 @@ export default function CustomerHome() {
               <PrefsMenu lang={lang} /><CustomerExtras lang={lang} banner={false} topButton={false} toasts />
             </div>
           </div>
-          <HeroLine lang={lang} />
-          {!loading && tenants.length > 0 && <div className="pxh-liveline"><i /><span><AnimatedNumber value={tenants.length} /> {tenants.length === 1 && lang !== 'mr' ? 'place live now' : tr.heroLive}</span></div>}
           {init.audit && !loading && tenants.length > 0 && (
             <div role="region" aria-label="Listing audit" style={{ marginTop: 12, padding: '10px 12px', border: '1px solid rgba(211,191,162,.4)', background: 'rgba(211,191,162,.08)', borderRadius: 14, display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10, fontSize: 11.5, color: 'rgba(255,255,255,.8)' }}>
               <b style={{ color: '#d3bfa2' }}>Audit mode</b>
@@ -2027,17 +2086,19 @@ export default function CustomerHome() {
           </div>
         )}
 
-        {/* ── Filter chips (single scrollable row) ── */}
-        <div className="pxh-chips" role="toolbar" aria-label="Filters">
-          <motion.button whileTap={{ scale: 0.94 }} transition={SPRING_SNAPPY} type="button" className={`pxh-chip${filter === 'all' && !service && !favOnly && !offersOnly && !vegOnly && !openOnly ? ' on' : ''}`} onClick={resetFilters}><LayoutGrid size={13} /> {tr.all}</motion.button>
-          <motion.button whileTap={{ scale: 0.94 }} transition={SPRING_SNAPPY} type="button" className={`pxh-chip${filter === 'cafe' ? ' on' : ''}`} onClick={() => setFilter(filter === 'cafe' ? 'all' : 'cafe')}><Coffee size={13} /> {tr.cafe}</motion.button>
-          <motion.button whileTap={{ scale: 0.94 }} transition={SPRING_SNAPPY} type="button" className={`pxh-chip${filter === 'restaurant' ? ' on' : ''}`} onClick={() => setFilter(filter === 'restaurant' ? 'all' : 'restaurant')}><UtensilsCrossed size={13} /> {tr.dine}</motion.button>
-          <motion.button whileTap={{ scale: 0.94 }} transition={SPRING_SNAPPY} type="button" className={`pxh-chip${favOnly ? ' on' : ''}`} onClick={() => setFavOnly(!favOnly)}><Heart size={13} fill={favOnly ? 'currentColor' : 'none'} /> {tr.saved}</motion.button>
-          {anyHours && <motion.button whileTap={{ scale: 0.94 }} transition={SPRING_SNAPPY} type="button" className={`pxh-chip${openOnly ? ' on' : ''}`} aria-pressed={openOnly} onClick={() => setOpenOnly(!openOnly)}><Clock size={13} /> {tr.openNow}</motion.button>}
-          {totalOffers > 0 && <motion.button whileTap={{ scale: 0.94 }} transition={SPRING_SNAPPY} type="button" className={`pxh-chip${offersOnly ? ' on' : ''}`} aria-pressed={offersOnly} onClick={() => setOffersOnly(!offersOnly)}><Tag size={13} /> {tr.offers}</motion.button>}
-          {anyVeg && <motion.button whileTap={{ scale: 0.94 }} transition={SPRING_SNAPPY} type="button" className={`pxh-chip${vegOnly ? ' on' : ''}`} aria-pressed={vegOnly} onClick={() => setVegOnly(!vegOnly)}><Leaf size={13} /> {tr.veg}</motion.button>}
+        {/* ── Categories: square glass tiles, scroll sideways. Other filters live in the Filters sheet. ── */}
+        <div className="pxh-cats" role="toolbar" aria-label="Categories">
+          {[
+            ['all', LayoutGrid, tr.all, filter === 'all' && !service && !favOnly && !offersOnly && !vegOnly && !openOnly, resetFilters],
+            ['cafe', Coffee, tr.cafe, filter === 'cafe', () => setFilter(filter === 'cafe' ? 'all' : 'cafe')],
+            ['restaurant', UtensilsCrossed, tr.dine, filter === 'restaurant', () => setFilter(filter === 'restaurant' ? 'all' : 'restaurant')],
+            ['saved', Heart, tr.saved, favOnly, () => setFavOnly(!favOnly)],
+          ].map(([id, Ico, label, on, fn]) => (
+            <motion.button key={id} whileTap={{ scale: 0.94 }} transition={SPRING_SNAPPY} type="button" className={`pxh-cat${on ? ' on' : ''}`} aria-pressed={on} onClick={fn}>
+              <Ico size={20} strokeWidth={1.8} fill={id === 'saved' && favOnly ? 'currentColor' : 'none'} /><span>{label}</span>
+            </motion.button>
+          ))}
         </div>
-        {!loading && <HighlightFilter labels={sf.highlights} stores={sf.stores} tenants={tenants} value={hlFilter} onChange={setHlFilter} />}
 
         {geoMsg && <div role="status" style={{ marginTop: 6, fontSize: 11, color: 'rgba(211,191,162,.75)' }}>{tr[geoMsg] || ''}</div>}
 
@@ -2077,81 +2138,6 @@ export default function CustomerHome() {
           <TonightSection tenants={tenants} stores={sf.stores} onOpenPlace={(t) => openTenant(t, 'list')} Avatar={Avatar} />
         )}
 
-        {/* ── Jump back in (recent + saved) ── */}
-        {jumpBack.length > 0 && !loading && (
-          <section style={{ marginTop: 14 }}>
-            <div className="pxh-rail">
-              {jumpBack.map((t) => (
-                <button type="button" key={t.tenantId} className="pxh-bubble" onClick={() => openTenant(t, favs.includes(t.tenantId) && !recent.includes(t.tenantId) ? 'saved' : 'recent')}>
-                  <span className="pxh-ring"><div><Avatar t={t} size={50} radius={25} /></div></span>
-                  <span style={{ fontSize: 10, fontWeight: 700, width: 64, textAlign: 'center', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{t.name}</span>
-                </button>
-              ))}
-            </div>
-          </section>
-        )}
-
-        {/* ── Search: sits above the tenant list and stays pinned while scrolling ── */}
-        <div className="pxh-searchdock">
-          <div className={`pxs${listening ? ' is-listening' : ''}${hearing ? ' is-hearing' : ''}`}>
-            <div className="pxs-box">
-              <Search size={17} className="pxs-ic" aria-hidden="true" />
-              <input value={query} onFocus={() => { setSearchOpen(true); ensureMenu(); }} onBlur={() => { rememberSearch(query); setTimeout(() => setSearchOpen(false), 150); }} onKeyDown={(e) => {
-                if (e.key === 'ArrowDown' && showSug) { e.preventDefault(); setSugIdx((i) => (i + 1) % suggestions.length); }
-                else if (e.key === 'ArrowUp' && showSug) { e.preventDefault(); setSugIdx((i) => (i <= 0 ? suggestions.length - 1 : i - 1)); }
-                else if (e.key === 'Escape' && showSug) { e.preventDefault(); setSearchOpen(false); setSugIdx(-1); }
-                else if (e.key === 'Enter') {
-                  if (showSug && sugIdx >= 0 && suggestions[sugIdx]) { e.preventDefault(); pickSuggestion(suggestions[sugIdx].text); } else rememberSearch(query);
-                  e.currentTarget.blur();
-                }
-              }} onChange={(e) => { setQuery(e.target.value); setSearchOpen(true); setSugIdx(-1); }} placeholder={listening ? '' : (typeof window !== 'undefined' && window.innerWidth < 360 ? tr.searchPhShort : tr.searchPh)} aria-label={tr.search}
-                role="combobox" aria-expanded={showSug} aria-controls="pxh-sug" aria-autocomplete="list" aria-activedescendant={showSug && sugIdx >= 0 ? `pxh-sug-${sugIdx}` : undefined} />
-              {listening && (
-                <div className="pxs-live" role="status" aria-live="polite">
-                  <span className="pxs-wave" aria-hidden="true"><i /><i /><i /><i /><i /><i /><i /></span>
-                  <span className="pxs-say">{interim || (hearing ? tr.hearing : tr.listening)}</span>
-                </div>
-              )}
-              {query && !listening && <button type="button" className="pxs-x" onClick={() => setQuery('')} aria-label="Clear search"><X size={15} /></button>}
-              {speechCtor && (
-                <button type="button" className={`pxs-mic${listening ? ' on' : ''}`} onClick={listening ? stopVoice : startVoice} aria-pressed={listening} aria-label={listening ? tr.stopListening : tr.voice} title={listening ? tr.stopListening : tr.voice}>
-                  <span className="pxs-ring" aria-hidden="true" /><span className="pxs-ring r2" aria-hidden="true" />
-                  {listening ? <Square size={13} fill="currentColor" /> : <Mic size={18} />}
-                </button>
-              )}
-              {showSug && (
-                <div id="pxh-sug" role="listbox" aria-label={tr.suggestions} className="pxs-sug">
-                  {suggestions.map((sg, i) => (
-                    <div role="option" id={`pxh-sug-${i}`} key={`${sg.kind}-${sg.text}`} aria-selected={i === sugIdx} className={`pxs-row${i === sugIdx ? ' on' : ''}`} onMouseDown={(e) => e.preventDefault()} onMouseEnter={() => setSugIdx(i)}>
-                      {(i === 0 || suggestions[i - 1].kind !== sg.kind) && <div className="pxs-grp">{{ place: tr.sugPlaces, category: tr.sugCategory, dish: tr.sugDishes, area: tr.sugArea, fuzzy: tr.sugClose }[sg.kind]}</div>}
-                      <div className="pxs-line">
-                        <button type="button" className="pxs-main" onClick={() => pickSuggestion(sg.text)}>
-                          <span className="pxs-ico">{sg.kind === 'area' ? <MapPin size={14} /> : sg.kind === 'category' ? <LayoutGrid size={14} /> : (sg.kind === 'dish' || sg.kind === 'fuzzy') ? <Sparkles size={14} /> : sg.cafe ? <Coffee size={14} /> : <UtensilsCrossed size={14} />}</span>
-                          <span className="pxs-t"><Hl text={sg.text} q={qNorm} /></span>
-                          <span className="pxs-sub">{sg.kind === 'place' || sg.kind === 'area' ? sg.sub : (sg.n > 1 ? `${sg.n} ${tr.places}` : '')}</span>
-                        </button>
-                        {(sg.kind === 'dish' || sg.kind === 'category' || sg.kind === 'fuzzy') && sg.ts?.length > 0 && (
-                          <div className="pxs-at">
-                            <span>{tr.servedAt}</span>
-                            {sg.ts.map((t) => <button type="button" key={t.tenantId} onClick={() => { setSearchOpen(false); rememberSearch(sg.text); openTenant(t, 'search'); }}>{t.name}</button>)}
-                            {sg.n > sg.ts.length && <button type="button" className="more" onClick={() => pickSuggestion(sg.text)}>+{sg.n - sg.ts.length}</button>}
-                          </div>
-                        )}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-            <button type="button" className="pxs-sur" onClick={surprise} disabled={!filtered.length} aria-label={tr.surprise} title={tr.surprise}><Shuffle size={18} /></button>
-          </div>
-        {query.trim() && didYouMean && (
-          <div role="status" style={{ marginTop: 10, fontSize: 12.5, color: 'rgba(255,255,255,.6)' }}>
-            {tr.didYouMean} <button type="button" onClick={() => { setQuery(didYouMean); setSearchOpen(false); }} style={{ background: 'transparent', border: 0, color: GOLD, fontWeight: 800, fontSize: 12.5, cursor: 'pointer', textDecoration: 'underline', padding: 0 }}>{didYouMean}</button>?
-          </div>
-        )}
-        </div>
-
         {/* ── Restaurants ── */}
         <section id="pxg-places" style={{ marginTop: 14, scrollMarginTop: 80 }}>
           {!loading && !loadError && filtered.length > 0 && (
@@ -2165,26 +2151,6 @@ export default function CustomerHome() {
                 <button type="button" role="tab" aria-selected={view === 'list'} className={view === 'list' ? 'on' : ''} onClick={() => setView('list')}><ListIcon size={13} /> {tr.list}</button>
                 <button type="button" role="tab" aria-selected={view === 'map'} className={view === 'map' ? 'on' : ''} onClick={() => setView('map')}><MapIcon size={13} /> {tr.map}</button>
               </div>
-              {(areaChips.length > 0 || canLocate) && (
-                <label className="pxh-sort pxh-sort-area" title={tr.allAreas}>
-                  <MapPin size={12} />
-                  <select aria-label={tr.allAreas} value={nearMe ? '__near' : area}
-                    onChange={(e) => { const v = e.target.value; if (v === '__near') { if (!nearMe) toggleNear(); } else { if (nearMe) toggleNear(); chooseArea(v); } }}>
-                    <option value="all">{tr.allAreas}</option>
-                    {canLocate && <option value="__near">{tr.nearMe}</option>}
-                    {areaChips.map((a) => <option key={a.key} value={a.key}>{a.label} ({a.n})</option>)}
-                  </select>
-                </label>
-              )}
-              <label className="pxh-sort" title={tr.sort}>
-                <ArrowUpDown size={12} />
-                <select aria-label={tr.sort} value={sort} onChange={(e) => chooseSort(e.target.value)}>
-                  <option value="recommended">{tr.sortRec}</option>
-                  <option value="az">{tr.sortAz}</option>
-                  <option value="offers">{tr.sortOffers}</option>
-                  <option value="saved">{tr.sortSaved}</option>
-                </select>
-              </label>
             </div>
           )}
           {loading ? (
@@ -2407,6 +2373,48 @@ export default function CustomerHome() {
       {showTop && (
         <button type="button" className="pxh-top" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })} aria-label={tr.backToTop}><ArrowUp size={18} /></button>
       )}
+
+        {filterOpen && createPortal(
+          <div className="pxg-scrim" onClick={() => setFilterOpen(false)} role="presentation">
+            <div className="pxg-sheet pxf-sheet" role="dialog" aria-modal="true" aria-label="Filters" tabIndex={-1} onClick={(e) => e.stopPropagation()} ref={(el) => { if (el && !el.dataset.f) { el.dataset.f = '1'; el.focus(); } }} onKeyDown={(e) => { if (e.key === 'Escape') setFilterOpen(false); }}>
+              <button type="button" className="pxg-x" onClick={() => setFilterOpen(false)} aria-label="Close"><X size={18} /></button>
+              <h3 className="pxf-h">Filters</h3>
+              <div className="pxf-grp"><div className="pxf-l">Show only</div>
+                <div className="pxf-row">
+                  {anyHours && <button type="button" className={`pxh-chip${openOnly ? ' on' : ''}`} aria-pressed={openOnly} onClick={() => setOpenOnly(!openOnly)}><Clock size={13} /> {tr.openNow}</button>}
+                  {totalOffers > 0 && <button type="button" className={`pxh-chip${offersOnly ? ' on' : ''}`} aria-pressed={offersOnly} onClick={() => setOffersOnly(!offersOnly)}><Tag size={13} /> {tr.offers}</button>}
+                  {anyVeg && <button type="button" className={`pxh-chip${vegOnly ? ' on' : ''}`} aria-pressed={vegOnly} onClick={() => setVegOnly(!vegOnly)}><Leaf size={13} /> {tr.veg}</button>}
+                </div>
+              </div>
+              {!loading && <div className="pxf-grp pxf-hlg"><div className="pxf-l">What the place offers</div><HighlightFilter labels={sf.highlights} stores={sf.stores} tenants={tenants} value={hlFilter} onChange={setHlFilter} /></div>}
+              <div className="pxf-grp pxf-two"><div className="pxf-l">Area and order</div><div className="pxf-sel">
+              {(areaChips.length > 0 || canLocate) && (
+                <label className="pxh-sort pxh-sort-area" title={tr.allAreas}>
+                  <MapPin size={12} />
+                  <select aria-label={tr.allAreas} value={nearMe ? '__near' : area}
+                    onChange={(e) => { const v = e.target.value; if (v === '__near') { if (!nearMe) toggleNear(); } else { if (nearMe) toggleNear(); chooseArea(v); } }}>
+                    <option value="all">{tr.allAreas}</option>
+                    {canLocate && <option value="__near">{tr.nearMe}</option>}
+                    {areaChips.map((a) => <option key={a.key} value={a.key}>{a.label} ({a.n})</option>)}
+                  </select>
+                </label>
+              )}
+              <label className="pxh-sort" title={tr.sort}>
+                <ArrowUpDown size={12} />
+                <select aria-label={tr.sort} value={sort} onChange={(e) => chooseSort(e.target.value)}>
+                  <option value="recommended">{tr.sortRec}</option>
+                  <option value="az">{tr.sortAz}</option>
+                  <option value="offers">{tr.sortOffers}</option>
+                  <option value="saved">{tr.sortSaved}</option>
+                </select>
+              </label>
+              </div></div>
+              <div className="pxf-foot">
+                <button type="button" className="pxf-clear" disabled={!activeFilterCount} onClick={() => { setOpenOnly(false); setOffersOnly(false); setVegOnly(false); setHlFilter([]); chooseArea('all'); if (nearMe) toggleNear(); chooseSort('recommended'); }}>Clear</button>
+                <button type="button" className="pxf-done" onClick={() => setFilterOpen(false)}>Show {filtered.length} {filtered.length === 1 ? tr.place : tr.places}</button>
+              </div>
+            </div>
+          </div>, document.body)}
     </main>
   );
 }
