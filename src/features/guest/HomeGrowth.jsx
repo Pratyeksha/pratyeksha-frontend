@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import axios from 'axios';
+import { createPortal } from 'react-dom';
 import { Tag, X, Check, Copy, MessageCircle, AtSign, CalendarDays, Sparkles, ChevronRight, Loader2, Ticket, Zap, Leaf, Users, Heart, Music, Building2, TreePine, PawPrint, Wifi, ParkingCircle, Snowflake, Baby, Moon, Wallet, Gem, UsersRound, Laptop } from 'lucide-react';
 const HL_ICON = { 'pure-veg': Leaf, family: Users, 'date-night': Heart, 'live-music': Music, rooftop: Building2, outdoor: TreePine, 'pet-friendly': PawPrint, wifi: Wifi, parking: ParkingCircle, ac: Snowflake, 'kids-menu': Baby, 'late-night': Moon, budget: Wallet, premium: Gem, 'group-friendly': UsersRound, 'work-friendly': Laptop };
 import API_BASE_URL from '../../shared/lib/apiBase.js';
@@ -48,7 +49,7 @@ export function ClaimSheet({ offer, tenant, offerLabel, src = 'deals', onClose }
   };
   const copy = () => { try { navigator.clipboard?.writeText(res.code); setCopied(true); setTimeout(() => setCopied(false), 1600); } catch { /* blocked */ } };
   const until = res?.expiresAt ? new Date(res.expiresAt).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) : '';
-  return (
+  return createPortal(
     <div className="pxg-scrim" onClick={onClose} role="presentation">
       <div className="pxg-sheet" role="dialog" aria-modal="true" aria-label={`Claim ${offer.title || 'deal'}`} tabIndex={-1} ref={ref} onClick={(e) => e.stopPropagation()}>
         <button type="button" className="pxg-x" onClick={onClose} aria-label="Close"><X size={18} /></button>
@@ -73,39 +74,90 @@ export function ClaimSheet({ offer, tenant, offerLabel, src = 'deals', onClose }
           </form>
         )}
       </div>
-    </div>
+    </div>, document.body
   );
 }
 
-/* ── Deals: every live offer, with a claim button ── */
+/* ── all offers of one restaurant, opened from its single card ── */
+function OffersListSheet({ tenant, offers, offerLabel, offerTerms, Avatar, onClaim, onOpenPlace, onClose }) {
+  const ref = useRef(null);
+  useEffect(() => { const k = (e) => { if (e.key === 'Escape') onClose(); }; document.addEventListener('keydown', k); ref.current?.focus(); return () => document.removeEventListener('keydown', k); }, [onClose]);
+  useEffect(() => { trackSF(tenant.tenantId, 'deal_list', 'deals'); }, [tenant.tenantId]);
+  return createPortal(
+    <div className="pxg-scrim" onClick={onClose} role="presentation">
+      <div className="pxg-sheet pxg-olist" role="dialog" aria-modal="true" aria-label={`${offers.length} offers at ${tenant.name}`} tabIndex={-1} ref={ref} onClick={(e) => e.stopPropagation()}>
+        <button type="button" className="pxg-x" onClick={onClose} aria-label="Close"><X size={18} /></button>
+        <div className="pxg-ol-head">
+          <Avatar t={tenant} size={40} radius={12} />
+          <div><b>{tenant.name}</b><span>{offers.length} offers{tenant.address?.area ? ` · ${tenant.address.area}` : ''}</span></div>
+        </div>
+        <ul className="pxg-ol-list">
+          {offers.map((o) => (
+            <li key={o._id} className="pxg-ol-item">
+              <div className="pxg-ol-txt">
+                <strong>{offerLabel(o)}</strong>
+                {o.title && o.title.toUpperCase() !== offerLabel(o) && <span className="pxg-ol-title">{o.title}</span>}
+                {offerTerms(o) && <small>{offerTerms(o)}</small>}
+              </div>
+              <button type="button" className="pxg-claim sm" disabled={!o._id} onClick={() => onClaim(o)}>Claim</button>
+            </li>
+          ))}
+        </ul>
+        <button type="button" className="pxg-ghost wide" onClick={() => { onClose(); onOpenPlace(tenant); }}>View {tenant.name} <ChevronRight size={15} /></button>
+      </div>
+    </div>, document.body
+  );
+}
+
+/* ── Deals: one card per restaurant. A restaurant with several offers gets ONE card; tapping it lists all of its offers ── */
 export function DealsSection({ offers, offerLabel, offerTerms, onOpenPlace, Avatar }) {
   const [claim, setClaim] = useState(null);
-  const seen = useRef(new Set());
+  const [list, setList] = useState(null);
   if (!offers.length) return null;
-  const shown = offers.slice(0, 12);
+  const groups = [];
+  const at = new Map();
+  for (const o of offers) {
+    const id = o._tenant.tenantId;
+    if (!at.has(id)) { at.set(id, groups.length); groups.push({ tenant: o._tenant, offers: [] }); }
+    groups[at.get(id)].offers.push(o);
+  }
+  const shown = groups.slice(0, 12);
   return (
     <section className="pxg-sec" id="pxg-deals" aria-label="Deals you can claim">
       <div className="pxg-sec-head"><div><div className="pxg-kick"><Tag size={11} /> Deals</div><h2>Claim a deal, then just show up.</h2></div></div>
       <div className="pxg-rail">
-        {shown.map((o) => {
-          const key = `${o._tenant.tenantId}-${o._id}`;
+        {shown.map(({ tenant, offers: os }) => {
+          const o = os[0]; const many = os.length > 1;
           return (
-            <article className="pxg-deal" key={key} ref={(el) => { if (el && !seen.current.has(key)) { seen.current.add(key); } }}>
+            <article className={`pxg-deal${many ? ' multi' : ''}`} key={tenant.tenantId}>
               <div className="pxg-deal-top">
-                {o.imageUrl && /^https:\/\//i.test(o.imageUrl) ? <img src={o.imageUrl} alt="" loading="lazy" width={44} height={44} /> : <Avatar t={o._tenant} size={44} radius={13} />}
-                <div className="pxg-deal-rest"><b>{o._tenant.name}</b>{o._tenant.address?.area ? <span>{o._tenant.address.area}</span> : null}</div>
+                {!many && o.imageUrl && /^https:\/\//i.test(o.imageUrl) ? <img src={o.imageUrl} alt="" loading="lazy" width={44} height={44} /> : <Avatar t={tenant} size={44} radius={13} />}
+                <div className="pxg-deal-rest"><b>{tenant.name}</b>{tenant.address?.area ? <span>{tenant.address.area}</span> : null}</div>
               </div>
-              <div className="pxg-deal-val">{offerLabel(o)}</div>
-              {o.title && o.title.toUpperCase() !== offerLabel(o) && <div className="pxg-deal-title">{o.title}</div>}
-              {offerTerms(o) && <div className="pxg-deal-terms">{offerTerms(o)}</div>}
-              <div className="pxg-deal-cta">
-                <button type="button" className="pxg-claim" disabled={!o._id} onClick={() => { trackSF(o._tenant.tenantId, 'deal_tap', 'deals'); setClaim(o); }}>Claim deal</button>
-                <button type="button" className="pxg-ghost" onClick={() => onOpenPlace(o._tenant)} aria-label={`View ${o._tenant.name}`}><ChevronRight size={16} /></button>
-              </div>
+              {many ? (
+                <>
+                  <div className="pxg-deal-val">{os.length} offers</div>
+                  <div className="pxg-deal-title">{os.slice(0, 3).map((x) => offerLabel(x)).join(' · ')}</div>
+                  <div className="pxg-deal-cta">
+                    <button type="button" className="pxg-claim" onClick={() => { trackSF(tenant.tenantId, 'deal_tap', 'deals'); setList({ tenant, offers: os }); }}>View all {os.length} offers</button>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <div className="pxg-deal-val">{offerLabel(o)}</div>
+                  {o.title && o.title.toUpperCase() !== offerLabel(o) && <div className="pxg-deal-title">{o.title}</div>}
+                  {offerTerms(o) && <div className="pxg-deal-terms">{offerTerms(o)}</div>}
+                  <div className="pxg-deal-cta">
+                    <button type="button" className="pxg-claim" disabled={!o._id} onClick={() => { trackSF(tenant.tenantId, 'deal_tap', 'deals'); setClaim(o); }}>Claim deal</button>
+                    <button type="button" className="pxg-ghost" onClick={() => onOpenPlace(tenant)} aria-label={`View ${tenant.name}`}><ChevronRight size={16} /></button>
+                  </div>
+                </>
+              )}
             </article>
           );
         })}
       </div>
+      {list && <OffersListSheet tenant={list.tenant} offers={list.offers} offerLabel={offerLabel} offerTerms={offerTerms} Avatar={Avatar} onOpenPlace={onOpenPlace} onClose={() => setList(null)} onClaim={(o) => { setList(null); setClaim(o); }} />}
       {claim && <ClaimSheet offer={claim} tenant={claim._tenant} offerLabel={offerLabel} onClose={() => setClaim(null)} />}
     </section>
   );

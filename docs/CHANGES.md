@@ -367,3 +367,15 @@ Tests: 46 backend checks (fake DB) and a browser run on Customer Home against a 
 - Quote section redesigned as a framed card with quote medallion, gradient italic line and divider; "Join with us" is now its own card with a store icon.
 - Checked at 390px and 320px (no sideways scroll, no console errors, service tiles still open the right service). Lint baseline for CustomerHome unchanged (17).
 - Not verified: the open/closed chip on real data with opening hours (the test data had none), Marathi layout, other screen sizes.
+
+
+## Deploy 60: compact place sheet, tighter Deals
+- Place sheet: the "Loading map" box was a normal block stacked above the map, so the map area was twice as tall as intended. It now sits behind the map and the map is one compact strip (about 120 to 160px). Header, action buttons (one row, whatever count), address and service tiles are tighter.
+- Deals and other home sections: removed the 34px top padding that left a big gap under the tabs, smaller section headings, deal cards narrower (216px) and about a quarter shorter (avatar 32px, value 22px, one-line title/terms, 40px claim button), notches removed.
+- Checked at 390px with injected test deals; the map itself could not load in the test sandbox (Google blocked), so the real map strip was seen only as an empty grey box of the right size.
+
+
+## Deploy 61: one Deals card per restaurant
+- Deals section now shows ONE card per restaurant. A restaurant with several offers gets a single card ("3 offers" with a preview of the first three); "View all 3 offers" opens a sheet listing every offer with its own Claim button, then the usual claim form. A restaurant with one offer keeps the old card with "Claim deal".
+- Bug fixed on the way: the claim sheet (and the new list sheet) were positioned against a parent element that carries an identity transform, so on a scrolled page they could appear far down the page instead of over the screen. Both are now rendered on the document body.
+- Tested in Chromium at 390px with injected offers: 2 cards for 2 restaurants, list shows 3 offers, claiming one opens the right claim form, single-offer card unchanged. Submitting a real claim was not tested (the test server has no claim endpoint).
