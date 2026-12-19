@@ -358,3 +358,12 @@ Causes found and fixed:
 5. The serve limiter was tightened too hard for shared networks (600 per 10 min per address); now 3000. A failed load retries once after 5 s.
 New: Master Admin, Finance, Ads, "Check delivery" tab (place, city or client login id, says which campaigns show and the exact reason for those that do not); city picker with client counts and a warning for clients with no city saved; "place not on sale" flag on campaigns. `?pxads=1` on any page logs what each slot received in the browser console.
 Tests: 46 backend checks (fake DB) and a browser run on Customer Home against a mock server, both with the new server and with an old one that lacks /sponsor.
+
+
+## Deploy 59: Customer Home spacing, restaurant card, quote section
+- Removed the pill row (Near me / All areas / area names) above the search bar. Area and Near me now live in a compact "All areas" picker beside the sort picker under the search (same filtering, saved area still remembered).
+- Top spacing tightened (hero, headline, live line, tabs, search, results toolbar). New last-loaded stylesheet `homeLuxe.css`.
+- Restaurant card redesigned: gold seal icon (café or restaurant) on the cover, live open/closed chip with a pulsing dot, coupon-style offer, type label with deal count, serif name, service buttons as icon tiles (Pickup, Reserve, Waitlist, Directions). Hover sheen and rotating seal ring, both off with reduced motion.
+- Quote section redesigned as a framed card with quote medallion, gradient italic line and divider; "Join with us" is now its own card with a store icon.
+- Checked at 390px and 320px (no sideways scroll, no console errors, service tiles still open the right service). Lint baseline for CustomerHome unchanged (17).
+- Not verified: the open/closed chip on real data with opening hours (the test data had none), Marathi layout, other screen sizes.

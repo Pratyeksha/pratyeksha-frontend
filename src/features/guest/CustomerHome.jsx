@@ -5,7 +5,7 @@ import {
   Coffee, UtensilsCrossed, Search,  ChevronRight, MapPin, Wifi, Sparkles, X, Tag,
   Heart, ScanLine, Shuffle, ShoppingBag, CalendarCheck, Clock, LayoutGrid, RotateCcw,
   Navigation, Map as MapIcon, List as ListIcon, Copy, Share2, Crosshair, ExternalLink, Check, ArrowUp, ArrowUpDown, History, Phone, WifiOff, Leaf, Star,
-  CalendarClock, Armchair, Mic, Square, TrendingUp, ChevronDown, BookOpenText, Zap }  from 'lucide-react';
+  CalendarClock, Armchair, Mic, Square, TrendingUp, ChevronDown, BookOpenText, Zap, Store, Quote }  from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 const TenantMap = lazy(() => import('./TenantMap.jsx'));
 import { useLocation, useNavigate } from 'react-router-dom';
@@ -23,6 +23,7 @@ import './homeRefresh.css';
 import './appleTheme.css';
 import './homeStudio.css';
 import './refFx.css';
+import './homeLuxe.css';
 import ChatLauncher from './chat/ChatLauncher.jsx';
 import { useStorefronts, usePlatformStats } from './homeData.js';
 import { TileExtras, DealsSection, TonightSection, DetailExtras, HighlightFilter, JoinSheet } from './HomeGrowth.jsx';
@@ -2038,21 +2039,7 @@ export default function CustomerHome() {
         </div>
         {!loading && <HighlightFilter labels={sf.highlights} stores={sf.stores} tenants={tenants} value={hlFilter} onChange={setHlFilter} />}
 
-        {/* ── Area filter + Near me ── */}
-        {(areaChips.length > 0 || canLocate) && (
-          <div style={{ marginTop: 10 }}>
-            <div className="pxh-areas" role="toolbar" aria-label="Areas">
-              {canLocate && (
-                <button type="button" className={`pxh-area${nearMe ? ' on' : ''}`} onClick={toggleNear} aria-pressed={nearMe}><Crosshair size={12} /> {tr.nearMe}</button>
-              )}
-              {areaChips.length > 0 && <button type="button" className={`pxh-area${area === 'all' ? ' on' : ''}`} onClick={() => chooseArea('all')}><MapPin size={12} /> {tr.allAreas}</button>}
-              {areaChips.map((a) => (
-                <button type="button" key={a.key} className={`pxh-area${area === a.key ? ' on' : ''}`} onClick={() => chooseArea(area === a.key ? 'all' : a.key)}>{a.label} <b>{a.n}</b></button>
-              ))}
-            </div>
-            {geoMsg && <div role="status" style={{ marginTop: 6, fontSize: 11, color: 'rgba(211,191,162,.75)' }}>{tr[geoMsg] || ''}</div>}
-          </div>
-        )}
+        {geoMsg && <div role="status" style={{ marginTop: 6, fontSize: 11, color: 'rgba(211,191,162,.75)' }}>{tr[geoMsg] || ''}</div>}
 
         {/* ── Featured placements ── */}
         {showFeatured && view === 'list' && (
@@ -2178,6 +2165,17 @@ export default function CustomerHome() {
                 <button type="button" role="tab" aria-selected={view === 'list'} className={view === 'list' ? 'on' : ''} onClick={() => setView('list')}><ListIcon size={13} /> {tr.list}</button>
                 <button type="button" role="tab" aria-selected={view === 'map'} className={view === 'map' ? 'on' : ''} onClick={() => setView('map')}><MapIcon size={13} /> {tr.map}</button>
               </div>
+              {(areaChips.length > 0 || canLocate) && (
+                <label className="pxh-sort pxh-sort-area" title={tr.allAreas}>
+                  <MapPin size={12} />
+                  <select aria-label={tr.allAreas} value={nearMe ? '__near' : area}
+                    onChange={(e) => { const v = e.target.value; if (v === '__near') { if (!nearMe) toggleNear(); } else { if (nearMe) toggleNear(); chooseArea(v); } }}>
+                    <option value="all">{tr.allAreas}</option>
+                    {canLocate && <option value="__near">{tr.nearMe}</option>}
+                    {areaChips.map((a) => <option key={a.key} value={a.key}>{a.label} ({a.n})</option>)}
+                  </select>
+                </label>
+              )}
               <label className="pxh-sort" title={tr.sort}>
                 <ArrowUpDown size={12} />
                 <select aria-label={tr.sort} value={sort} onChange={(e) => chooseSort(e.target.value)}>
@@ -2235,9 +2233,12 @@ export default function CustomerHome() {
                           <TileArt tenant={tenant} cafe={isCafe(tenant)} />
                           <span className="pxh-tshine" aria-hidden="true" />
                           {tenant.branding?.logoUrl && <TileLogo src={tenant.branding.logoUrl} />}
+                          <span className="pxh-seal" aria-hidden="true">{isCafe(tenant) ? <Coffee size={16} strokeWidth={1.9} /> : <UtensilsCrossed size={16} strokeWidth={1.9} />}</span>
+                          {st && <span className={`pxh-live ${st.tone}`}><i aria-hidden="true" />{st.text}</span>}
                           {best && <span className="pxh-toffer"><Tag size={11} /> <b>{offerValue(best)}</b>{offers > 1 ? <em> +{offers - 1} more</em> : null}</span>}
                         </div>
                         <div className="pxh-tbody">
+                          <div className="pxh-ttype">{isCafe(tenant) ? <Coffee size={12} strokeWidth={2} /> : <UtensilsCrossed size={12} strokeWidth={2} />}{isCafe(tenant) ? (lang === 'mr' ? 'कॅफे' : 'Café') : (lang === 'mr' ? 'रेस्टॉरंट' : 'Restaurant')}{offers > 0 && <span className="pxh-tdeal"><Tag size={10} strokeWidth={2.2} />{offers}</span>}</div>
                           <div className="pxh-tname">{tenant.name}</div>
                           <div className="pxh-tmeta">
                             {areaOf(tenant) && <><MapPin size={13} strokeWidth={1.8} /> <span>{areaOf(tenant)}{distanceKm(pos, tenant) != null ? ` · ${fmtKm(distanceKm(pos, tenant))}` : ''}</span></>}
@@ -2246,7 +2247,6 @@ export default function CustomerHome() {
                           {why && !why.name && (why.dish.length > 0 || why.category.length > 0) && (
                             <div className="pxh-why"><Search size={10} /><span>{why.dish.length ? `${tr.serves}: ${why.dish.slice(0, 2).join(', ')}` : `${tr.menuCategory}: ${why.category.join(', ')}`}</span></div>
                           )}
-                          {st && <div className={`pxh-status ${st.tone}`}><Clock size={12} strokeWidth={1.8} /><span>{st.text}</span></div>}
                           <div className="pxh-tact">
                             {SERVICES.map(({ id, label, icon: Icon }) => features[id] !== false && (
                               <span key={id} role="button" tabIndex={0} aria-label={`${tr[id] || label} - ${tenant.name}`}
@@ -2317,11 +2317,18 @@ export default function CustomerHome() {
 
 
         {!loading && !loadError && (
-          <footer className="pxh-foot">
-            <span className="pxh-foot-rule" aria-hidden="true"><i /></span>
-            <p className="pxh-foot-hl">{lang === 'mr' ? <>छान जेवा.<br /><em>पुन्हा भेटूया.</em></> : <>Eat well.<br /><em>See you at the table.</em></>}</p>
-            <p className="pxh-foot-sub">{lang === 'mr' ? 'कोल्हापुरात, खवय्यांसाठी प्रेमाने बनवले' : 'Crafted in Kolhapur, for people who love good food'} <Heart size={13} className="pxh-beat" aria-label="love" /></p>
-            <button type="button" className="pxh-joinbtn" onClick={() => setJoinOpen(true)}>Own a café or restaurant? Join with us</button>
+          <footer className="pxh-foot pxq-wrap">
+            <figure className="pxq">
+              <span className="pxq-glyph" aria-hidden="true"><Quote size={22} strokeWidth={1.6} /></span>
+              <blockquote className="pxq-text" lang={lang}>{lang === 'mr' ? <>छान जेवा.<em>पुन्हा भेटूया.</em></> : <>Eat well.<em>See you at the table.</em></>}</blockquote>
+              <span className="pxq-rule" aria-hidden="true"><i /></span>
+              <figcaption className="pxq-by">{lang === 'mr' ? 'कोल्हापुरात, खवय्यांसाठी प्रेमाने बनवले' : 'Crafted in Kolhapur, for people who love good food'} <Heart size={12} aria-hidden="true" /></figcaption>
+            </figure>
+            <button type="button" className="pxq-join" onClick={() => setJoinOpen(true)}>
+              <span className="pxq-join-ic" aria-hidden="true"><Store size={18} strokeWidth={1.8} /></span>
+              <span className="pxq-join-tx"><b>{lang === 'mr' ? 'कॅफे किंवा रेस्टॉरंट आहे?' : 'Own a café or restaurant?'}</b><small>{lang === 'mr' ? 'आमच्यासोबत जोडा' : 'Join with us'}</small></span>
+              <ChevronRight size={18} aria-hidden="true" />
+            </button>
             <span className="pxh-foot-mark">PRATYEKSHA</span>
           </footer>
         )}

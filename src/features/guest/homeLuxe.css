@@ -1,0 +1,109 @@
+/* Customer Home: tighter top, premium restaurant card, quote section. Loaded last so it wins over the older layers. */
+
+/* ── tighter top ── */
+:root .pxh-hero{padding:6px 0 0!important}
+:root .pxh-hero .pxh-liveline{margin:8px 0 4px!important}
+:root h1.pxh-hl{margin:6px 0 0!important}
+:root .pxh-chips{margin-top:2px!important}
+:root .pxs{margin-top:8px!important}
+:root #pxg-places{margin-top:12px!important}
+:root #pxg-places>div:first-child{margin-bottom:10px!important}
+:root .pxh-sort-area select{max-width:132px;text-overflow:ellipsis}
+
+/* ── restaurant card ── */
+:root .pxh-grid.tiles>.pxh-card.tile{
+  border:1px solid transparent!important;border-radius:26px!important;
+  background:linear-gradient(180deg,#16130e,#0e0c09) padding-box,linear-gradient(150deg,rgba(232,213,176,.38),rgba(211,191,162,.07) 38%,rgba(211,191,162,.2)) border-box!important;
+  box-shadow:0 18px 40px -26px rgba(0,0,0,.9),inset 0 1px 0 rgba(255,255,255,.04)!important;
+  transition:transform .35s cubic-bezier(.2,.8,.2,1),box-shadow .35s!important}
+:root .pxh-grid.tiles>.pxh-card.tile:hover{transform:translateY(-3px)!important;box-shadow:0 26px 50px -24px rgba(0,0,0,.95),0 0 0 1px rgba(211,191,162,.18),0 0 38px -14px rgba(211,191,162,.35)!important}
+:root .pxh-card.tile.featured{background:linear-gradient(180deg,#1a150d,#0e0c09) padding-box,linear-gradient(150deg,rgba(240,222,184,.75),rgba(211,191,162,.12) 40%,rgba(211,191,162,.45)) border-box!important}
+:root .pxh-tcover{position:relative;overflow:hidden;border-radius:25px 25px 0 0!important;aspect-ratio:16/8.4!important;min-height:150px!important}
+:root .pxh-tcover::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,rgba(0,0,0,.28) 0%,transparent 34%,transparent 52%,rgba(10,8,5,.72) 100%)}
+:root .pxh-tcover::before{content:"";position:absolute;top:0;bottom:0;left:-60%;width:40%;z-index:2;pointer-events:none;background:linear-gradient(100deg,transparent,rgba(255,255,255,.12),transparent);transform:skewX(-18deg);transition:left .8s ease}
+:root .pxh-card.tile:hover .pxh-tcover::before{left:130%}
+
+/* gold seal with the place type icon, bottom-left of the cover */
+:root .pxh-seal{position:absolute;left:14px;bottom:12px;z-index:3;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;color:#e8d5b0;
+  background:radial-gradient(circle at 30% 25%,#3a2f1f,#15110b 70%);border:1px solid rgba(232,213,176,.55);
+  box-shadow:0 0 0 4px rgba(14,12,9,.55),0 8px 18px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.14)}
+:root .pxh-seal::after{content:"";position:absolute;inset:-6px;border-radius:50%;border:1px dashed rgba(232,213,176,.28)}
+:root .pxh-card.tile:hover .pxh-seal::after{animation:pxSeal 14s linear infinite}
+@keyframes pxSeal{to{transform:rotate(360deg)}}
+:root .pxh-tlogo{z-index:3}
+
+/* live status chip, top-left of the cover */
+:root .pxh-live{position:absolute;left:14px;top:14px;z-index:3;display:inline-flex;align-items:center;gap:7px;height:28px;padding:0 12px 0 10px;border-radius:999px;font:700 12px/1 system-ui,-apple-system,sans-serif;color:#f3ead7;
+  background:rgba(10,8,5,.5);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.14);max-width:calc(100% - 140px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+:root .pxh-live i{width:8px;height:8px;border-radius:50%;background:#8d8577;flex:none}
+:root .pxh-live.open i{background:#7fd6a0;box-shadow:0 0 0 0 rgba(127,214,160,.6);animation:pxLive 2s ease-out infinite}
+:root .pxh-live.soon i,:root .pxh-live.closing i{background:#e6b45a}
+@keyframes pxLive{70%{box-shadow:0 0 0 7px rgba(127,214,160,0)}100%{box-shadow:0 0 0 0 rgba(127,214,160,0)}}
+
+/* offer as a coupon, bottom-right of the cover */
+:root .pxh-toffer{left:auto!important;right:12px!important;bottom:12px!important;z-index:3;max-width:calc(100% - 84px)!important;padding:8px 13px!important;border-radius:12px!important;
+  outline:1px dashed rgba(26,20,8,.4);outline-offset:-4px}
+:root .pxh-toffer em{display:none}
+
+/* body */
+:root .pxh-tbody{padding:16px 18px 16px!important;min-height:0!important;gap:0!important}
+:root .pxh-ttype{display:flex;align-items:center;gap:6px;margin:0 0 6px;font:800 10.5px/1 system-ui,-apple-system,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#d3bfa2}
+:root .pxh-ttype svg{flex:none}
+:root .pxh-tdeal{display:inline-flex;align-items:center;gap:3px;margin-left:6px;padding:3px 7px;border-radius:999px;background:rgba(211,191,162,.14);color:#ecdcb9;letter-spacing:0}
+:root .pxh-tname{font-size:23px!important;line-height:1.15!important;padding-right:44px!important;-webkit-line-clamp:2}
+:root .pxh-tmeta{margin-top:7px!important;font-size:13.5px!important}
+
+/* services as icon tiles */
+:root .pxh-tact{display:grid!important;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px!important;margin:14px 0 0!important;padding:14px 0 0!important;border-top:1px solid rgba(211,191,162,.14)!important}
+:root .pxh-tact>span{flex-direction:column!important;justify-content:center;gap:6px!important;height:auto!important;min-height:62px;padding:9px 4px 8px!important;border-radius:16px!important;
+  background:linear-gradient(180deg,rgba(211,191,162,.09),rgba(211,191,162,.03))!important;border:1px solid rgba(211,191,162,.16);transition:transform .2s,background .2s,border-color .2s;min-width:0}
+:root .pxh-tact>span:hover{background:rgba(211,191,162,.16)!important;border-color:rgba(211,191,162,.4);transform:translateY(-2px)}
+:root .pxh-tact>span:active{transform:scale(.96)}
+:root .pxh-tact>span svg{width:20px!important;height:20px!important;color:#e8d5b0}
+:root .pxh-tact>span em{font:700 11.5px/1.1 system-ui,-apple-system,sans-serif!important;color:#f1e6cf;white-space:nowrap}
+:root .pxh-tact>span.dir{margin-left:0!important;width:auto!important;padding:9px 4px 8px!important;background:linear-gradient(145deg,#e8dcc5,#d3bfa2)!important;border-color:transparent}
+:root .pxh-tact>span.dir svg{color:#1a140a}
+:root .pxh-grid.tiles .pxh-nav{display:none!important}
+@media (max-width:360px){:root .pxh-tact>span em{font-size:10.5px!important}}
+
+/* ── quote section ── */
+:root .pxq-wrap{margin-top:34px!important;display:grid;gap:14px;text-align:center;padding-bottom:6px}
+:root .pxq{position:relative;margin:26px 0 0;padding:44px 22px 26px;border-radius:30px;border:1px solid transparent;
+  background:radial-gradient(120% 90% at 50% 0%,rgba(211,191,162,.16),transparent 62%) padding-box,linear-gradient(180deg,#17130d,#0d0b08) padding-box,linear-gradient(160deg,rgba(240,222,184,.7),rgba(211,191,162,.08) 45%,rgba(211,191,162,.4)) border-box;
+  box-shadow:0 30px 60px -34px rgba(0,0,0,.9)}
+:root .pxq-glyph{position:absolute;left:50%;top:0;transform:translate(-50%,-50%);width:52px;height:52px;border-radius:50%;display:grid;place-items:center;color:#1a140a;
+  background:linear-gradient(145deg,#f0e2c4,#d3bfa2 60%,#b59f7e);box-shadow:0 0 0 6px #0d0b08,0 10px 24px rgba(0,0,0,.5)}
+:root .pxq-glyph svg{transform:scaleX(-1)}
+:root .pxq-text{margin:0;font:600 34px/1.12 var(--h-serif,Georgia,serif);letter-spacing:-.015em;color:#f7f1e3}
+:root .pxq-text em{display:block;margin-top:2px;font-style:italic;font-weight:500;background:linear-gradient(100deg,#f0e2c4,#d3bfa2 55%,#c4a97d);-webkit-background-clip:text;background-clip:text;color:transparent}
+:root .pxq-rule{display:flex;align-items:center;justify-content:center;gap:0;margin:18px auto 14px;width:min(220px,70%);height:9px;background:linear-gradient(90deg,transparent,rgba(211,191,162,.5) 40%,rgba(211,191,162,.5) 60%,transparent) center/100% 1px no-repeat}
+:root .pxq-rule i{width:7px;height:7px;transform:rotate(45deg);background:#d3bfa2;box-shadow:0 0 0 4px #110e0a}
+:root .pxq-by{margin:0;font:500 13.5px/1.5 system-ui,-apple-system,sans-serif;color:rgba(247,241,227,.62);max-width:30ch;margin-inline:auto}
+:root .pxq-by svg{display:inline;vertical-align:-1px;color:#e0907a;fill:#e0907a}
+:root .pxq-join{display:flex;align-items:center;gap:14px;width:100%;min-height:68px;padding:12px 16px;border-radius:22px;text-align:left;cursor:pointer;color:#f1e6cf;font-family:inherit;
+  background:linear-gradient(180deg,rgba(211,191,162,.1),rgba(211,191,162,.04));border:1px solid rgba(211,191,162,.28);transition:transform .2s,border-color .2s,background .2s}
+:root .pxq-join:hover{border-color:rgba(232,213,176,.6);background:rgba(211,191,162,.14);transform:translateY(-2px)}
+:root .pxq-join:active{transform:scale(.985)}
+:root .pxq-join-ic{flex:none;width:42px;height:42px;border-radius:14px;display:grid;place-items:center;color:#1a140a;background:linear-gradient(145deg,#f0e2c4,#d3bfa2)}
+:root .pxq-join-tx{flex:1;min-width:0;display:grid;gap:3px}
+:root .pxq-join-tx b{font:700 15px/1.25 system-ui,-apple-system,sans-serif}
+:root .pxq-join-tx small{font:600 12.5px/1.2 system-ui,-apple-system,sans-serif;color:#d3bfa2}
+:root .pxq-join>svg{flex:none;color:#d3bfa2}
+:root .pxq-join:focus-visible{outline:3px solid #e8d5b0;outline-offset:3px}
+
+@media (prefers-reduced-motion:reduce){
+  :root .pxh-live.open i,:root .pxh-card.tile:hover .pxh-seal::after{animation:none}
+  :root .pxh-tcover::before{display:none}
+  :root .pxh-grid.tiles>.pxh-card.tile,:root .pxh-tact>span,:root .pxq-join{transition:none}
+}
+
+/* results toolbar: count + view switch on the first row, area + sort share the second */
+:root #pxg-places>div:first-child{gap:8px!important}
+:root #pxg-places>div:first-child>:first-child{flex:1 0 auto}:root #pxg-places>div:first-child .pxh-seg{flex:0 0 auto}
+:root #pxg-places>div:first-child .pxh-sort{flex:1 1 calc(50% - 6px);min-width:calc(50% - 6px);height:42px;margin:0}
+:root #pxg-places>div:first-child .pxh-sort select{width:100%;max-width:none}
+:root .pxh-hero{min-height:0!important}
+:root #pxg-places>div:first-child{display:grid!important;grid-template-columns:1fr 1fr;align-items:center}
+:root #pxg-places>div:first-child>:first-child{grid-column:1}
+:root #pxg-places>div:first-child .pxh-seg{grid-column:2;justify-self:end}
+:root #pxg-places>div:first-child .pxh-sort{min-width:0;width:100%}
