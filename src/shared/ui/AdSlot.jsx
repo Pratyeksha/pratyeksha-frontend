@@ -14,13 +14,25 @@ function visitorId() {
 }
 const reducedMotion = () => { try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.hasAttribute('data-reduce-motion'); } catch { return false; } };
 
+// Content blockers hide any address with "/ads/" in it, so the app talks to /sponsor/*. An older server only knows /ads/*: fall back once and remember it.
+let route = 'sponsor';
+const debug = () => { try { return /[?&]pxads=1/.test(window.location.search); } catch { return false; } };
+async function getAds(q, signal) {
+  let r = await fetch(`${API_BASE_URL}/${route}/serve?${q}`, { signal });
+  if (r.status === 404 && route === 'sponsor') { route = 'ads'; r = await fetch(`${API_BASE_URL}/ads/serve?${q}`, { signal }); }
+  return r.ok ? r.json() : { ads: [] };
+}
+
 function useAds(slot, { tenantId = '', city = '' } = {}) {
   const [ads, setAds] = useState([]);
   useEffect(() => {
     let live = true; const ctl = new AbortController();
     const q = new URLSearchParams({ slot, ...(tenantId ? { tenantId } : {}), ...(city ? { city } : {}) });
-    fetch(`${API_BASE_URL}/ads/serve?${q}`, { signal: ctl.signal }).then((r) => (r.ok ? r.json() : { ads: [] })).then((d) => { if (live) setAds(Array.isArray(d.ads) ? d.ads : []); }).catch(() => { /* no ad is fine */ });
-    return () => { live = false; ctl.abort(); };
+    let retry = 0;
+    const go = (left) => getAds(q, ctl.signal).then((d) => { if (!live) return; const list = Array.isArray(d.ads) ? d.ads : []; if (debug()) console.info('[ads]', slot, { tenantId, city }, list.length, 'ad(s)'); setAds(list); })
+      .catch((e) => { if (!live || e?.name === 'AbortError') return; if (debug()) console.warn('[ads] could not load', slot, e); if (left > 0) retry = setTimeout(() => go(left - 1), 5000); /* otherwise no ad, which is fine */ });
+    go(1);
+    return () => { live = false; clearTimeout(retry); ctl.abort(); };
   }, [slot, tenantId, city]);
   return ads;
 }
@@ -31,14 +43,14 @@ function useImpression(ref, ad, slot, tenantId, active) {
   useEffect(() => {
     const el = ref.current; if (!el || !ad || !active || done.current.has(ad.id)) return undefined;
     let timer = 0;
-    const fire = () => { done.current.add(ad.id); fetch(`${API_BASE_URL}/ads/event`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: ad.id, slot, type: 'imp', vid: visitorId(), tenantId }), keepalive: true }).catch(() => {}); };
+    const fire = () => { done.current.add(ad.id); fetch(`${API_BASE_URL}/${route}/event`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: ad.id, slot, type: 'imp', vid: visitorId(), tenantId }), keepalive: true }).catch(() => {}); };
     if (!('IntersectionObserver' in window)) { timer = setTimeout(fire, 1000); return () => clearTimeout(timer); }
     const io = new IntersectionObserver(([e]) => { clearTimeout(timer); if (e.isIntersecting && e.intersectionRatio >= 0.5 && !document.hidden) timer = setTimeout(fire, 1000); }, { threshold: [0, 0.5] });
     io.observe(el); return () => { io.disconnect(); clearTimeout(timer); };
   }, [ref, ad, slot, tenantId, active]);
 }
 
-const goUrl = (ad, tenantId) => `${API_BASE_URL}/ads/r/${ad.id}?v=${encodeURIComponent(visitorId())}${tenantId ? `&t=${encodeURIComponent(tenantId)}` : ''}`;
+const goUrl = (ad, tenantId) => `${API_BASE_URL}/${route}/r/${ad.id}?v=${encodeURIComponent(visitorId())}${tenantId ? `&t=${encodeURIComponent(tenantId)}` : ''}`;
 const tones = {
   light: { bg: '#fffdf9', fg: '#1c1915', sub: '#5f574a', line: 'rgba(28,25,21,.14)', chip: 'rgba(28,25,21,.07)' },
   dark: { bg: '#1f1f23', fg: '#f4efe6', sub: '#b9b1a3', line: 'rgba(255,255,255,.14)', chip: 'rgba(255,255,255,.09)' }

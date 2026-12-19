@@ -347,3 +347,14 @@ Not applied (judged decoration that would slow a menu or kitchen): parallax, per
 
 ## Deploy 57: rolling numbers in Operator and Owner
 - New `RollText` odometer used for headline figures across the owner app and operator tabs (see coverage doc). Build passes; OperatorPortal 56 and OwnerApp 20 lint baselines unchanged.
+
+
+## Deploy 58: ads were not appearing, fixed and strengthened
+Causes found and fixed:
+1. Owner and Operator ads limited to a city never showed: the server looked for `city` on the client record, but the city is stored in `address.city`. (The earlier test used a fake client with the wrong field, so it passed.) Fixed and the test now uses the real shape.
+2. City matching was exact; "Kolhapur, Maharashtra" did not match "Kolhapur". Now lenient (case, punctuation, containing the city name).
+3. Ad blockers hide any request with `/ads/` in the address. The app now uses `/api/sponsor/*`; the old `/api/ads/*` stays as an alias, and the app falls back to it automatically if the server is older.
+4. The Operator banner sat below a fixed-height scroll area and was clipped on phones. It is now at the end of the scrolling page.
+5. The serve limiter was tightened too hard for shared networks (600 per 10 min per address); now 3000. A failed load retries once after 5 s.
+New: Master Admin, Finance, Ads, "Check delivery" tab (place, city or client login id, says which campaigns show and the exact reason for those that do not); city picker with client counts and a warning for clients with no city saved; "place not on sale" flag on campaigns. `?pxads=1` on any page logs what each slot received in the browser console.
+Tests: 46 backend checks (fake DB) and a browser run on Customer Home against a mock server, both with the new server and with an old one that lacks /sponsor.

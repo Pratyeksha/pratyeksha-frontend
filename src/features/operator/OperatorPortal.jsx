@@ -3514,9 +3514,10 @@ const renderMonthHeatmap = () => {
 )}
  
 
+        {/* Sponsored footer banner (Master Admin → Finance → Ads). Renders nothing when there is no ad.
+            It sits at the end of the scrolling page: on phones the page area has a fixed height, so a banner placed after it was clipped and never seen. */}
+        <div style={{ padding: '24px 0 8px' }}><AdSlot slot="operator_footer" tenantId={tenantId} tone="dark" /></div>
         </section>{/* end scrollArea */}
-        {/* Sponsored footer banner (Master Admin → Finance → Ads). Renders nothing when there is no ad. */}
-        <div style={{ padding: '0 clamp(14px,2.4vw,28px) 16px' }}><AdSlot slot="operator_footer" tenantId={tenantId} tone="dark" /></div>
       </main>
 
       {/* ════════════════════════════════════════════

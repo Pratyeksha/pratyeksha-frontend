@@ -9,7 +9,7 @@ import { COPPER, GREEN, GOLD, TAUPE, CARD, ghost, primaryBtn, dangerBtn, field, 
 import { MaGrouped, MaGrid } from './masterCharts.jsx';
 import { AdCard } from '../../shared/ui/AdSlot.jsx';
 
-const SUB = [['campaigns', 'Campaigns'], ['report', 'Report'], ['slots', 'Slots and rates']];
+const SUB = [['campaigns', 'Campaigns'], ['check', 'Check delivery'], ['report', 'Report'], ['slots', 'Slots and rates']];
 const MODEL_NAME = { cpm: 'CPM (per 1,000 views)', cpc: 'CPC (per click)', flat: 'Flat per month' };
 const STATUS = { live: ['Live', GREEN], scheduled: ['Scheduled', GOLD], paused: ['Paused', COPPER], ended: ['Ended', TAUPE], budget_reached: ['Budget reached', COPPER] };
 const n0 = (v) => Number(v || 0).toLocaleString('en-IN');
@@ -25,6 +25,7 @@ export default function MasterAds() {
     <div style={{ display: 'grid', gap: 14 }}>
       <TabRow tabs={SUB} value={sub} onChange={setSub} />
       {sub === 'campaigns' && <Campaigns slots={slots.data?.slots || []} toast={toast} />}
+      {sub === 'check' && <Check slots={slots.data?.slots || []} />}
       {sub === 'report' && <Report />}
       {sub === 'slots' && <Slots slots={slots.data?.slots || []} />}
       {toastNode}
@@ -58,7 +59,7 @@ function Campaigns({ slots, toast }) {
         { key: 'slot', label: 'Where', render: (c) => <span style={{ fontSize: 11.5 }}>{c.slotLabel}{c.cities?.length ? <div style={{ color: 'rgba(255,255,255,.45)' }}>{c.cities.join(', ')}</div> : null}</span> },
         { key: 'rate', label: 'Rate', render: (c) => <span style={{ fontSize: 11.5 }}>{unitText(c)}{c.budget ? <div style={{ color: 'rgba(255,255,255,.45)' }}>Cap {inr(c.budget)}</div> : null}</span> },
         { key: 'dates', label: 'Dates', render: (c) => <span style={{ fontSize: 11.5 }}>{c.startDate || 'From now'}<div style={{ color: 'rgba(255,255,255,.45)' }}>{c.endDate ? `to ${c.endDate}` : 'No end date'}</div></span> },
-        { key: 'status', label: 'Status', render: (c) => <Pill color={STATUS[c.effective]?.[1] || GOLD}>{STATUS[c.effective]?.[0] || c.effective}</Pill> },
+        { key: 'status', label: 'Status', render: (c) => <span><Pill color={STATUS[c.effective]?.[1] || GOLD}>{STATUS[c.effective]?.[0] || c.effective}</Pill>{c.effective === 'live' && c.deliverable === false ? <div style={{ fontSize: 10.5, color: COPPER, marginTop: 3 }}>This place is not on sale yet</div> : null}</span> },
         { key: 'imp', label: 'Views', align: 'right', render: (c) => n0(c.totals?.imp) },
         { key: 'clk', label: 'Clicks', align: 'right', render: (c) => n0(c.totals?.clk) },
         { key: 'act', label: '', align: 'right', render: (c) => (
@@ -90,6 +91,7 @@ function shrink(file) {
 
 const Row = ({ children }) => <div style={grid(190)}>{children}</div>;
 function CampaignForm({ slots, initial, onClose, onSaved }) {
+  const cityList = useLoad('ads/cities');
   const editing = !!initial.id; const served = !!(initial.totals?.imp || initial.totals?.clk);
   const [f, setF] = useState(() => ({ name: '', advertiser: '', advertiserContact: '', slot: 'home_top', model: 'cpm', startDate: '', endDate: '', title: '', text: '', cta: '', label: '', color: '#8a6a3b', image: '', link: '', notes: '', ...initial, cities: (initial.cities || []).join(', '), rate: initial.rate ?? '', budget: initial.budget || '' }));
   const [saving, setSaving] = useState(false); const [err, setErr] = useState(''); const file = useRef(null);
@@ -118,7 +120,7 @@ function CampaignForm({ slots, initial, onClose, onSaved }) {
           {f.model !== 'flat' && <div><Label hint="Stops serving when billed amount reaches this. Blank = no cap.">Budget cap (₹)</Label><input aria-label="Budget cap (₹)" style={field} type="number" min="0" step="1" value={f.budget} onChange={(e) => set('budget', e.target.value)} /></div>}</Row>
         <Row><div><Label hint="Leave blank to start now">Start date</Label><input aria-label="Start date" style={field} type="date" value={f.startDate || ''} onChange={(e) => set('startDate', e.target.value)} /></div>
           <div><Label hint="Leave blank to run until ended">End date</Label><input aria-label="End date" style={field} type="date" value={f.endDate || ''} min={f.startDate || undefined} onChange={(e) => set('endDate', e.target.value)} /></div></Row>
-        <div><Label hint="Comma separated. Blank = every city. Matches the client's city.">Cities</Label><input aria-label="Cities" style={field} value={f.cities} placeholder="Kolhapur, Pune" onChange={(e) => set('cities', e.target.value)} /></div>
+        <div><Label hint="Comma separated. Blank = every city. Matches the client's city.">Cities</Label><input aria-label="Cities" list="ma-ad-cities" style={field} value={f.cities} placeholder="Kolhapur, Pune" onChange={(e) => set('cities', e.target.value)} />{cityList.data?.cities?.length ? <><datalist id="ma-ad-cities">{cityList.data.cities.map((c) => <option key={c.city} value={c.city}>{c.clients} client{c.clients === 1 ? '' : 's'}</option>)}</datalist><div style={{ fontSize: 11, color: 'rgba(255,255,255,.5)', marginTop: 4 }}>Cities your clients are in: {cityList.data.cities.slice(0, 8).map((c) => `${c.city} (${c.clients})`).join(', ')}{cityList.data.withoutCity ? `. ${cityList.data.withoutCity} client${cityList.data.withoutCity === 1 ? ' has' : 's have'} no city saved and will not see ads that are limited to a city.` : ''}</div></> : null}</div>
         <div style={{ borderTop: '1px solid rgba(255,255,255,.08)', paddingTop: 12, display: 'grid', gap: 12 }}>
           <div style={{ fontWeight: 700, fontSize: 12.5 }}>The ad</div>
           <Row><div><Label>Headline</Label><input aria-label="Headline" style={field} maxLength={70} required value={f.title} onChange={(e) => set('title', e.target.value)} /></div>
@@ -192,6 +194,42 @@ function Report() {
         </>
       )}
     </div>
+  );
+}
+
+// ───────── check delivery ─────────
+function Check({ slots }) {
+  const live = slots.filter((x) => x.live !== false);
+  const [slot, setSlot] = useState(''); const [city, setCity] = useState(''); const [tid, setTid] = useState('');
+  const [res, setRes] = useState(null); const [err, setErr] = useState(''); const [busy, setBusy] = useState(false);
+  const cities = useLoad('ads/cities');
+  const run = async () => {
+    setBusy(true); setErr(''); setRes(null);
+    try { setRes(await api.get('ads/diagnose', { slot: slot || live[0]?.id, city: city.trim(), tenantId: tid.trim() })); }
+    catch (e) { setErr(errMsg(e)); } finally { setBusy(false); }
+  };
+  return (
+    <Section title="Check delivery" hint="Pick a place and, if you like, a client's login id or a city. It tells you which campaigns will show there right now and, for every one that will not, the exact reason.">
+      <div style={{ ...grid(200), alignItems: 'end' }}>
+        <div><Label>Place</Label><select aria-label="Place" style={field} value={slot || live[0]?.id || ''} onChange={(e) => setSlot(e.target.value)}>{live.map((x) => <option key={x.id} value={x.id}>{x.module}: {x.label}</option>)}</select></div>
+        <div><Label hint="Optional">City</Label><input aria-label="City" list="ma-chk-cities" style={field} value={city} onChange={(e) => setCity(e.target.value)} placeholder="Kolhapur" /><datalist id="ma-chk-cities">{(cities.data?.cities || []).map((c) => <option key={c.city} value={c.city} />)}</datalist></div>
+        <div><Label hint="Optional. Uses that client's own city">Client login id</Label><input aria-label="Client login id" style={field} value={tid} onChange={(e) => setTid(e.target.value)} placeholder="e.g. spice-garden" /></div>
+        <button type="button" style={primaryBtn} disabled={busy || !live.length} onClick={run}>{busy ? 'Checking…' : 'Check now'}</button>
+      </div>
+      {err && <div role="alert" style={{ color: COPPER, fontSize: 12.5, marginTop: 10 }}>{err}</div>}
+      {res && (
+        <div style={{ marginTop: 14, display: 'grid', gap: 10 }} aria-live="polite">
+          <div style={{ fontSize: 13, fontWeight: 700 }}>{res.shown ? `${res.shown} ad${res.shown === 1 ? '' : 's'} will show here${res.city ? ` for ${res.city}` : ''}.` : 'Nothing will show here right now.'}{res.eligible > res.max ? ` (${res.eligible} qualify but this place shows ${res.max} at a time)` : ''}</div>
+          {res.note && <div style={{ fontSize: 12.5, color: COPPER }}>{res.note}</div>}
+          {!res.campaigns.length && !res.note && <div style={{ fontSize: 12.5, color: 'rgba(255,255,255,.6)' }}>No campaign has been created for this place yet. Add one in Campaigns.</div>}
+          {res.campaigns.map((c) => (
+            <div key={c.id} style={{ border: '1px solid rgba(255,255,255,.1)', borderRadius: 10, padding: '10px 12px', display: 'flex', gap: 10, alignItems: 'flex-start' }}>
+              <Pill color={c.shows ? GREEN : COPPER}>{c.shows ? 'Shows' : 'Not showing'}</Pill>
+              <div><b style={{ fontSize: 13 }}>{c.name}</b>{c.why.map((w) => <div key={w} style={{ fontSize: 12, color: 'rgba(255,255,255,.6)', marginTop: 2 }}>{w}</div>)}</div>
+            </div>))}
+          <div style={{ fontSize: 11.5, color: 'rgba(255,255,255,.45)' }}>Changes you make here reach every screen within seconds. If a campaign says Shows but you still see nothing in the app: reload the app once, and turn off any ad blocker for the test.</div>
+        </div>)}
+    </Section>
   );
 }
 
