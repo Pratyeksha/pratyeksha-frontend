@@ -2,21 +2,22 @@
  * Master Admin → Finance. One screen, thirteen tabs, same look as the Tracking tab.
  * Every figure comes from /api/admin/master/finance/* (see master-finance-module.js); nothing is computed twice on the client.
  */
-import React, { useCallback, useMemo, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   Wallet, TrendingUp, Receipt, FileText, Landmark, Percent, Ticket, Undo2, Scale, BookOpen, Settings, Download, Plus, Trash2,
-  MessageCircle, Gauge, CalendarClock, Building2, CircleDollarSign, Printer, Ban, CheckCircle2, FilePlus2
+  MessageCircle, Megaphone, Gauge, CalendarClock, Building2, CircleDollarSign, Printer, Ban, CheckCircle2, FilePlus2
 } from 'lucide-react';
 import {
   GOLD, COPPER, GREEN, TAUPE, LINE, MONO, CARD, ghost, primaryBtn, dangerBtn, field, api, errMsg, useLoad, inr, inr2, fmtDate, istToday, istMonth,
   monthLabel, waLink, downloadXlsx, receiptPdf, invoicePdf, PageHeader, Tile, Section, GBar, Pill, Empty, ErrorBox, Loading, Label, DataTable, useToast, Dialog, TabRow
 } from './masterUi.jsx';
 import { MaGrid, MaDonut, MaGrouped } from './masterCharts.jsx';
+import MasterAds from './MasterAds.jsx';
 
 const TABS = [
   ['overview', 'Overview', Gauge], ['pnl', 'Profit & loss', TrendingUp], ['ledger', 'Payments', Receipt], ['dues', 'Dues', CalendarClock],
   ['invoices', 'Invoices', FileText], ['gst', 'GST', Percent], ['costs', 'Costs & vendors', Landmark], ['forecast', 'Forecast', CircleDollarSign],
-  ['coupons', 'Coupons', Ticket], ['refunds', 'Refunds', Undo2], ['profit', 'Per client', Scale], ['cash', 'Cash book', BookOpen], ['company', 'Company', Settings]
+  ['ads', 'Ads', Megaphone], ['coupons', 'Coupons', Ticket], ['refunds', 'Refunds', Undo2], ['profit', 'Per client', Scale], ['cash', 'Cash book', BookOpen], ['company', 'Company', Settings]
 ];
 const grid = (min = 200) => ({ display: 'grid', gridTemplateColumns: `repeat(auto-fit,minmax(${min}px,1fr))`, gap: 12 });
 const two = { display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(220px,1fr))', gap: 12 };
@@ -42,6 +43,7 @@ export default function MasterFinance({ initialTab = 'overview', onOpenExpenses 
       {tab === 'gst' && <Gst toast={toast} />}
       {tab === 'costs' && <Costs onOpenExpenses={onOpenExpenses} />}
       {tab === 'forecast' && <Forecast />}
+      {tab === 'ads' && <MasterAds />}
       {tab === 'coupons' && <Coupons toast={toast} />}
       {tab === 'refunds' && <Refunds toast={toast} prefill={prefillRefund} clearPrefill={() => setPrefillRefund(null)} />}
       {tab === 'profit' && <Profitability toast={toast} />}
@@ -55,6 +57,7 @@ export default function MasterFinance({ initialTab = 'overview', onOpenExpenses 
 // ═══ 1. Overview ═══
 function Overview() {
   const r = useLoad('finance/overview'); const rem = useLoad('finance/recurring-reminders', { days: 14 }); const dues = useLoad('finance/dues');
+  const ads = useLoad('ads/report', { from: `${istMonth()}-01`, to: istToday() });
   return (
     <Async r={r}>{(d) => {
       return (
@@ -63,6 +66,7 @@ function Overview() {
             <Tile icon={Wallet} label="MRR" value={inr(d.mrr)} sub="Monthly recurring revenue" />
             <Tile icon={TrendingUp} label="ARR" value={inr(d.arr)} sub="MRR × 12" />
             <Tile icon={Receipt} label="Collected this month" value={inr(d.collectedThisMonth)} sub={`Last month ${inr(d.collectedLastMonth)}`} />
+            {ads.data && <Tile icon={Megaphone} label="Ad revenue this month" value={inr(ads.data.totals.revenue)} sub={`${ads.data.totals.impressions.toLocaleString('en-IN')} views, ${ads.data.totals.clicks.toLocaleString('en-IN')} clicks. Not part of MRR.`} />}
           </div>
           <MaGrid mb={0}>
             <MaDonut title="Client health" sub="Every client by subscription state" size={140} centerValue={d.counts.total} centerLabel="CLIENTS"

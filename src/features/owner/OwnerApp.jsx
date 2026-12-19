@@ -52,6 +52,7 @@ import { OwnerMotion, PageTransition } from './ownerMotion.jsx';
 import AlertsView from './OwnerAlerts.jsx';
 import KitchenView from './OwnerKitchen.jsx';
 import OwnerStorefront from './OwnerStorefront.jsx';
+import AdSlot from '../../shared/ui/AdSlot.jsx';
 import { motion as Motion, AnimatePresence } from 'motion/react'; // alias keeps this project's lint (which misses <Motion.x> JSX uses) clean
 
 /* ════════════════════════════════════════════════════════════
@@ -2035,6 +2036,9 @@ const DashboardPage = () => {
         <GhostBtn icon={Package} onClick={() => navigate(`/owner/${tenantId}/inventory`)}>Check Inventory</GhostBtn>
         <GhostBtn icon={TrendingUp} onClick={() => navigate(`/owner/${tenantId}/revenue`)}>View Revenue</GhostBtn>
       </div>
+
+      {/* Sponsored suppliers (Master Admin → Finance → Ads). Renders nothing when there are none. */}
+      <AdSlot slot="owner_dashboard" tenantId={tenantId} tone="dark" heading="Grow your business" />
     </div>
   );
 };
@@ -3066,6 +3070,7 @@ const ReportsPage = () => {
           </Card>
         ))}
       </div>
+      <AdSlot slot="owner_reports" tenantId={tenantId} tone="dark" />
       <Toast message={toast} />
     </div>
   );

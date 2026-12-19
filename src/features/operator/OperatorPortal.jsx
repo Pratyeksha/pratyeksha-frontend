@@ -60,6 +60,7 @@ import { createRecommendationCard } from './handlers/createRecommendationCard.js
 import { createGenerateOnlineBill } from './handlers/createGenerateOnlineBill.js';
 import { createGenerateBill } from './handlers/createGenerateBill.js';
 import { createGeneratePurchaseOrderPDF } from './handlers/createGeneratePurchaseOrderPDF.js';
+import AdSlot from '../../shared/ui/AdSlot.jsx';
 import { createHandleAssistQuery } from './handlers/createHandleAssistQuery.js';
 import { createRefreshAssistRealtimeData } from './handlers/createRefreshAssistRealtimeData.js';
 
@@ -3512,6 +3513,8 @@ const renderMonthHeatmap = () => {
  
 
         </section>{/* end scrollArea */}
+        {/* Sponsored footer banner (Master Admin → Finance → Ads). Renders nothing when there is no ad. */}
+        <div style={{ padding: '0 clamp(14px,2.4vw,28px) 16px' }}><AdSlot slot="operator_footer" tenantId={tenantId} tone="dark" /></div>
       </main>
 
       {/* ════════════════════════════════════════════

@@ -29,6 +29,7 @@ import { TileExtras, DealsSection, TonightSection, DetailExtras, HighlightFilter
 
 import API_BASE_URL from '../../shared/lib/apiBase.js';
 import { ensureModelViewer } from './modelViewer.js';
+import AdSlot from '../../shared/ui/AdSlot.jsx';
 
 const BASE_URL = API_BASE_URL;
 /* The Concierge chat (engine + artwork + styles) is its own chunk: only the small launcher button ships with this page. */
@@ -1786,6 +1787,8 @@ export default function CustomerHome() {
 
 
   const byId = useMemo(() => new Map(tenants.map((t) => [t.tenantId, t])), [tenants]);
+  // Ads can be aimed at a city: use the city most of the listed places are in.
+  const adCity = useMemo(() => { const c = {}; let best = ''; for (const t of tenants) { const k = String(t.address?.city || '').trim(); if (k) { c[k] = (c[k] || 0) + 1; if (!best || c[k] > c[best]) best = k; } } return best; }, [tenants]);
   const jumpBack = useMemo(() => {
     const ids = [...recent, ...favs.filter((id) => !recent.includes(id))];
     return ids.map((id) => byId.get(id)).filter(Boolean).slice(0, 10);
@@ -2015,6 +2018,14 @@ export default function CustomerHome() {
           );
         })()}
 
+        {/* ── Sponsored: top banner and category sponsor (Master Admin → Finance → Ads) ── */}
+        {!qNorm && (
+          <div style={{ display: 'grid', gap: 8, margin: '4px 0 12px' }}>
+            <AdSlot slot="home_top" city={adCity} tone="dark" />
+            <AdSlot slot="home_category" city={adCity} tone="dark" />
+          </div>
+        )}
+
         {/* ── Filter chips (single scrollable row) ── */}
         <div className="pxh-chips" role="toolbar" aria-label="Filters">
           <motion.button whileTap={{ scale: 0.94 }} transition={SPRING_SNAPPY} type="button" className={`pxh-chip${filter === 'all' && !service && !favOnly && !offersOnly && !vegOnly && !openOnly ? ' on' : ''}`} onClick={resetFilters}><LayoutGrid size={13} /> {tr.all}</motion.button>
@@ -2214,8 +2225,10 @@ export default function CustomerHome() {
                   const gaps = init.audit ? listingGaps(tenant) : [];
                   const st = statusLabel(openStatus(tenant.hours), tr);
                   const why = qNorm.length >= 2 ? matchWhy(tenant, qNorm, menuLookup) : null;
+                  const adAfter = !qNorm && (i + 1) % 7 === 0 && i < 21;
                   return (
-                    <motion.div key={tenant.tenantId} className={`pxh-card tile${featured ? ' featured' : ''}`} ref={imprRef} data-tid={tenant.tenantId} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: Math.min(i, 8) * 0.03, duration: 0.25 }} whileTap={{ scale: 0.985 }}>
+                    <React.Fragment key={tenant.tenantId}>
+                    <motion.div className={`pxh-card tile${featured ? ' featured' : ''}`} ref={imprRef} data-tid={tenant.tenantId} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: Math.min(i, 8) * 0.03, duration: 0.25 }} whileTap={{ scale: 0.985 }}>
                       {badge && <span className={`pxh-ribbon ${badge}`}>{badge === 'feat' ? <><Star size={9} fill="currentColor" /> {tr.featured}</> : tr.isNew}</span>}
                       <button type="button" className="main" onClick={() => (hasPlace(tenant) ? setSheetTenant(tenant) : openTenant(tenant))} aria-label={`Open ${tenant.name}`}>
                         <div className="pxh-tcover" style={{ '--tc': tileHue(tenant) }}>
@@ -2259,6 +2272,8 @@ export default function CustomerHome() {
                         <Heart size={14} fill={isFav ? 'currentColor' : 'none'} />
                       </button>
                     </motion.div>
+                    {adAfter && <div style={{ gridColumn: '1 / -1' }}><AdSlot slot="home_feed" city={adCity} tone="dark" /></div>}
+                    </React.Fragment>
                   );
                 })}
               </div>
