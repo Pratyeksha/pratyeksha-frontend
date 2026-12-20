@@ -277,3 +277,40 @@
 :root .pxd-body{padding:10px 14px 14px!important;gap:8px!important}
 :root .pxd-row{padding:7px 11px!important}
 :root .pxd-act{min-height:40px!important}
+
+/* ───────── Top bar (above the logo video) ───────── */
+:root .pxb-row{padding:7px 7px 7px 16px!important;border-radius:22px;background:linear-gradient(135deg,rgba(255,255,255,.07),rgba(255,255,255,.02));border:1px solid rgba(211,191,162,.2);box-shadow:0 14px 34px -22px rgba(0,0,0,.9),inset 0 1px 0 rgba(255,255,255,.06);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);margin-bottom:12px;min-height:54px}
+:root .pxb-row .pxh-eyebrow .fx-greet{font:700 13px/1.1 -apple-system,system-ui,sans-serif!important;letter-spacing:.01em!important;color:#f6ecd8!important;text-transform:none!important}
+:root .pxb-row .pxh-eyebrow .fx-greet-i{color:#d3bfa2!important;width:30px;height:30px;border-radius:10px;background:rgba(211,191,162,.12);border:1px solid rgba(211,191,162,.25);display:inline-grid;place-items:center;padding:6px;box-sizing:border-box}
+:root .pxb-row .pxh-eyebrow .fx-greet-d{color:rgba(211,191,162,.75)!important;font-weight:600}
+:root .pxb-row>div:last-child{gap:6px!important;padding:3px;border-radius:17px;background:rgba(0,0,0,.28);border:1px solid rgba(211,191,162,.14)}
+:root .pxb-row .pxh-lang{height:38px;border-radius:14px;border:0;background:rgba(211,191,162,.14);padding:0 13px}
+:root .pxb-row>div:last-child>button:not(.pxh-lang),:root .pxb-row>div:last-child>div>button{border-radius:14px!important}
+
+/* ───────── Bottom row: Help · nav (3) · Chat — one sticky line ───────── */
+:root .pxn{bottom:calc(14px + env(safe-area-inset-bottom,0px))!important;max-width:calc(100vw - 140px)!important}
+:root .pxn-i{flex:1 1 0;min-width:0}
+:root .pxl-fab,:root .pxl-fab.lifted{right:14px!important;left:auto!important;bottom:calc(18px + env(safe-area-inset-bottom,0px))!important;width:44px!important;height:44px!important;z-index:70!important}
+:root .pgd-fab.pgd-l{left:14px!important;right:auto!important;bottom:calc(18px + env(safe-area-inset-bottom,0px))!important;width:44px;height:44px;padding:0;justify-content:center;border-radius:50%;z-index:70}
+:root .pgd-fab.pgd-l span{display:none}
+
+/* ───────── Deals: coupon tickets ───────── */
+:root .pxg-live{display:inline-flex;align-items:center;gap:6px;margin-left:10px;padding:3px 9px;border-radius:99px;background:rgba(211,191,162,.12);border:1px solid rgba(211,191,162,.3);color:#ecdcb9;font-size:10px;letter-spacing:.8px;text-transform:uppercase;font-weight:800}
+:root .pxg-live i{width:6px;height:6px;border-radius:50%;background:#d3bfa2;animation:pxLive 1.8s ease-in-out infinite}
+@keyframes pxLive{0%,100%{box-shadow:0 0 0 0 rgba(211,191,162,.6)}50%{box-shadow:0 0 0 6px rgba(211,191,162,0)}}
+:root .pxg-rail-deals{scroll-snap-type:x mandatory;scroll-padding-left:2px}
+:root .pxg-rail-deals .pxg-deal{scroll-snap-align:start}
+:root .pxg-deal{position:relative;width:236px!important;padding:14px 14px 12px!important;border-radius:22px!important;border:1px solid rgba(211,191,162,.34)!important;background:radial-gradient(120% 80% at 100% 0%,rgba(211,191,162,.2),transparent 60%),linear-gradient(160deg,#2a2419,#13100b)!important;box-shadow:0 20px 40px -22px rgba(0,0,0,.95),0 0 0 1px rgba(255,255,255,.03) inset!important;overflow:hidden;transition:transform .25s cubic-bezier(.2,.8,.2,1),border-color .25s}
+:root .pxg-deal:hover{transform:translateY(-3px);border-color:rgba(211,191,162,.65)!important}
+:root .pxg-ribbon{position:absolute;top:12px;right:12px;padding:3px 9px;border-radius:99px;background:linear-gradient(135deg,#ecdcb9,#c6ad84);color:#1a140a;font-size:9.5px;font-weight:900;letter-spacing:.9px;text-transform:uppercase}
+:root .pxg-deal-top{padding-right:64px}
+:root .pxg-deal-val{font-family:'Playfair Display',Georgia,serif!important;font-size:30px!important;font-weight:700!important;color:#f6ecd8!important;padding-top:12px!important;letter-spacing:-.01em;line-height:1.05!important}
+:root .pxg-deal-title{color:rgba(246,236,216,.85)!important;font-size:12.5px!important;font-weight:600}
+:root .pxg-deal-terms{color:rgba(246,236,216,.55)!important}
+:root .pxg-deal-perf{position:relative;height:0;margin:10px -2px 8px;border-top:1.5px dashed rgba(211,191,162,.35)}
+:root .pxg-deal-perf::before,:root .pxg-deal-perf::after{content:'';position:absolute;top:-10px;width:18px;height:18px;border-radius:50%;background:#0e0e0e;border:1px solid rgba(211,191,162,.34)}
+:root .pxg-deal-perf::before{left:-19px}:root .pxg-deal-perf::after{right:-19px}
+:root .pxg-claim{border-radius:13px!important;background:linear-gradient(135deg,#ecdcb9,#c6ad84)!important;color:#1a140a!important;font-weight:800!important;box-shadow:0 10px 22px -10px rgba(211,191,162,.8)!important;position:relative;overflow:hidden}
+:root .pxg-claim:not(:disabled)::after{content:'';position:absolute;inset:0;background:linear-gradient(105deg,transparent 35%,rgba(255,255,255,.55) 50%,transparent 65%);transform:translateX(-130%);animation:pxClaimShine 4.5s ease-in-out 1s infinite}
+@keyframes pxClaimShine{0%,60%{transform:translateX(-130%)}100%{transform:translateX(130%)}}
+@media(prefers-reduced-motion:reduce){:root .pxg-live i,:root .pxg-claim::after{animation:none}}

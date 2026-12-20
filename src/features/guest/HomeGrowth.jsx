@@ -124,12 +124,13 @@ export function DealsSection({ offers, offerLabel, offerTerms, onOpenPlace, Avat
   const shown = groups.slice(0, 12);
   return (
     <section className="pxg-sec" id="pxg-deals" aria-label="Deals you can claim">
-      <div className="pxg-sec-head"><div><div className="pxg-kick"><Tag size={11} /> Deals</div><h2>Claim a deal, then just show up.</h2></div></div>
-      <div className="pxg-rail">
+      <div className="pxg-sec-head"><div><div className="pxg-kick"><Tag size={11} /> Deals<span className="pxg-live"><i aria-hidden="true" />{groups.length} live</span></div><h2>Claim a deal, then just show up.</h2></div></div>
+      <div className="pxg-rail pxg-rail-deals">
         {shown.map(({ tenant, offers: os }) => {
           const o = os[0]; const many = os.length > 1;
           return (
             <article className={`pxg-deal${many ? ' multi' : ''}`} key={tenant.tenantId}>
+              <span className="pxg-ribbon" aria-hidden="true">{many ? `${os.length} offers` : 'Deal'}</span>
               <div className="pxg-deal-top">
                 {!many && o.imageUrl && /^https:\/\//i.test(o.imageUrl) ? <img src={o.imageUrl} alt="" loading="lazy" width={44} height={44} /> : <Avatar t={tenant} size={44} radius={13} />}
                 <div className="pxg-deal-rest"><b>{tenant.name}</b>{tenant.address?.area ? <span>{tenant.address.area}</span> : null}</div>
@@ -138,6 +139,7 @@ export function DealsSection({ offers, offerLabel, offerTerms, onOpenPlace, Avat
                 <>
                   <div className="pxg-deal-val">{os.length} offers</div>
                   <div className="pxg-deal-title">{os.slice(0, 3).map((x) => offerLabel(x)).join(' · ')}</div>
+                  <div className="pxg-deal-perf" aria-hidden="true" />
                   <div className="pxg-deal-cta">
                     <button type="button" className="pxg-claim" onClick={() => { trackSF(tenant.tenantId, 'deal_tap', 'deals'); setList({ tenant, offers: os }); }}>View all {os.length} offers</button>
                   </div>
@@ -147,6 +149,7 @@ export function DealsSection({ offers, offerLabel, offerTerms, onOpenPlace, Avat
                   <div className="pxg-deal-val">{offerLabel(o)}</div>
                   {o.title && o.title.toUpperCase() !== offerLabel(o) && <div className="pxg-deal-title">{o.title}</div>}
                   {offerTerms(o) && <div className="pxg-deal-terms">{offerTerms(o)}</div>}
+                  <div className="pxg-deal-perf" aria-hidden="true" />
                   <div className="pxg-deal-cta">
                     <button type="button" className="pxg-claim" disabled={!o._id} onClick={() => { trackSF(tenant.tenantId, 'deal_tap', 'deals'); setClaim(o); }}>Claim deal</button>
                     <button type="button" className="pxg-ghost" onClick={() => onOpenPlace(tenant)} aria-label={`View ${tenant.name}`}><ChevronRight size={16} /></button>

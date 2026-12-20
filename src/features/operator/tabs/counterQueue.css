@@ -1,0 +1,64 @@
+/* Operator → Live Kitchen → Counter queue (Dine-in / Pickup / Reservations). Restyles the existing markup; behaviour untouched. */
+.cq{border-radius:24px!important;border:1px solid rgba(211,191,162,.16)!important;background:radial-gradient(120% 90% at 0% 0%,rgba(211,191,162,.07),transparent 55%),linear-gradient(180deg,#0e0e0d,#080808)!important;box-shadow:0 24px 60px -30px rgba(0,0,0,.8)}
+.cq-head{padding:18px 22px!important;background:transparent!important;border-bottom:1px solid rgba(211,191,162,.09)!important;gap:14px;flex-wrap:wrap}
+.cq-head>div:first-child{flex-wrap:wrap;row-gap:10px}
+.cq-head>div:first-child>div:first-child{width:40px!important;height:40px!important;border-radius:13px!important;background:linear-gradient(135deg,rgba(211,191,162,.2),rgba(211,191,162,.05))!important;border-color:rgba(211,191,162,.35)!important}
+.cq-head>div:first-child>div:first-child svg{width:18px;height:18px}
+.cq-head [style*="COUNTER"]{}
+.cq-head>div:first-child>div:nth-child(2)>div:first-child{font-size:.95rem!important;letter-spacing:2px!important}
+.cq-head>div:first-child>div:nth-child(2)>div:nth-child(2){font-size:.7rem!important;letter-spacing:.3px!important}
+.cq-head>div:first-child>div:nth-child(3)>div{padding:6px 12px!important;border-radius:99px!important}
+.cq-head>div:first-child>div:nth-child(3)>div span{font-size:.7rem!important}
+.cq-head [style*="font-size: 0.44rem"]{font-size:.62rem!important}
+.cq-head [style*="font-size: 0.72rem"]{font-size:.95rem!important}
+.cq-head button{width:36px!important;height:36px!important;border-radius:11px!important}
+.cq-bar{padding:12px 22px!important;background:transparent!important;border-bottom:1px solid rgba(211,191,162,.07)!important;gap:12px;flex-wrap:wrap}
+.cq-bar>div:first-child{background:rgba(255,255,255,.04);border:1px solid rgba(211,191,162,.12);border-radius:14px;padding:4px;gap:2px}
+.cq-tab{padding:9px 16px!important;border-radius:11px!important;border:1px solid transparent!important;margin:0!important;font-size:.78rem!important;color:#9a9a9a!important}
+.cq-tab svg{width:14px;height:14px}
+.cq-tab.on{background:linear-gradient(135deg,rgba(211,191,162,.26),rgba(211,191,162,.09))!important;border-color:rgba(211,191,162,.4)!important;color:#ecdcb9!important;box-shadow:0 8px 20px -12px rgba(0,0,0,.7)}
+.cq-tab span:last-child{font-size:.66rem!important;min-width:20px;text-align:center}
+.cq-bar>div:last-child{background:rgba(255,255,255,.04)!important;border:1px solid rgba(211,191,162,.16)!important;border-radius:13px!important;padding:9px 14px!important;margin:0!important}
+.cq-bar>div:last-child svg{width:14px;height:14px}
+.cq-bar input{font-size:.82rem!important}
+.cq-body{padding:20px 22px 26px!important}
+/* type sizes: lift everything that was tiny */
+.cq-card [style*="font-size: 0.4"],.cq-card [style*="font-size: 0.5"]{font-size:.68rem!important}
+.cq-card [style*="font-size: 0.6"]{font-size:.74rem!important}
+.cq-card [style*="font-size: 0.7"]{font-size:.8rem!important}
+.cq-body [style*="font-size: 0.4"]{font-size:.66rem!important}
+.cq-card{position:relative;border-radius:20px!important;border:1px solid rgba(211,191,162,.14)!important;background:linear-gradient(160deg,rgba(255,255,255,.055),rgba(255,255,255,.012)),#0b0b0a!important;box-shadow:0 18px 40px -24px rgba(0,0,0,.9)!important;overflow:hidden;transition:transform .2s,border-color .2s,box-shadow .2s}
+.cq-card:hover{transform:translateY(-2px);border-color:rgba(211,191,162,.32)!important}
+.cq-card::before{content:'';position:absolute;left:0;top:14px;bottom:14px;width:3px;border-radius:0 3px 3px 0;background:rgba(211,191,162,.25)}
+.cq-card button{font-family:inherit}
+.cq-card [style*="font-weight: 900"][style*="font-size: 0.95rem"]{font-size:1.05rem!important;letter-spacing:.2px}
+/* waitlist */
+.cq-wait[data-u="critical"]::before{background:linear-gradient(180deg,#e6d6b8,#b99f78);box-shadow:0 0 14px rgba(211,191,162,.6)}
+.cq-wait[data-u="high"]::before{background:#b99f78}
+.cq-wait[data-u="medium"]::before{background:rgba(185,159,120,.55)}
+.cq-wait button[style*="linear-gradient(135deg,#d3bfa2"]{padding:12px!important;border-radius:12px!important;font-size:.72rem!important;box-shadow:0 10px 22px -10px rgba(211,191,162,.6)}
+.cq-wait button{border-radius:12px!important}
+/* pickup */
+.cq-pick>div:first-child{flex-wrap:wrap;padding:16px 18px!important}
+.cq-info{flex:1 1 100%!important}
+.cq-info [style*="padding-left: 34px"]{padding-left:0!important}
+.cq-steps{gap:0!important;background:rgba(255,255,255,.03);border:1px solid rgba(211,191,162,.1);border-radius:99px;padding:7px 12px;width:max-content;max-width:100%;flex-wrap:wrap;row-gap:4px}
+.cq-steps [style*="font-size: 0.44rem"]{font-size:.64rem!important;letter-spacing:.6px!important}
+.cq-steps [style*="width: 6px"]{width:9px!important;height:9px!important;box-shadow:0 0 0 3px rgba(211,191,162,.08)}
+.cq-steps [style*="width: 12px"]{width:18px!important}
+.cq-pay{flex:1 1 100%!important;max-width:none!important;justify-content:space-between!important;flex-wrap:nowrap!important;border-top:1px dashed rgba(211,191,162,.18);padding-top:12px;gap:10px!important}
+.cq-pay>div:first-child{text-align:left!important;margin-right:auto}
+.cq-pay [style*="font-size: 1.05rem"]{font-size:1.35rem!important}
+.cq-pay button{padding:11px 18px!important;border-radius:12px!important;font-size:.72rem!important}
+.cq-pick button[style*="rgba(138, 112, 77, 0.07)"],.cq-pick button[style*="rgba(211, 191, 162, 0.06)"]{width:100%;justify-content:center;padding:12px!important;border-radius:12px!important;font-size:.72rem!important}
+/* reservations */
+.cq-res{border-radius:18px!important}
+.cq-res[data-s="confirmed"]::before{background:linear-gradient(180deg,#e6d6b8,#b99f78)}
+.cq-res[data-s="pending"]::before{background:#8a704d}
+.cq-res[data-s="seated"]::before,.cq-res[data-s="cancelled"]::before,.cq-res[data-s="no-show"]::before{background:rgba(255,255,255,.12)}
+.cq-res>div:first-child{padding:15px 18px 15px 20px!important}
+.cq-res [style*="min-width"][style*="text-align: center"]{border-radius:14px!important;background:linear-gradient(135deg,rgba(211,191,162,.16),rgba(211,191,162,.04))!important;border-color:rgba(211,191,162,.3)!important}
+.cq-res [style*="font-size: 1rem"]{font-size:1.1rem!important}
+.cq-res [style*="font-size: 0.85rem"]{font-size:1rem!important}
+@media(max-width:700px){.cq-head,.cq-bar,.cq-body{padding-left:14px!important;padding-right:14px!important}.cq-bar>div:last-child{width:100%;box-sizing:border-box}.cq-bar input{width:100%!important}.cq-pay{flex-wrap:wrap!important}}
+@media(prefers-reduced-motion:reduce){.cq-card{transition:none}.cq-card:hover{transform:none}}

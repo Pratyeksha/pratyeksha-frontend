@@ -455,3 +455,10 @@ Tests: 46 backend checks (fake DB) and a browser run on Customer Home against a 
 - Place screen (tenant card tap): more compact (shorter map, tighter rows) and Reserve / Waitlist / Pickup are one row of buttons.
 - Ads (`AdCard`): premium redesign — glass card with gold glow, rounded media tile, advertiser line, gold CTA with arrow, soft shine, hover lift; slim "Presented by" strip; supplier card with CTA. Still labelled "Sponsored", respects reduced motion. Applies to Customer Home, owner and operator slots.
 - Verified in browser: Customer Home at 390px (video plays, ads, place screen). Owner/master/operator sidebar rewrite compiled but NOT exercised in a browser.
+
+## Deploy 72 — Counter queue, Customer Home top/bottom/deals
+- Operator → Live Kitchen → Counter queue: redesigned header (larger title, pill counters, avg wait/tables), segmented Dine-in / Pickup / Reservations tabs, bigger search; cards restyled (accent bar by urgency/status, larger type, pickup card with progress pills and a full-width amount/Settle/Cancel row, reservation cards with time block and status bar). New `operator/tabs/counterQueue.css` + class hooks only — all actions/logic unchanged.
+- Customer Home top bar (above the logo video): one glass bar — greeting chip left, language / install / prefs capsule right.
+- Bottom row: Help (round, left) · Map / Scan / Offers (centre) · Chat (round, right), all fixed on one line.
+- Deals: coupon-ticket cards (perforated divider, ribbon, "N live" pulse chip, shiny Claim button, snap scrolling).
+- Verified in browser: Customer Home at 390px incl. deals with test offers. Counter queue compiled but NOT exercised in a browser (needs sign-in and live queue data).

@@ -1,4 +1,5 @@
 // Operator screen "pending". Moved out of OperatorPortal.jsx unchanged; every value it needs from the portal arrives as a prop.
+import './counterQueue.css';
 import axios from 'axios';
 import API_BASE_URL from '../../../shared/lib/apiBase.js';
 import { motion, AnimatePresence } from 'motion/react';
@@ -594,10 +595,10 @@ export default function PendingTab({
   {/* ══════════════════════════════════════════════════
       ROW 2 — COUNTER QUEUE PANEL
   ══════════════════════════════════════════════════ */}
-  <div style={{ background: 'linear-gradient(160deg, rgba(255,255,255,0.05), rgba(255,255,255,0.012)), #090909', borderRadius: '18px', border: '1px solid rgba(211,191,162,0.07)', overflow: 'hidden' }}>
+  <div className="cq" style={{ background: 'linear-gradient(160deg, rgba(255,255,255,0.05), rgba(255,255,255,0.012)), #090909', borderRadius: '18px', border: '1px solid rgba(211,191,162,0.07)', overflow: 'hidden' }}>
 
     {/* Panel header */}
-    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '14px 20px', borderBottom: '1px solid rgba(211,191,162,0.05)', background: 'linear-gradient(160deg, rgba(255,255,255,0.05), rgba(255,255,255,0.012)), #090909' }}>
+    <div className="cq-head" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '14px 20px', borderBottom: '1px solid rgba(211,191,162,0.05)', background: 'linear-gradient(160deg, rgba(255,255,255,0.05), rgba(255,255,255,0.012)), #090909' }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
         <div style={{ width: '30px', height: '30px', borderRadius: '9px', background: 'rgba(211,191,162,0.05)', border: '1px solid rgba(211,191,162,0.1)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
           <Users size={14} color="#d3bfa2" />
@@ -647,14 +648,14 @@ export default function PendingTab({
     </div>
 
     {/* Tab bar + Search */}
-    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '0 20px', background: 'linear-gradient(160deg, rgba(255,255,255,0.05), rgba(255,255,255,0.012)), #090909', borderBottom: '1px solid rgba(211,191,162,0.04)' }}>
+    <div className="cq-bar" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '0 20px', background: 'linear-gradient(160deg, rgba(255,255,255,0.05), rgba(255,255,255,0.012)), #090909', borderBottom: '1px solid rgba(211,191,162,0.04)' }}>
       <div style={{ display: 'flex' }}>
         {[
           { id: 'waitlist',     label: 'Dine-in',      icon: <UserCheck size={11} />,    count: waitlistEntries.length },
           { id: 'pickup',       label: 'Pickup',        icon: <ShoppingBag size={11} />,  count: pickupEntries.length },
           { id: 'reservations', label: 'Reservations',  icon: <CalendarClock size={11} />, count: reservationEntries.filter(r => r.status === 'pending').length },
         ].map(tab => (
-          <button type="button" key={tab.id} onClick={() => { setQueueTab(tab.id); setQueueSearch(''); }} style={{
+          <button type="button" key={tab.id} className={`cq-tab${queueTab === tab.id ? ' on' : ''}`} onClick={() => { setQueueTab(tab.id); setQueueSearch(''); }} style={{
             display: 'flex', alignItems: 'center', gap: '6px',
             padding: '14px 16px', background: 'transparent', border: 'none',
             cursor: 'pointer', fontSize: '0.7rem', fontWeight: '800', letterSpacing: '0.4px',
@@ -683,7 +684,7 @@ export default function PendingTab({
     </div>
 
     {/* Queue content */}
-    <div style={{ padding: '18px 20px 24px', textAlign: 'left' }}>
+    <div className="cq-body" style={{ padding: '18px 20px 24px', textAlign: 'left' }}>
 
       {/* ══ DINE-IN WAITLIST ══ */}
       {queueTab === 'waitlist' && (() => {
@@ -709,7 +710,7 @@ export default function PendingTab({
               const accentText = { critical: '#d3bfa2', high: '#8a704d', medium: '#6a5a3a', low: '#3a3228' }[urgency];
 
               return (
-                <div key={entry._id} style={{ background: 'linear-gradient(160deg, rgba(255,255,255,0.05), rgba(255,255,255,0.012)), #090909', borderRadius: '18px', boxShadow: '0 16px 34px rgba(0,0,0,0.35)', border: `1px solid ${urgency === 'critical' ? 'rgba(211,191,162,0.12)' : 'rgba(211,191,162,0.12)'}`, borderTop: `2px solid ${accentTop}`, overflow: 'hidden' }}>
+                <div key={entry._id} className="cq-card cq-wait" data-u={urgency} style={{ background: 'linear-gradient(160deg, rgba(255,255,255,0.05), rgba(255,255,255,0.012)), #090909', borderRadius: '18px', boxShadow: '0 16px 34px rgba(0,0,0,0.35)', border: `1px solid ${urgency === 'critical' ? 'rgba(211,191,162,0.12)' : 'rgba(211,191,162,0.12)'}`, borderTop: `2px solid ${accentTop}`, overflow: 'hidden' }}>
 
                   {/* Card header */}
                   <div style={{ padding: '13px 15px 10px', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
@@ -810,10 +811,10 @@ export default function PendingTab({
               const stepColors = ['rgba(211,191,162,0.2)', 'rgba(138,112,77,0.5)', 'rgba(211,191,162,0.8)'];
 
               return (
-                <div key={entry._id} style={{ background: 'linear-gradient(160deg, rgba(255,255,255,0.05), rgba(255,255,255,0.012)), #090909', borderRadius: '18px', boxShadow: '0 16px 34px rgba(0,0,0,0.35)', border: `1px solid ${isReady ? 'rgba(211,191,162,0.2)' : 'rgba(211,191,162,0.12)'}`, borderLeft: `3px solid ${stepColors[step]}`, overflow: 'hidden' }}>
+                <div key={entry._id} className="cq-card cq-pick" style={{ background: 'linear-gradient(160deg, rgba(255,255,255,0.05), rgba(255,255,255,0.012)), #090909', borderRadius: '18px', boxShadow: '0 16px 34px rgba(0,0,0,0.35)', border: `1px solid ${isReady ? 'rgba(211,191,162,0.2)' : 'rgba(211,191,162,0.12)'}`, borderLeft: `3px solid ${stepColors[step]}`, overflow: 'hidden' }}>
                   <div style={{ padding: '14px 16px', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '12px' }}>
                     {/* Customer info */}
-                    <div style={{ flex: 1, minWidth: 0 }}>
+                    <div className="cq-info" style={{ flex: 1, minWidth: 0 }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '4px' }}>
                         <div style={{ width: '26px', height: '26px', borderRadius: '6px', background: 'rgba(211,191,162,0.04)', border: '1px solid rgba(211,191,162,0.08)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
                           <ShoppingBag size={11} color="#8a704d" />
@@ -831,7 +832,7 @@ export default function PendingTab({
                       )}
 
                       {/* Step progress */}
-                      <div style={{ display: 'flex', gap: '4px', paddingLeft: '34px', marginBottom: '10px' }}>
+                      <div className="cq-steps" style={{ display: 'flex', gap: '4px', paddingLeft: '34px', marginBottom: '10px' }}>
                         {stepLabels.map((s, i) => (
                           <div key={i} style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
                             <div style={{ width: '6px', height: '6px', borderRadius: '50%', background: i <= step ? stepColors[step] : '#171717', transition: 'background 0.3s', flexShrink: 0 }} />
@@ -882,7 +883,7 @@ export default function PendingTab({
                     </div>
 
                     {/* Right: Amount + actions, one row */}
-                    <div style={{ display: 'flex', flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'flex-end', gap: '8px', flexShrink: 0, maxWidth: '420px' }}>
+                    <div className="cq-pay" style={{ display: 'flex', flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'flex-end', gap: '8px', flexShrink: 0, maxWidth: '420px' }}>
                       <div style={{ textAlign: 'right' }}>
                         <div style={{ fontSize: '0.54rem', color: '#969696', fontWeight: '900', letterSpacing: '0.8px', textTransform: 'uppercase', marginBottom: '3px' }}>AMOUNT</div>
                         <div style={{ fontSize: '1.05rem', fontWeight: '900', color: '#d3bfa2', fontFamily: 'monospace' }}>₹{entry.totalAmount?.toLocaleString()}</div>
@@ -1162,7 +1163,7 @@ export default function PendingTab({
                   const sm = statusMeta[entry.status] || statusMeta.pending;
 
                   return (
-                    <div key={entry._id} style={{ background: isDone ? '#0d0d0d' : isOverdue ? 'rgba(211,191,162,0.02)' : '#0f0f0f', border: `1px solid ${isOverdue ? 'rgba(211,191,162,0.15)' : isDone ? 'rgba(211,191,162,0.12)' : 'rgba(211,191,162,0.07)'}`, borderLeft: `3px solid ${isUpcoming ? 'rgba(211,191,162,0.6)' : sm.accent}`, borderRadius: '13px', overflow: 'hidden', opacity: isDone ? 0.45 : 1, transition: 'opacity 0.2s' }}>
+                    <div key={entry._id} className="cq-card cq-res" data-s={entry.status} style={{ background: isDone ? '#0d0d0d' : isOverdue ? 'rgba(211,191,162,0.02)' : '#0f0f0f', border: `1px solid ${isOverdue ? 'rgba(211,191,162,0.15)' : isDone ? 'rgba(211,191,162,0.12)' : 'rgba(211,191,162,0.07)'}`, borderLeft: `3px solid ${isUpcoming ? 'rgba(211,191,162,0.6)' : sm.accent}`, borderRadius: '13px', overflow: 'hidden', opacity: isDone ? 0.45 : 1, transition: 'opacity 0.2s' }}>
                       <div style={{ padding: '13px 16px', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '12px' }}>
 
                         {/* Time + info */}
