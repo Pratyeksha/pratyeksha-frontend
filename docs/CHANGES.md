@@ -412,3 +412,31 @@ Tests: 46 backend checks (fake DB) and a browser run on Customer Home against a 
 - Reservation date is a 14-day strip (replaces the native date box). When the owner has confirmed opening hours ("Show on guest directory"), weekly off days show as Closed and cannot be chosen, and time slots are generated from that day's opening hours (30 min, last slot 45 min before closing; today's slots need 45 min lead). Pickup slots stay inside opening hours; a closed day / temporary closure / after-closing shows a message instead of slots.
 - Tenants without confirmed hours keep the previous Lunch/Dinner slots.
 - Backend: `GET /api/tenant/:id` now includes `hours` (weekday, weekend, closedDays, temporarilyClosed) only when the owner turned on showOnListing. Not enforced server-side yet.
+
+## Backend fix — "Ready" tickets that were already served and billed (owner dashboard / kitchen)
+- Root cause: settling a pickup/counter bill (`PATCH /api/waitlist/:id/settle`) only reused `assignedOrderId` (set for seated dine-in). For pickup the kitchen ticket was never linked, so the bill was written on a NEW 'Takeaway' order and the kitchen's own ticket stayed `ready`/`served` forever, showing as waiting food on the owner dashboard and kitchen page.
+- Fix: settle now adopts the party's own kitchen ticket (matched by `waitlistId`) and closes any further tickets of the same party at ₹0 (only the anchor carries the money, like table bills).
+- Dashboard / kitchen live queries now also exclude voided orders and any order that already has a bill number, and the kitchen live list ignores tickets older than 18 h. Multi-outlet "live orders" count uses the same rules.
+- Not auto-repaired: tickets already stuck in this state in existing data. They stay hidden from the owner views only if they carry a bill number; others need closing once (no data was changed by this release).
+- Verified by syntax check only; not run against a real MongoDB.
+
+## Backend performance pass (owner dashboards)
+- `GET /api/owner/kitchen/summary/:tenantId`: its 8 independent reads (today / yesterday / week tickets, rejected count, wastage, kitchen late threshold, 86'd dishes, live tickets) now run together instead of one after another. Same maths and output.
+- `GET /api/owner/dashboard/:tenantId`: the top-dish/food-cost items query now starts alongside the main batch.
+- Left alone on purpose: these two endpoints are NOT response-cached, because the owner app refetches the moment an order event arrives and a cached copy would show stale numbers.
+- Checked by syntax only (no MongoDB available here); existing integration tests need a running server + throw-away DB and were not run.
+
+## Deploy 68 — Product Guide (all modules)
+- New shared module `src/shared/guide/` (`guideContent.js`, `ProductGuide.jsx`, `guide.css`): a permanent, searchable Help & product guide plus a spotlight "Take a Product Tour".
+- Opens from the floating **Help** button, the `?` key, the command palette ("Take a Product Tour", owner and operator), and the owner **Help & feedback** page (Product guide card). Anything can call `openGuide({tour:true})` / `openGuide({query:'gst'})`.
+- Content per role: owner, operator, kitchen display, manager, master admin, guest app. Each topic has summary, steps, optional tip and a "Take me there" button that switches to the tab. Topics read are remembered per role (localStorage, try/catch) and shown as progress.
+- Tour: spotlight on real elements, switches tab per step, falls back to a centred card if a target is not on screen, bottom sheet on phones, keyboard (←/→/Esc). First sign-in shows a small "New here?" offer once (not for guests); the guide stays available afterwards.
+- Content describes only existing screens; operator/master/manager topics are short because their detail screens were not re-audited. Extend `guideContent.js` to add more.
+- Verified: build passes; guest app tested at 390px (open, search, topic, tour). Owner/operator/kitchen/manager/master integrations were built and compiled but not exercised in a browser (need sign-in).
+
+## Deploy 69 — Navigation, sidebars, shared logo
+- Customer Home: floating bottom nav now Map / Scan / Offers (Map switches to the map view and scrolls to it). The language toggle (मराठी / English) is a pill at the top, beside the greeting and the install/prefs icons.
+- Owner, Operator and Master-admin desktop sidebars slide open/closed: button in the sidebar logo card (operator, master) and top bar (owner); a floating button reopens master's. State is remembered per module (localStorage). Phones keep their existing drawers.
+- Master-admin sidebar redesigned: warm glow background, larger icon tiles, gold gradient active item with glow, hover slide; logo card replaced.
+- Same cream logo card (real logo image, 42–44px, with a small caption) in operator, owner ("OWNER DASHBOARD") and master ("CONTROL CENTRE").
+- Verified: build passes; Customer Home checked at 390px. Sidebar changes compiled but NOT exercised in a browser (they need sign-in).

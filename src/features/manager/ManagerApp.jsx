@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import ProductGuide from '../../shared/guide/ProductGuide.jsx';
 import { useStaffA11y } from '../../shared/lib/a11y.js';
 import axios from 'axios';
 import { Briefcase, Lock as PxLock, User as PxUser, LogOut } from 'lucide-react';
@@ -61,6 +62,7 @@ function Dash({ token, onOut }) {
   const card = { background: C.card, border: `1px solid ${C.line}`, borderRadius: 18, padding: 16 };
   return (
     <div style={{ minHeight: '100vh', background: C.bg, color: C.txt, fontFamily: "-apple-system,BlinkMacSystemFont,'Inter',system-ui,sans-serif" }}>
+      <ProductGuide role="manager" />
       <div style={{ maxWidth: 720, margin: '0 auto', padding: '18px 16px 40px', display: 'grid', gap: 14 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
           <div><div style={{ fontSize: 11, letterSpacing: '.22em', textTransform: 'uppercase', color: C.gold }}>{me?.groupName || 'Your outlets'}</div><div style={{ fontFamily: 'ui-serif,Georgia,serif', fontSize: 24, fontWeight: 600, marginTop: 4 }}>{me ? `Hello, ${me.name}` : 'Loading…'}</div></div>

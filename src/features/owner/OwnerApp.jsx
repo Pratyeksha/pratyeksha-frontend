@@ -18,6 +18,7 @@ import StatusPage from '../../shared/ui/StatusPage.jsx';
 import React, { useState, useEffect, useCallback, useMemo, useRef, createContext, useContext, useId } from 'react';
 import { announce, useFocusTrap, useStaffA11y } from '../../shared/lib/a11y.js';
 import CommandPalette from '../../shared/ui/CommandPalette.jsx';
+import ProductGuide, { openGuide } from '../../shared/guide/ProductGuide.jsx';
 import SupportContact from '../auth/SupportContact.jsx';
 import { Routes, Route, NavLink, useParams, useNavigate, Navigate, useLocation } from 'react-router-dom';
 import axios from 'axios';
@@ -30,6 +31,7 @@ import { PxAuthShell, PxCard, PxField, PxButton, PxLink, PxDivider, PxAlert, PxS
 import { API_BASE_URL } from '../../shared/lib/apiBase.js';
 import TwoFactorStep from '../auth/TwoFactorStep.jsx';
 import { isTwoFactorChallenge } from '../auth/twoFactor.js';
+import { PanelLeftClose, PanelLeftOpen } from 'lucide-react';
 import { Crown as PxCrown, Mail as PxMail, Lock as PxLock, User as PxUser, KeyRound as PxKey, UserPlus as PxUserPlus } from 'lucide-react';
 import {
   LayoutDashboard, TrendingUp, PieChart as PieIcon, UtensilsCrossed, Package, ChefHat,
@@ -1453,8 +1455,9 @@ const Sidebar = () => {
     }}>
       {/* Pinned header — logo + owner chip, never scrolls */}
       <div style={{ padding: '26px 22px 18px', flexShrink: 0 }}>
-        <div style={{ width: '100%', height: 64, borderRadius: 16, background: '#f7f3eb', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '6px 14px', boxShadow: '0 8px 22px -6px rgba(211,191,162,0.3)' }}>
-          <img src={BRAND_LOGO} alt="Pratyeksha" style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
+        <div style={{ background: '#f7f3eb', borderRadius: 10, padding: '7px 10px 6px', display: 'flex', flexDirection: 'column', gap: 4, width: '100%', boxSizing: 'border-box', boxShadow: '0 8px 22px -6px rgba(0,0,0,0.5)' }}>
+          <img src={BRAND_LOGO} alt="Pratyeksha" style={{ width: '100%', maxWidth: 184, height: 42, objectFit: 'contain', objectPosition: 'left center', display: 'block' }} />
+          <div style={{ fontSize: '0.5rem', color: '#6b6b64', fontWeight: 800, letterSpacing: '1px' }}>OWNER DASHBOARD</div>
         </div>
         {ownerName && (
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 16, padding: '9px 11px', background: 'rgba(255,255,255,0.03)', borderRadius: 11 }}>
@@ -1561,7 +1564,7 @@ const BottomNav = ({ onMore }) => {
   );
 };
 
-const TopBar = ({ onMenu }) => {
+const TopBar = ({ onMenu, sideOpen, onToggleSide }) => {
   const { tenantId, connected, setOutlet, authStatus } = useOwner();
   const [groupOutlets, setGroupOutlets] = useState([]);
   useEffect(() => {
@@ -1599,6 +1602,12 @@ const TopBar = ({ onMenu }) => {
             width: 40, height: 40, flexShrink: 0, borderRadius: 12, background: 'rgba(255,255,255,0.03)',
             border: '1px solid rgba(211,191,162,0.16)', color: T.textHigh, display: 'flex', alignItems: 'center', justifyContent: 'center'
           }}><MenuIcon size={18} /></button>
+        )}
+        {!onMenu && onToggleSide && (
+          <button type="button" onClick={onToggleSide} aria-label={sideOpen ? 'Hide sidebar' : 'Show sidebar'} title={sideOpen ? 'Hide sidebar' : 'Show sidebar'} aria-expanded={!!sideOpen} className="pown-btn" style={{
+            width: 40, height: 40, flexShrink: 0, borderRadius: 12, background: 'rgba(255,255,255,0.03)',
+            border: '1px solid rgba(211,191,162,0.16)', color: T.textHigh, display: 'flex', alignItems: 'center', justifyContent: 'center'
+          }}>{sideOpen ? <PanelLeftClose size={18} /> : <PanelLeftOpen size={18} />}</button>
         )}
         {onMenu && <div style={{ fontFamily: "'Playfair Display', Georgia, serif", fontSize: 17, fontWeight: 700, color: '#f7f3eb', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{current?.label || 'Dashboard'}</div>}
       </div>
@@ -1665,6 +1674,8 @@ const OwnerShell = ({ children }) => {
   const { tenantId: ownerTenantId } = useOwner();
   const [isDesktop, setIsDesktop] = useState(typeof window !== 'undefined' ? window.innerWidth >= 1024 : true);
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [sideOpen, setSideOpen] = useState(() => { try { return localStorage.getItem('px_side_owner') !== '0'; } catch { return true; } });
+  const toggleSide = () => setSideOpen((v) => { try { localStorage.setItem('px_side_owner', v ? '0' : '1'); } catch { /* ignore */ } return !v; });
   const location = useLocation();
   const mainRef = useRef(null);
   const [refreshKey, setRefreshKey] = useState(0);
@@ -1709,10 +1720,14 @@ const OwnerShell = ({ children }) => {
       display: 'flex', width: '100%', height: '100vh',
       background: 'radial-gradient(1100px 520px at 12% -8%, rgba(211,191,162,0.09), transparent 62%), radial-gradient(900px 480px at 100% 105%, rgba(211,191,162,0.05), transparent 60%), #101012'
     }}>
-      {isDesktop && <Sidebar />}
+      {isDesktop && (
+        <div aria-hidden={sideOpen ? undefined : 'true'} style={{ width: sideOpen ? 274 : 0, flexShrink: 0, overflow: 'hidden', transition: 'width .32s cubic-bezier(.4,0,.2,1)', visibility: sideOpen ? 'visible' : 'hidden', transitionProperty: 'width, visibility', transitionDelay: sideOpen ? '0s' : '0s, .32s' }}>
+          <div style={{ width: 274, height: '100%' }}><Sidebar /></div>
+        </div>
+      )}
       {!isDesktop && <MobileDrawer open={drawerOpen} onClose={() => setDrawerOpen(false)} />}
       <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', height: '100%', overflow: 'hidden' }}>
-        <TopBar onMenu={!isDesktop ? () => setDrawerOpen(true) : undefined} />
+        <TopBar onMenu={!isDesktop ? () => setDrawerOpen(true) : undefined} sideOpen={sideOpen} onToggleSide={isDesktop ? toggleSide : undefined} />
         {!isDesktop && (pullDist > 0 || refreshing) && (
           <div style={{
             display: 'flex', justifyContent: 'center', alignItems: 'center',
@@ -4708,6 +4723,14 @@ const HelpPage = () => {
   const [toast, flash] = useFlash();
   return (
     <div style={{ display: 'grid', gap: 18 }}>
+      <Card>
+        <div style={{ fontWeight: 800, fontSize: 15, color: T.textHigh }}>Product guide</div>
+        <div style={{ fontSize: 12.5, color: T.textMed, margin: '4px 0 14px' }}>Search any feature, or take a guided tour of every area.</div>
+        <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+          <button type="button" className="pown-btn" onClick={() => openGuide({ tour: true })} style={{ padding: '10px 16px', borderRadius: 12, background: T.primary, color: '#1a140a', fontWeight: 800, fontSize: 13 }}>Take a Product Tour</button>
+          <button type="button" className="pown-btn" onClick={() => openGuide({})} style={{ padding: '10px 16px', borderRadius: 12, border: `1px solid ${T.border}`, color: T.textHigh, fontWeight: 700, fontSize: 13 }}>Browse all features</button>
+        </div>
+      </Card>
       <SupportCard tenantId={tenantId} flash={flash} />
       <IdeasCard tenantId={tenantId} flash={flash} />
       <RatingCard tenantId={tenantId} flash={flash} />
@@ -4727,10 +4750,12 @@ const OwnerAppInner = () => {
   }, [location.pathname]);
   const navigate = useNavigate();
   const { tenantId: paletteTenant } = useParams();
-  const paletteCommands = useCallback(() => NAV_ITEMS.map(i => ({ id: i.key, label: i.label, group: i.group, run: () => navigate(`/owner/${paletteTenant}/${i.key}`) })), [navigate, paletteTenant]);
+  const paletteCommands = useCallback(() => [...NAV_ITEMS.map(i => ({ id: i.key, label: i.label, group: i.group, run: () => navigate(`/owner/${paletteTenant}/${i.key}`) })), { id: 'tour', label: 'Take a Product Tour', group: 'Help', run: () => openGuide({ tour: true }) }], [navigate, paletteTenant]);
+  const guideNav = useCallback((tab) => navigate(`/owner/${paletteTenant}/${tab}`), [navigate, paletteTenant]);
   return (
   <OwnerShell>
     <CommandPalette getCommands={paletteCommands} />
+    <ProductGuide role="owner" onNavigate={guideNav} />
     <PageTransition pageKey={location.pathname}>
     <Routes location={location}>
       <Route path="dashboard" element={<DashboardPage />} />

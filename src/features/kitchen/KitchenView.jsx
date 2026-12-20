@@ -11,6 +11,7 @@
      The announcements are automatic. There is no microphone and no tap-to-listen: voice is output only.
    • A speaker button on each ticket repeats its details on demand.
    • Business logic (kds-item timing, dispatch, recall, 86, wastage, auth) is unchanged from the previous screen. */
+import ProductGuide from '../../shared/guide/ProductGuide.jsx';
 import React, { useEffect, useLayoutEffect, useState, useRef, useMemo, useCallback, useSyncExternalStore } from 'react';
 import { useStaffA11y } from '../../shared/lib/a11y.js';
 import SupportContact from '../auth/SupportContact.jsx';
@@ -1966,6 +1967,7 @@ const KitchenViewInner = () => {
   return (
     <MotionConfig reducedMotion="user">
     <div className="kx">
+      <ProductGuide role="kitchen" />
       <style>{KX_CSS}</style>
       {boardState === 'loading' && <span role="status" style={{ position: 'absolute', width: 1, height: 1, overflow: 'hidden', clip: 'rect(0 0 0 0)' }}>Loading kitchen tickets…</span>}
 

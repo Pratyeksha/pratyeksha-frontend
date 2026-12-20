@@ -32,6 +32,8 @@ import { Megaphone, TrendingUp, HeartPulse, Layers, Settings2, Compass, LifeBuoy
 import SpoonForkIcon from '../../shared/ui/SpoonForkIcon.jsx';
 import { MaGrid, MaDonut, MaBars, MaColumns, MaInsights } from './masterCharts.jsx';
 import { PxAuthShell, PxCard, PxField, PxButton, PxLink, PxAlert, PxHomeLink, PxSecure } from '../auth/AuthKit.jsx';
+import ProductGuide from '../../shared/guide/ProductGuide.jsx';
+import { PanelLeftClose, PanelLeftOpen } from 'lucide-react';
 import { ShieldCheck as PxShieldCheck, Hash as PxHash, User as PxUser, Lock as PxLock } from 'lucide-react';
 const Bell = SpoonForkIcon; // crossed spoon & fork instead of the bell
 
@@ -136,6 +138,24 @@ const GLOBAL_CSS = `
   .p-nav-item[aria-current] { color: #f7f3eb; background: linear-gradient(135deg, rgba(211,191,162,0.2), rgba(211,191,162,0.04)); border-color: rgba(211,191,162,0.4); box-shadow: inset 0 1px 0 rgba(255,255,255,0.05); }
   .p-nav-item[aria-current]::before { content:''; position:absolute; left:-7px; top:9px; bottom:9px; width:3px; border-radius:0 3px 3px 0; background: linear-gradient(180deg,#e6d6b8,#8a704d); }
   .p-nav-item[aria-current] .p-nav-ico { background: rgba(211,191,162,0.12); border-color: rgba(211,191,162,0.45); color: #d3bfa2; }
+
+  /* ── Sidebar: premium refresh + slide open/close ── */
+  .p-sidebar { background: radial-gradient(260px 200px at 0% 0%, rgba(211,191,162,0.12), transparent 70%), linear-gradient(180deg, rgba(30,28,25,0.96), rgba(16,15,13,0.98)); border-color: rgba(211,191,162,0.2); transition: transform .26s cubic-bezier(.4,0,.2,1), margin .32s cubic-bezier(.4,0,.2,1), opacity .24s; }
+  .p-nav-group { padding: 14px 10px 6px; }
+  .p-nav-item { padding: 6px 10px 6px 7px; border-radius: 14px; }
+  .p-nav-item:not([aria-current]):hover { transform: translateX(2px); }
+  .p-nav-ico { width: 30px; height: 30px; border-radius: 11px; }
+  .p-nav-item[aria-current] { background: linear-gradient(135deg, rgba(211,191,162,0.26), rgba(211,191,162,0.05)); box-shadow: 0 10px 24px -14px rgba(211,191,162,0.55), inset 0 1px 0 rgba(255,255,255,0.07); }
+  .p-nav-item[aria-current] .p-nav-ico { background: linear-gradient(135deg,#e6d6b8,#b99f78); color: #1a140a; border-color: transparent; }
+  .p-side-close { position:absolute; top:8px; right:8px; width:28px; height:28px; border-radius:9px; border:1px solid rgba(0,0,0,0.1); background:rgba(0,0,0,0.05); color:#4a4338; display:grid; place-items:center; cursor:pointer; }
+  .p-side-close:hover { background:rgba(0,0,0,0.1); }
+  .p-side-fab { display:none; }
+  @media (min-width: 769px) {
+    .p-sidebar.p-side-hide { margin-left: -268px; opacity: 0; pointer-events: none; visibility: hidden; transition: margin .32s cubic-bezier(.4,0,.2,1), opacity .2s, visibility 0s linear .32s; }
+    .p-side-fab { display:grid; place-items:center; position:fixed; top:16px; left:14px; z-index:150; width:40px; height:40px; border-radius:13px; border:1px solid rgba(211,191,162,0.35); background:rgba(20,18,15,0.9); color:#d3bfa2; cursor:pointer; box-shadow:0 10px 26px -10px rgba(0,0,0,0.8); backdrop-filter:blur(10px); }
+    .p-side-fab:hover { border-color: rgba(211,191,162,0.7); }
+  }
+  @media (max-width: 768px) { .p-side-close { display:none; } }
 
   /* Clients table: columns keep their width from row to row (they used to shift with each row's button count) */
   .p-clients-table { min-width: 480px; }
@@ -1322,6 +1342,8 @@ function PratyekshaMasterAdminInner() {
   const [loading,       setLoading]       = useState(true);
   const [searchTerm,    setSearchTerm]    = useState('');
   const [sidebarOpen,   setSidebarOpen]   = useState(false);
+  const [sideHidden, setSideHidden] = useState(() => { try { return localStorage.getItem('px_side_master') === '0'; } catch { return false; } });
+  const toggleSide = () => setSideHidden((v) => { const n = !v; try { localStorage.setItem('px_side_master', n ? '0' : '1'); } catch { /* ignore */ } return n; });
   const [clientFilter,  setClientFilter]  = useState('all');
 
   const [demoRequests, setDemoRequests] = useState([]);
@@ -1772,21 +1794,19 @@ function PratyekshaMasterAdminInner() {
         </button>
       </div>
 
+      <ProductGuide role="master" onNavigate={navTo} />
+      {sideHidden && <button type="button" className="p-side-fab" onClick={toggleSide} aria-label="Show sidebar" title="Show sidebar"><PanelLeftOpen size={17} /></button>}
       <div className={`p-backdrop${sidebarOpen ? ' open' : ''}`} onClick={()=>setSidebarOpen(false)} />
 
       {/* ════════ SIDEBAR ════════ */}
-      <aside className={`p-sidebar${sidebarOpen ? ' open' : ''}`}>
+      <aside className={`p-sidebar${sidebarOpen ? ' open' : ''}${sideHidden ? ' p-side-hide' : ''}`} aria-hidden={sideHidden ? 'true' : undefined}>
         <div className="p-sidebar-inner no-sb">
 
-          {/* Brand */}
-          <div style={{ display:'flex', alignItems:'center', gap:11, marginBottom:14, flexShrink:0 }}>
-            <div style={{ width:54, height:38, borderRadius:11, background:'#fff', display:'flex', alignItems:'center', justifyContent:'center', padding:5, flexShrink:0 }}>
-              <img src={BRAND_LOGO} alt="Pratyeksha" style={{ width:'100%', height:'100%', objectFit:'contain' }} />
-            </div>
-            <div style={{ minWidth:0 }}>
-              <div style={{ fontFamily:SERIF, fontSize:18, fontWeight:700, color:'#f7f3eb', letterSpacing:0.3, lineHeight:1.1 }}>Pratyeksha</div>
-              <div style={{ fontSize:9, color:GOLD, marginTop:4, fontWeight:800, letterSpacing:2.2, textTransform:'uppercase' }}>Control centre</div>
-            </div>
+          {/* Brand — same logo card as the operator portal */}
+          <div style={{ background:'#f7f3eb', borderRadius:14, padding:'9px 12px 8px', display:'flex', flexDirection:'column', gap:5, marginBottom:14, flexShrink:0, boxShadow:'0 8px 22px -8px rgba(0,0,0,0.6)', position:'relative' }}>
+            <img src={BRAND_LOGO} alt="Pratyeksha" style={{ width:'100%', maxWidth:196, height:44, objectFit:'contain', objectPosition:'left center', display:'block' }} />
+            <div style={{ fontSize:'0.5rem', color:'#6b6b64', fontWeight:800, letterSpacing:'1px' }}>CONTROL CENTRE</div>
+            <button type="button" className="p-side-close" onClick={toggleSide} aria-label="Hide sidebar" title="Hide sidebar"><PanelLeftClose size={15} /></button>
           </div>
 
           {/* Revenue hero */}

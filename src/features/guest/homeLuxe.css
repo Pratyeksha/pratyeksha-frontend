@@ -262,3 +262,6 @@
 .pxn-ic b{position:absolute;top:-6px;right:-10px;min-width:16px;height:16px;padding:0 4px;border-radius:8px;background:#d3bfa2;color:#1a140a;font:800 9.5px/16px -apple-system,system-ui,sans-serif;text-align:center}
 :root .pxh-top{bottom:calc(84px + env(safe-area-inset-bottom,0px))}
 :root .pxh-foot{padding-bottom:96px}
+.pxh-lang{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 12px;border-radius:99px;border:1px solid rgba(211,191,162,.28);background:rgba(255,255,255,.05);color:#d3bfa2;font:700 12px/1 -apple-system,system-ui,sans-serif;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.pxh-lang:active{transform:scale(.96)}
+:root .pxn-i.on{color:#d3bfa2;background:rgba(211,191,162,.12)}

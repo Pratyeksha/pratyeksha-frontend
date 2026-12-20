@@ -1,4 +1,5 @@
 import NotifyPrompt from './NotifyPrompt.jsx';
+import ProductGuide from '../../shared/guide/ProductGuide.jsx';
 import React, { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import axios from 'axios';
 import {
@@ -1919,6 +1920,9 @@ export default function CustomerHome() {
               <TimeGreeting lang={lang} name={guestName || ''} />
             </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, flex: '0 0 auto' }}>
+              <button type="button" className="pxh-lang" onClick={() => chooseLang(lang === 'en' ? 'mr' : 'en')} aria-label={lang === 'en' ? 'मराठी' : 'English'}>
+                <Languages size={14} strokeWidth={2} /><span>{lang === 'en' ? 'मराठी' : 'English'}</span>
+              </button>
               <PwaInstallButton kind="customer" compact />
               <PrefsMenu lang={lang} /><CustomerExtras lang={lang} banner={false} topButton={false} toasts />
             </div>
@@ -2357,9 +2361,10 @@ export default function CustomerHome() {
           </Suspense>
         )}
       </AnimatePresence>, document.body)}
+      <ProductGuide role="guest" autoOffer={false} />
       {createPortal(      <nav className="pxn" aria-label={lang === 'mr' ? 'द्रुत क्रिया' : 'Quick actions'}>
-          <button type="button" className="pxn-i" onClick={() => chooseLang(lang === 'en' ? 'mr' : 'en')} aria-label={lang === 'en' ? 'मराठी' : 'English'}>
-            <Languages size={20} strokeWidth={1.8} /><span>{lang === 'en' ? 'मराठी' : 'English'}</span>
+          <button type="button" className={`pxn-i${view === 'map' ? ' on' : ''}`} onClick={() => { setView('map'); setTimeout(() => { try { document.querySelector('.pxh-seg')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch { /* ignore */ } }, 60); }} aria-label={tr.map}>
+            <MapIcon size={20} strokeWidth={1.8} /><span>{tr.map}</span>
           </button>
           <button type="button" className="pxn-i pxn-scan" onClick={() => setScanning(true)} aria-label="Scan table QR">
             <ScanLine size={22} strokeWidth={2} /><span>{lang === 'mr' ? 'स्कॅन' : 'Scan'}</span>
