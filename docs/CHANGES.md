@@ -406,3 +406,9 @@ Tests: 46 backend checks (fake DB) and a browser run on Customer Home against a 
 - Removed the top bar (language, Scan, Offers) and the heading/live-count lines under the logo.
 - New floating glass bottom navigation (rendered into document.body so it stays fixed): language toggle, Scan (gold, centre), Offers with count badge.
 - Search now sticks at the very top; the logo card leads the page.
+
+## Deploy 67 — Compact booking screens + tenant opening hours
+- Waitlist / Reserve a table / Schedule a pickup screens: icon now sits beside the title, smaller identity card, one-row party size, tighter spacing.
+- Reservation date is a 14-day strip (replaces the native date box). When the owner has confirmed opening hours ("Show on guest directory"), weekly off days show as Closed and cannot be chosen, and time slots are generated from that day's opening hours (30 min, last slot 45 min before closing; today's slots need 45 min lead). Pickup slots stay inside opening hours; a closed day / temporary closure / after-closing shows a message instead of slots.
+- Tenants without confirmed hours keep the previous Lunch/Dinner slots.
+- Backend: `GET /api/tenant/:id` now includes `hours` (weekday, weekend, closedDays, temporarilyClosed) only when the owner turned on showOnListing. Not enforced server-side yet.

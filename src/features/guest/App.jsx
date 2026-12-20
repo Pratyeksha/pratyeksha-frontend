@@ -195,6 +195,23 @@ const PX = {
 const maskGuestPhone = (p) => (p && p.length >= 4 ? `+91 ••••••${p.slice(-4)}` : '');
 
 /** Name + mobile collection. A remembered guest sees a welcome-back card instead of the form. */
+/* ── Booking hours (IST). `hours` arrives with the tenant only when the owner confirmed them; null means "unknown, keep the generic slots". ── */
+const _hhmm = (v) => { const m = /^(\d{1,2}):(\d{2})$/.exec(String(v || '').trim()); return m && +m[1] < 24 && +m[2] < 60 ? +m[1] * 60 + +m[2] : null; };
+const istToday = () => new Date(Date.now() + 330 * 60000).toISOString().split('T')[0];
+/* → { closed:true } | { o, c } in minutes for that IST date (c > o; an overnight window is cut at midnight) | null when no usable hours. */
+const bookingWindow = (hours, dateStr) => {
+  if (!hours || typeof hours !== 'object' || !dateStr) return null;
+  const day = new Date(`${dateStr}T12:00:00+05:30`).getUTCDay();
+  if (Array.isArray(hours.closedDays) && hours.closedDays.includes(day)) return { closed: true };
+  if (hours.temporarilyClosed === true && dateStr === istToday()) return { closed: true };
+  const blk = day >= 1 && day <= 5 ? hours.weekday : hours.weekend;
+  const o = _hhmm(blk?.open), c0 = _hhmm(blk?.close);
+  if (o == null || c0 == null) return null;
+  const c = c0 > o ? c0 : 1440; // overnight: bookable until midnight
+  return { o, c };
+};
+const fmtMin = (m) => { const h = Math.floor(m / 60) % 24, mi = m % 60; return `${h % 12 === 0 ? 12 : h % 12}:${String(mi).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`; };
+
 const GuestIdentityBlock = ({ language, info, onName, onPhone, locked, onForget }) => {
   const mr = language === 'mr';
   const label = { fontSize: '0.54rem', color: 'rgba(211,191,162,0.72)', fontWeight: 800, letterSpacing: '2px', display: 'block', marginBottom: 10, textTransform: 'uppercase', textAlign: 'left' };
@@ -205,13 +222,13 @@ const GuestIdentityBlock = ({ language, info, onName, onPhone, locked, onForget 
 
   if (locked && info.name && info.phone?.length === 10) {
     return (
-      <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} style={{ display: 'flex', alignItems: 'center', gap: 14, padding: '16px 18px', marginBottom: 22, borderRadius: 22, background: PX.card, border: `1px solid ${PX.line}`, boxShadow: PX.shadow, textAlign: 'left' }}>
-        <div style={{ width: 48, height: 48, borderRadius: 16, flexShrink: 0, background: PX.gold, color: '#14110c', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: PX.serif, fontWeight: 700, fontSize: '1.3rem' }}>
+      <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '10px 14px', marginBottom: 14, borderRadius: 18, background: PX.card, border: `1px solid ${PX.line}`, boxShadow: PX.shadow, textAlign: 'left' }}>
+        <div style={{ width: 38, height: 38, borderRadius: 12, flexShrink: 0, background: PX.gold, color: '#14110c', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: PX.serif, fontWeight: 700, fontSize: '1.1rem' }}>
           {info.name.trim().charAt(0).toUpperCase()}
         </div>
         <div style={{ flex: 1, minWidth: 0 }}>
           <div style={{ fontSize: '0.5rem', letterSpacing: 2.5, fontWeight: 800, color: 'rgba(211,191,162,0.65)', textTransform: 'uppercase', marginBottom: 3 }}>{mr ? 'पुन्हा स्वागत' : 'Welcome back'}</div>
-          <div style={{ fontFamily: PX.serif, fontSize: '1.15rem', fontWeight: 700, color: '#f7f3eb', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{info.name}</div>
+          <div style={{ fontFamily: PX.serif, fontSize: '1rem', fontWeight: 700, color: '#f7f3eb', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{info.name}</div>
           <div style={{ fontSize: '0.64rem', color: 'rgba(247,243,235,0.5)', marginTop: 2, letterSpacing: 1 }}>{maskGuestPhone(info.phone)}</div>
         </div>
         <button type="button" onClick={onForget} style={{ background: 'none', border: '1px solid rgba(211,191,162,0.25)', color: '#d3bfa2', borderRadius: 12, padding: '8px 11px', fontSize: '0.58rem', fontWeight: 800, cursor: 'pointer', fontFamily: '-apple-system,BlinkMacSystemFont,Inter,system-ui,sans-serif', whiteSpace: 'nowrap' }}>
@@ -4194,6 +4211,22 @@ if (registrationStep === 'confirm' && waitlistEntry) {
         label: slot.toLocaleTimeString([], { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit', hour12: true })
       });
     }
+    // Keep pickup inside the tenant's confirmed opening hours (and off weekly-off days / temporary closure).
+    const pxHours = restaurantData?.hours || null;
+    let pickupNote = '';
+    if (pxHours && counterMode === 'pickup') {
+      const todayIst = istToday();
+      const win = bookingWindow(pxHours, todayIst);
+      const istMin = (iso) => { const d = new Date(new Date(iso).getTime() + 330 * 60000); return d.getUTCHours() * 60 + d.getUTCMinutes(); };
+      if (win) {
+        if (win.closed) { pickupOptions.length = 0; pickupNote = language === 'mr' ? 'आज बंद आहे — पिकअप उपलब्ध नाही.' : 'Closed today — pickup is not available.'; }
+        else {
+          const keep = pickupOptions.filter(o => { const m = istMin(o.value); return m >= win.o && m <= win.c - 15; });
+          pickupOptions.length = 0; pickupOptions.push(...keep);
+          if (!keep.length) pickupNote = language === 'mr' ? `आजचे पिकअप संपले. वेळ: ${fmtMin(win.o)} – ${fmtMin(win.c % 1440)}` : `No more pickup slots today. Open ${fmtMin(win.o)} – ${fmtMin(win.c % 1440)}.`;
+        }
+      }
+    }
 
 
     return (
@@ -4207,7 +4240,7 @@ if (registrationStep === 'confirm' && waitlistEntry) {
           <span className="pxf-bar-sp" aria-hidden="true" />
         </div>
 
-<div style={{ padding: '28px 22px 40px', maxWidth: '440px', margin: '0 auto', width: '100%' }}>
+<div style={{ padding: '12px 18px 32px', maxWidth: '440px', margin: '0 auto', width: '100%' }}>
   
           {/* Flow header */}
           <div className="pxf-hero">
@@ -4254,10 +4287,10 @@ if (registrationStep === 'confirm' && waitlistEntry) {
               }}>
                 {language === 'mr' ? 'किती जण?' : 'Party Size'}
               </label>
-              <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+              <div style={{ display: 'flex', gap: '8px' }}>
                 {[1, 2, 3, 4, 5, 6].map(n => (
                   <button key={n} type="button" onClick={() => preserveScroll(() => setPartySize(n))} style={{
-                    width: '54px', height: '54px', borderRadius: '16px',
+                    width: '44px', height: '44px', borderRadius: '14px',
                     border: 'none', cursor: 'pointer',
                     fontWeight: '900', fontSize: '1rem',
                     transition: 'all 0.15s',
@@ -4318,6 +4351,7 @@ if (registrationStep === 'confirm' && waitlistEntry) {
         transform: 'translateY(-50%) rotate(90deg)', pointerEvents: 'none'
       }} />
     </div>
+  {pickupNote && <p style={{ margin: '8px 2px 0', fontSize: '0.74rem', color: 'rgba(246,236,216,0.62)' }}>{pickupNote}</p>}
   </div>
 )}
 
@@ -4333,19 +4367,30 @@ if (registrationStep === 'confirm' && waitlistEntry) {
       }}>
         {language === 'mr' ? 'तारीख *' : 'Reservation Date *'}
       </label>
-      <input
-        type="date"
-        value={reservationDate}
-        min={new Date(Date.now() + 330 * 60000).toISOString().split('T')[0]}
-        onChange={e => setReservationDate(e.target.value)}
-        style={{
-          width: '100%', padding: '15px 16px',
-          background: PX.card, border: '1px solid rgba(211,191,162,0.18)',
-          color: '#fff', borderRadius: '16px', fontSize: '0.9rem',
-          outline: 'none', boxSizing: 'border-box', colorScheme: 'dark',
-          fontFamily: '-apple-system,BlinkMacSystemFont,Inter,system-ui,sans-serif', cursor: 'pointer'
-        }}
-      />
+      {(() => {
+        const t0 = istToday();
+        const days = Array.from({ length: 14 }, (_, i) => {
+          const d = new Date(`${t0}T12:00:00+05:30`); d.setUTCDate(d.getUTCDate() + i);
+          const value = d.toISOString().split('T')[0];
+          const w = bookingWindow(restaurantData?.hours, value);
+          const dow = new Date(`${value}T12:00:00+05:30`).getUTCDay();
+          return { value, dow, dom: Number(value.slice(8, 10)), mon: ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][Number(value.slice(5, 7)) - 1], closed: !!w?.closed, i };
+        });
+        const names = language === 'mr' ? ['रवि','सोम','मंगळ','बुध','गुरु','शुक्र','शनि'] : ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+        return (
+          <div className="pxr-days no-scrollbar" role="listbox" aria-label={language === 'mr' ? 'तारीख' : 'Reservation date'}>
+            {days.map(d => (
+              <button key={d.value} type="button" role="option" aria-selected={reservationDate === d.value} disabled={d.closed}
+                className={`pxr-day${reservationDate === d.value ? ' on' : ''}${d.closed ? ' off' : ''}`}
+                onClick={() => preserveScroll(() => { setReservationDate(d.value); setReservationTime(''); })}>
+                <small>{d.i === 0 ? (language === 'mr' ? 'आज' : 'Today') : names[d.dow]}</small>
+                <b>{d.dom}</b>
+                <em>{d.closed ? (language === 'mr' ? 'बंद' : 'Closed') : d.mon}</em>
+              </button>
+            ))}
+          </div>
+        );
+      })()}
     </div>
 
     {/* ── MEAL PERIOD + TIME SLOTS ── */}
@@ -4358,6 +4403,8 @@ if (registrationStep === 'confirm' && waitlistEntry) {
         {language === 'mr' ? 'वेळ *' : 'Time Slot *'}
       </label>
 
+      {!restaurantData?.hours && (
+      <>
       {/* Lunch / Dinner toggle */}
       <div style={{
         display: 'flex', background: PX.card,
@@ -4398,6 +4445,8 @@ if (registrationStep === 'confirm' && waitlistEntry) {
           );
         })}
       </div>
+      </>
+      )}
 
       {/* Time slots — shown based on period */}
       {(() => {
@@ -4407,6 +4456,16 @@ if (registrationStep === 'confirm' && waitlistEntry) {
         const isLunch  = h !== null && h >= 13 && h <= 16;
         const isDinner = h !== null && h >= 19;
         let slots = isLunch ? lunchSlots : isDinner ? dinnerSlots : [];
+        const hasHours = !!restaurantData?.hours;
+        const hw = hasHours ? bookingWindow(restaurantData.hours, reservationDate) : null;
+        const hint = (icon, text) => (
+          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '6px', padding: '14px', color: 'rgba(255,255,255,0.52)', fontSize: '0.74rem', fontWeight: '600', textAlign: 'center' }}>{icon}{text}</div>
+        );
+        if (hasHours) {
+          if (!reservationDate) return hint(<ArrowUp size={14} />, language === 'mr' ? 'आधी तारीख निवडा' : 'Pick a date above');
+          if (hw?.closed) return hint(<Clock3 size={14} />, language === 'mr' ? 'या दिवशी बंद — दुसरी तारीख निवडा' : 'Closed on this day — pick another date');
+          if (hw) { slots = []; for (let m = hw.o; m <= hw.c - 45; m += 30) slots.push(`${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`); }
+        }
 
         // A reservation for today can't be for a time that's already passed (or is
         // about to, with no lead time for the kitchen/floor to prepare) — filter
@@ -4431,7 +4490,7 @@ if (registrationStep === 'confirm' && waitlistEntry) {
 
         if (slots.length === 0) return (
           <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '6px', padding: '18px', color: 'rgba(255,255,255,0.52)', fontSize: '0.72rem', fontWeight: '600', textAlign: 'center' }}>
-            {reservationDate === todayStr && h !== null ? (
+            {hasHours ? (<><Clock3 size={14} />{language === 'mr' ? 'आजसाठी वेळ संपली — दुसरी तारीख निवडा' : 'No slots left today — pick another date'}</>) : reservationDate === todayStr && h !== null ? (
               <>
                 <Clock3 size={14} />
                 {language === 'mr' ? 'आजसाठी ही वेळ संपली आहे — दुसरी निवडा' : "That's passed for today — pick another slot"}
@@ -4446,6 +4505,8 @@ if (registrationStep === 'confirm' && waitlistEntry) {
         );
 
         return (
+          <>
+          {hw && !hw.closed && <p style={{ margin: '0 2px 10px', fontSize: '0.74rem', color: 'rgba(246,236,216,0.55)' }}>{language === 'mr' ? 'खुले' : 'Open'} {fmtMin(hw.o)} – {fmtMin(hw.c % 1440)}</p>}
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '7px' }}>
             {slots.map(slot => {
               const isSelected = reservationTime === slot;
@@ -4454,7 +4515,7 @@ if (registrationStep === 'confirm' && waitlistEntry) {
                   padding: '11px 4px', borderRadius: '13px', border: 'none', cursor: 'pointer',
                   fontWeight: '900', fontSize: '0.68rem',
                   background: isSelected ? 'linear-gradient(135deg,#d3bfa2,#bda88a)' : '#121212',
-                  color: isSelected ? '#0c0c0c' : 'rgba(255,255,255,0.2)',
+                  color: isSelected ? '#0c0c0c' : 'rgba(246,236,216,0.7)',
                   outline: isSelected ? 'none' : '1px solid rgba(211,191,162,0.07)',
                   transition: 'all 0.15s',
                   transform: isSelected ? 'scale(1.04)' : 'scale(1)'
@@ -4464,6 +4525,7 @@ if (registrationStep === 'confirm' && waitlistEntry) {
               );
             })}
           </div>
+          </>
         );
       })()}
     </div>
@@ -4477,10 +4539,10 @@ if (registrationStep === 'confirm' && waitlistEntry) {
       }}>
         {language === 'mr' ? 'किती जण?' : 'Party Size'}
       </label>
-      <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+      <div style={{ display: 'flex', gap: '8px' }}>
         {[1, 2, 3, 4, 5, 6].map(n => (
           <button key={n} type="button" onClick={() => preserveScroll(() => setPartySize(n))} style={{
-            width: '54px', height: '54px', borderRadius: '16px',
+            width: '44px', height: '44px', borderRadius: '14px',
             border: 'none', cursor: 'pointer',
             fontWeight: '900', fontSize: '1rem', transition: 'all 0.15s',
             background: partySize === n ? 'linear-gradient(135deg,#d3bfa2,#bda88a)' : '#121212',

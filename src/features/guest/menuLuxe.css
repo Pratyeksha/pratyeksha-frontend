@@ -23,3 +23,18 @@
 .pxi-top1 b{color:#f6ecd8;font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 @keyframes pxiGrow{from{transform:scaleX(0)}to{transform:scaleX(1)}}
 @media(prefers-reduced-motion:reduce){.pxi-bar span{animation:none}}
+
+/* ---- Waitlist / Reserve / Pickup screens: compact, icon beside the title ---- */
+:root .pxf-hero{display:grid;grid-template-columns:auto 1fr;align-items:center;column-gap:12px;padding:2px 2px 14px}
+:root .pxf-ico{width:42px;height:42px;margin:0;box-shadow:0 8px 18px -10px rgba(211,191,162,.6)}
+:root .pxf-ico svg{width:20px;height:20px}
+:root .pxf-hero h1{margin:0;font-size:clamp(23px,6.8vw,28px);line-height:1.1}
+:root .pxf-hero p{grid-column:1/-1;margin:8px 0 0;font-size:13.5px;line-height:1.45;max-width:none}
+.pxr-days{display:flex;gap:8px;overflow-x:auto;margin:0 -18px;padding:2px 18px 4px;scroll-snap-type:x proximity}
+.pxr-day{flex:none;scroll-snap-align:start;width:58px;padding:8px 0 7px;border-radius:16px;border:1px solid rgba(211,191,162,.12);background:#121212;color:rgba(246,236,216,.7);display:grid;gap:3px;justify-items:center;cursor:pointer;font-family:-apple-system,system-ui,sans-serif}
+.pxr-day small{font-size:10.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;opacity:.75}
+.pxr-day b{font-size:19px;line-height:1;font-weight:700;color:#f6ecd8;font-variant-numeric:tabular-nums}
+.pxr-day em{font-style:normal;font-size:10px;font-weight:600;opacity:.6}
+.pxr-day.on{background:linear-gradient(135deg,#f1e3c6,#d3bfa2 55%,#b99a6a);border-color:transparent;color:#1a140a}
+.pxr-day.on b{color:#1a140a}
+.pxr-day.off{opacity:.4;cursor:not-allowed;background:transparent;border-style:dashed}
