@@ -1,0 +1,8 @@
+.px-sh{position:fixed;top:50%;z-index:9100;width:22px;height:64px;margin-top:-32px;padding:0;display:grid;place-items:center;cursor:pointer;color:#d3bfa2;
+  border:1px solid rgba(211,191,162,.4);border-radius:12px;background:linear-gradient(180deg,rgba(40,36,30,.96),rgba(18,16,13,.98));box-shadow:0 8px 22px -8px rgba(0,0,0,.8),inset 0 1px 0 rgba(255,255,255,.08);
+  left:6px;transition:left .32s cubic-bezier(.4,0,.2,1),border-color .2s,box-shadow .2s,background .2s,color .2s}
+.px-sh.open{left:calc(var(--edge) - 11px)}
+.px-sh:hover{border-color:rgba(211,191,162,.85);color:#f3ebdc;box-shadow:0 0 0 3px rgba(211,191,162,.12),0 8px 22px -8px rgba(0,0,0,.8)}
+.px-sh::before{content:'';position:absolute;left:50%;top:9px;width:3px;height:3px;margin-left:-1.5px;border-radius:50%;background:rgba(211,191,162,.55);box-shadow:0 50px 0 rgba(211,191,162,.55)}
+.px-sh:focus-visible{outline:2px solid #d3bfa2;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){.px-sh{transition:none}}

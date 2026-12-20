@@ -440,3 +440,10 @@ Tests: 46 backend checks (fake DB) and a browser run on Customer Home against a 
 - Master-admin sidebar redesigned: warm glow background, larger icon tiles, gold gradient active item with glow, hover slide; logo card replaced.
 - Same cream logo card (real logo image, 42–44px, with a small caption) in operator, owner ("OWNER DASHBOARD") and master ("CONTROL CENTRE").
 - Verified: build passes; Customer Home checked at 390px. Sidebar changes compiled but NOT exercised in a browser (they need sign-in).
+
+## Deploy 70 — Sidebar handle, overlap fix, per-tab tours
+- Removed the separate sidebar toggle buttons (operator header + logo card, owner top bar, master floating/close). One slim pill (`shared/ui/SidebarHandle.jsx`) now sits on the sidebar's right border, vertically centred, and slides the sidebar open/closed on desktop (owner, operator, master). Layout of headers/logo cards is back to the original.
+- Operator bottom-left overlap fixed: the sound control and the "Bills (n)" chip moved to the bottom-right (chip stacked above the sound button) so nothing covers the sidebar's Sign out.
+- Help & Tour moved from a floating button into each sidebar footer (owner desktop + mobile drawer, operator, master). Kitchen, manager and guest keep the floating Help button.
+- Tour every screen: Help & Tour → "Tour this screen" (also in the Ctrl/⌘+K palette for owner/operator, and "Tour this screen" inside every topic). It highlights the tab in the menu, walks the topic's steps over the screen, and adds steps for the tabs/filter/table actually on that screen. Covers every owner, operator and master-admin tab in the guide registry.
+- Verified in a browser: operator at 1440px (handle open/close, no overlap, Billing Hub tour). Owner and master-admin compiled but not exercised in a browser.

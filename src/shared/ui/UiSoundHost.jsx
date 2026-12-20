@@ -10,7 +10,7 @@ export default function UiSoundHost() {
   useEffect(() => subscribeUiSound(setPrefs), []);
   const on = prefs.on && prefs.vol > 0;
   return (
-    <div data-nosound style={{ position: 'fixed', left: 12, bottom: 12, zIndex: 900, display: 'flex', alignItems: 'center', gap: 8 }}>
+    <div data-nosound style={{ position: 'fixed', right: 14, bottom: 'calc(14px + env(safe-area-inset-bottom, 0px))', zIndex: 900, display: 'flex', alignItems: 'center', gap: 8 }}>
       <button type="button" aria-label={on ? 'Sounds on. Tap to adjust' : 'Sounds off. Tap to adjust'} aria-expanded={open}
         onClick={() => setOpen((o) => !o)}
         style={{ width: 38, height: 38, borderRadius: 999, border: '1px solid rgba(211,191,162,.28)', background: 'rgba(20,18,14,.82)', color: on ? '#d3bfa2' : 'rgba(255,255,255,.45)', display: 'grid', placeItems: 'center', cursor: 'pointer', backdropFilter: 'blur(10px)', opacity: open ? 1 : 0.7 }}>

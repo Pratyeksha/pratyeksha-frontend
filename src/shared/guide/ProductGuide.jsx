@@ -25,6 +25,38 @@ const visible = (el) => {
 };
 const findTarget = (sel) => { if (!sel) return null; try { return Array.from(document.querySelectorAll(sel)).find(visible) || null; } catch { return null; } };
 
+
+const CONTENT = { owner: 'main.pown-scrollpane', operator: '.p-dash main', master: '.p-main', kitchen: '.kx-main' };
+const navFor = (role, it) => {
+  if (role === 'owner') return `nav[aria-label="Main"] a[href$="/${it.tab}"]`;
+  if (role === 'operator') return `.p-nav-btn[title="${it.title}"]`;
+  if (role === 'master') return '.p-hubbar button[aria-current], .p-nav-item[aria-current]';
+  return null;
+};
+/* A per-screen tour: the menu entry, the screen, each how-to step, and the controls actually on screen right now. */
+const buildTabTour = (role, it) => {
+  const root = findTarget(CONTENT[role]); const sel = CONTENT[role];
+  const out = [];
+  const nsel = navFor(role, it);
+  out.push({ target: nsel, title: it.title, body: it.summary });
+  const how = (it.steps || []).filter((x) => !/^open /i.test(x));
+  if (how.length) how.forEach((x, n) => out.push({ target: sel, title: how.length > 1 ? `How to use it · ${n + 1}` : 'How to use it', body: x }));
+  else out.push({ target: sel, title: 'This screen', body: it.summary });
+  if (root) {
+    const q = (s2) => Array.from(root.querySelectorAll(s2)).find(visible);
+    const tl = q('[role="tablist"]'); const inp = q('input[type="search"],input[type="month"],input[type="date"],select');
+    const tb = q('table');
+    const mark = (el, key) => { if (!el) return null; el.setAttribute('data-guide-tmp', key); return `[data-guide-tmp="${key}"]`; };
+    document.querySelectorAll('[data-guide-tmp]').forEach((e) => e.removeAttribute('data-guide-tmp'));
+    if (tl) out.push({ target: mark(tl, 'tl'), title: 'Switch views', body: 'These tabs switch between the views inside this screen.' });
+    if (inp) out.push({ target: mark(inp, 'in'), title: 'Pick or filter', body: 'Use this to choose the period or narrow what is shown below.' });
+    if (tb) out.push({ target: mark(tb, 'tb'), title: 'The detail table', body: 'The detailed rows are here. On a phone, scroll sideways to see every column.' });
+  }
+  if (it.tip) out.push({ target: sel, title: 'Good to know', body: it.tip });
+  out.push({ title: 'Need this again?', body: 'Open Help & Tour any time and pick “Tour this screen”, or press ? on the keyboard.' });
+  return out;
+};
+
 function Tour({ role, steps, onNavigate, onClose }) {
   const [i, setI] = useState(0);
   const [rect, setRect] = useState(null);
@@ -72,7 +104,8 @@ function Tour({ role, steps, onNavigate, onClose }) {
   const small = vp.w < 640;
   const pad = 8;
   const style = {};
-  if (rect && !small) {
+  if (rect && !small && rect.height > vp.h * 0.6) { style.left = Math.max(12, Math.min(vp.w / 2 - 170, vp.w - 352)); style.bottom = 24; }
+  else if (rect && !small) {
     const cw = 340; const below = vp.h - rect.bottom; const right = vp.w - rect.right;
     if (right > cw + 24) { style.left = rect.right + 16; style.top = Math.max(12, Math.min(rect.top, vp.h - 260)); }
     else if (below > 240) { style.left = Math.max(12, Math.min(rect.left, vp.w - cw - 12)); style.top = rect.bottom + 14; }
@@ -101,7 +134,7 @@ function Tour({ role, steps, onNavigate, onClose }) {
     </div>, document.body);
 }
 
-function Center({ guide, seen, onSeen, onNavigate, onTour, onClose, initialQuery }) {
+function Center({ guide, seen, onSeen, onNavigate, onTour, onTabTour, currentTab, onClose, initialQuery }) {
   const [q, setQ] = useState(initialQuery || '');
   const [open, setOpen] = useState(null);
   const inp = useRef(null);
@@ -124,6 +157,7 @@ function Center({ guide, seen, onSeen, onNavigate, onTour, onClose, initialQuery
     }).filter(Boolean).sort((a, b) => b.score - a.score).map((x) => x.it);
   }, [q, all]);
 
+  const here = currentTab ? all.find((x) => x.tab === currentTab) : null;
   const total = all.length; const done = all.filter((x) => seen.includes(x.id)).length;
   const show = (it) => { setOpen(it); onSeen(it.id); };
   const go = (it) => { onClose(); if (it.tab && onNavigate) onNavigate(it.tab); };
@@ -149,7 +183,8 @@ function Center({ guide, seen, onSeen, onNavigate, onTour, onClose, initialQuery
             <p className="pgd-lead">{open.summary}</p>
             {open.steps?.length > 0 && <ol className="pgd-steps">{open.steps.map((s, n) => <li key={n}><i>{n + 1}</i><span>{s}</span></li>)}</ol>}
             {open.tip && <div className="pgd-tipbox"><Lightbulb size={15} /><span>{open.tip}</span></div>}
-            {open.tab && <button type="button" className="pgd-btn pgd-wide" onClick={() => go(open)}>Take me there</button>}
+            {open.tab && <button type="button" className="pgd-btn pgd-wide" onClick={() => onTabTour(open)}>Tour this screen</button>}
+            {open.tab && <button type="button" className="pgd-btn pgd-btn-s pgd-wide" style={{ marginTop: 8 }} onClick={() => go(open)}>Just take me there</button>}
           </div>
         ) : (
           <div className="pgd-body">
@@ -159,6 +194,13 @@ function Center({ guide, seen, onSeen, onNavigate, onTour, onClose, initialQuery
                 : <div className="pgd-empty">Nothing matches “{q}”. Try a shorter word, or contact support from the Help page.</div>
             ) : (
               <>
+                {here && (
+                  <button type="button" className="pgd-tour-card" onClick={() => onTabTour(here)}>
+                    <span className="pgd-tour-ic"><Compass size={18} /></span>
+                    <span><b>Tour this screen</b><small>{here.title}: what it does and how to use it</small></span>
+                    <ChevronRight size={18} />
+                  </button>
+                )}
                 <button type="button" className="pgd-tour-card" onClick={onTour}>
                   <span className="pgd-tour-ic"><Play size={18} /></span>
                   <span><b>Take a Product Tour</b><small>A 1-minute guided walkthrough of this app</small></span>
@@ -181,19 +223,31 @@ function Center({ guide, seen, onSeen, onNavigate, onTour, onClose, initialQuery
     </div>, document.body);
 }
 
-export default function ProductGuide({ role, onNavigate, enabled = true, launcher = true, autoOffer = true }) {
+export default function ProductGuide({ role, onNavigate, enabled = true, launcher = true, autoOffer = true, currentTab = null }) {
   const guide = GUIDES[role];
   const [mode, setMode] = useState(null); // null | 'center' | 'tour'
+  const [steps, setSteps] = useState(null);
   const [query, setQuery] = useState('');
   const [offer, setOffer] = useState(false);
   const [seen, setSeen] = useState(() => store.get(role).seen || []);
 
-  const close = useCallback(() => setMode(null), []);
+  const close = useCallback(() => { setMode(null); setSteps(null); }, []);
+  const tabTour = useCallback((it) => {
+    if (!it) return;
+    setMode(null);
+    if (it.tab && onNavigate && it.tab !== currentTab) onNavigate(it.tab);
+    setTimeout(() => { setSteps(buildTabTour(role, it)); setMode('tour'); }, it.tab !== currentTab ? 600 : 80);
+  }, [role, onNavigate, currentTab]);
+  const tabTourRef = useRef(tabTour); tabTourRef.current = tabTour;
   const onSeen = useCallback((id) => setSeen((s) => { if (s.includes(id)) return s; const n = [...s, id]; store.set(role, { ...store.get(role), seen: n }); return n; }), [role]);
 
   useEffect(() => {
     if (!enabled) return undefined;
-    const h = (e) => { const d = e.detail || {}; setOffer(false); setQuery(d.query || ''); setMode(d.tour ? 'tour' : 'center'); };
+    const h = (e) => {
+      const d = e.detail || {}; setOffer(false); setQuery(d.query || '');
+      if (d.tab || d.title) { const it = GUIDES[role]?.sections.flatMap((x) => x.items).find((x) => (d.tab ? x.tab === d.tab : x.title === d.title)); if (it) { tabTourRef.current(it); return; } }
+      setSteps(null); setMode(d.tour ? 'tour' : 'center');
+    };
     window.addEventListener(EVT, h);
     const k = (e) => {
       if (e.key !== '?' || e.ctrlKey || e.metaKey || e.altKey) return;
@@ -202,7 +256,7 @@ export default function ProductGuide({ role, onNavigate, enabled = true, launche
     };
     window.addEventListener('keydown', k);
     return () => { window.removeEventListener(EVT, h); window.removeEventListener('keydown', k); };
-  }, [enabled]);
+  }, [enabled, role]);
 
   useEffect(() => {
     if (!enabled || !autoOffer) return undefined;
@@ -227,8 +281,8 @@ export default function ProductGuide({ role, onNavigate, enabled = true, launche
             <CircleHelp size={17} /><span>Help</span>
           </button>
         </>, document.body)}
-      {mode === 'center' && <Center guide={guide} seen={seen} onSeen={onSeen} onNavigate={onNavigate} initialQuery={query} onClose={close} onTour={() => setMode('tour')} />}
-      {mode === 'tour' && <Tour role={role} steps={guide.tour} onNavigate={onNavigate} onClose={close} />}
+      {mode === 'center' && <Center guide={guide} seen={seen} onSeen={onSeen} onNavigate={onNavigate} initialQuery={query} onClose={close} currentTab={currentTab} onTabTour={tabTour} onTour={() => { setSteps(null); setMode('tour'); }} />}
+      {mode === 'tour' && <Tour key={steps ? 'tab' : 'mod'} role={role} steps={steps || guide.tour} onNavigate={onNavigate} onClose={close} />}
     </>
   );
 }

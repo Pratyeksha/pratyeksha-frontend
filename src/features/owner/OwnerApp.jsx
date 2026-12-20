@@ -31,7 +31,8 @@ import { PxAuthShell, PxCard, PxField, PxButton, PxLink, PxDivider, PxAlert, PxS
 import { API_BASE_URL } from '../../shared/lib/apiBase.js';
 import TwoFactorStep from '../auth/TwoFactorStep.jsx';
 import { isTwoFactorChallenge } from '../auth/twoFactor.js';
-import { PanelLeftClose, PanelLeftOpen } from 'lucide-react';
+import { CircleHelp } from 'lucide-react';
+import SidebarHandle from '../../shared/ui/SidebarHandle.jsx';
 import { Crown as PxCrown, Mail as PxMail, Lock as PxLock, User as PxUser, KeyRound as PxKey, UserPlus as PxUserPlus } from 'lucide-react';
 import {
   LayoutDashboard, TrendingUp, PieChart as PieIcon, UtensilsCrossed, Package, ChefHat,
@@ -1476,6 +1477,7 @@ const Sidebar = () => {
 
       {/* Pinned footer — install / logout, never scrolls */}
       <div style={{ padding: 18, borderTop: `1px solid ${T.border}`, display: 'grid', gap: 10, flexShrink: 0 }}>
+        <button type="button" data-guide="launcher" onClick={() => openGuide({})} className="pown-btn" style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 9, padding: '10px 12px', borderRadius: 12, background: T.primarySoft, border: `1px solid ${T.borderStrong}`, color: T.primary, fontSize: 12.5, fontWeight: 800 }}><CircleHelp size={14} /> Help &amp; Tour</button>
         <InstallAppButton />
         <SupportContact style={{ marginBottom: 0, borderRadius: 12 }} />
         <button type="button" onClick={logout} className="pown-btn" style={{
@@ -1524,6 +1526,7 @@ const MobileDrawer = ({ open, onClose }) => {
           <NavList tenantId={tenantId} compact />
         </nav>
         <div style={{ padding: 16, borderTop: `1px solid ${T.border}`, flexShrink: 0, display: 'grid', gap: 10 }}>
+          <button type="button" onClick={() => openGuide({})} className="pown-btn" style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 9, padding: '10px 12px', borderRadius: 12, background: T.primarySoft, border: `1px solid ${T.borderStrong}`, color: T.primary, fontSize: 12.5, fontWeight: 800 }}><CircleHelp size={14} /> Help &amp; Tour</button>
           <SupportContact style={{ marginBottom: 0 }} />
           <button type="button" onClick={logout} className="pown-btn" style={{
             width: '100%', display: 'flex', alignItems: 'center', gap: 9, padding: '10px 12px',
@@ -1564,7 +1567,7 @@ const BottomNav = ({ onMore }) => {
   );
 };
 
-const TopBar = ({ onMenu, sideOpen, onToggleSide }) => {
+const TopBar = ({ onMenu }) => {
   const { tenantId, connected, setOutlet, authStatus } = useOwner();
   const [groupOutlets, setGroupOutlets] = useState([]);
   useEffect(() => {
@@ -1602,12 +1605,6 @@ const TopBar = ({ onMenu, sideOpen, onToggleSide }) => {
             width: 40, height: 40, flexShrink: 0, borderRadius: 12, background: 'rgba(255,255,255,0.03)',
             border: '1px solid rgba(211,191,162,0.16)', color: T.textHigh, display: 'flex', alignItems: 'center', justifyContent: 'center'
           }}><MenuIcon size={18} /></button>
-        )}
-        {!onMenu && onToggleSide && (
-          <button type="button" onClick={onToggleSide} aria-label={sideOpen ? 'Hide sidebar' : 'Show sidebar'} title={sideOpen ? 'Hide sidebar' : 'Show sidebar'} aria-expanded={!!sideOpen} className="pown-btn" style={{
-            width: 40, height: 40, flexShrink: 0, borderRadius: 12, background: 'rgba(255,255,255,0.03)',
-            border: '1px solid rgba(211,191,162,0.16)', color: T.textHigh, display: 'flex', alignItems: 'center', justifyContent: 'center'
-          }}>{sideOpen ? <PanelLeftClose size={18} /> : <PanelLeftOpen size={18} />}</button>
         )}
         {onMenu && <div style={{ fontFamily: "'Playfair Display', Georgia, serif", fontSize: 17, fontWeight: 700, color: '#f7f3eb', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{current?.label || 'Dashboard'}</div>}
       </div>
@@ -1720,6 +1717,7 @@ const OwnerShell = ({ children }) => {
       display: 'flex', width: '100%', height: '100vh',
       background: 'radial-gradient(1100px 520px at 12% -8%, rgba(211,191,162,0.09), transparent 62%), radial-gradient(900px 480px at 100% 105%, rgba(211,191,162,0.05), transparent 60%), #101012'
     }}>
+      {isDesktop && <SidebarHandle open={sideOpen} onToggle={toggleSide} edge={274} minWidth={1024} />}
       {isDesktop && (
         <div aria-hidden={sideOpen ? undefined : 'true'} style={{ width: sideOpen ? 274 : 0, flexShrink: 0, overflow: 'hidden', transition: 'width .32s cubic-bezier(.4,0,.2,1)', visibility: sideOpen ? 'visible' : 'hidden', transitionProperty: 'width, visibility', transitionDelay: sideOpen ? '0s' : '0s, .32s' }}>
           <div style={{ width: 274, height: '100%' }}><Sidebar /></div>
@@ -1727,7 +1725,7 @@ const OwnerShell = ({ children }) => {
       )}
       {!isDesktop && <MobileDrawer open={drawerOpen} onClose={() => setDrawerOpen(false)} />}
       <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', height: '100%', overflow: 'hidden' }}>
-        <TopBar onMenu={!isDesktop ? () => setDrawerOpen(true) : undefined} sideOpen={sideOpen} onToggleSide={isDesktop ? toggleSide : undefined} />
+        <TopBar onMenu={!isDesktop ? () => setDrawerOpen(true) : undefined} />
         {!isDesktop && (pullDist > 0 || refreshing) && (
           <div style={{
             display: 'flex', justifyContent: 'center', alignItems: 'center',
@@ -4750,12 +4748,12 @@ const OwnerAppInner = () => {
   }, [location.pathname]);
   const navigate = useNavigate();
   const { tenantId: paletteTenant } = useParams();
-  const paletteCommands = useCallback(() => [...NAV_ITEMS.map(i => ({ id: i.key, label: i.label, group: i.group, run: () => navigate(`/owner/${paletteTenant}/${i.key}`) })), { id: 'tour', label: 'Take a Product Tour', group: 'Help', run: () => openGuide({ tour: true }) }], [navigate, paletteTenant]);
+  const paletteCommands = useCallback(() => [...NAV_ITEMS.map(i => ({ id: i.key, label: i.label, group: i.group, run: () => navigate(`/owner/${paletteTenant}/${i.key}`) })), { id: 'tour', label: 'Take a Product Tour', group: 'Help', run: () => openGuide({ tour: true }) }, { id: 'tabtour', label: 'Tour this screen', group: 'Help', run: () => openGuide({ tab: window.location.pathname.split('/')[3] }) }], [navigate, paletteTenant]);
   const guideNav = useCallback((tab) => navigate(`/owner/${paletteTenant}/${tab}`), [navigate, paletteTenant]);
   return (
   <OwnerShell>
     <CommandPalette getCommands={paletteCommands} />
-    <ProductGuide role="owner" onNavigate={guideNav} />
+    <ProductGuide role="owner" onNavigate={guideNav} launcher={false} currentTab={location.pathname.split('/')[3]} />
     <PageTransition pageKey={location.pathname}>
     <Routes location={location}>
       <Route path="dashboard" element={<DashboardPage />} />

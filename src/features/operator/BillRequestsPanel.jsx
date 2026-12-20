@@ -177,7 +177,7 @@ export default function BillRequestsPanel({ tenantId, socket, notify }) {
   return (
     <>
       {list.length > 0 && (
-        <div style={{ position: 'fixed', left: 14, bottom: 'calc(14px + env(safe-area-inset-bottom, 0px))', zIndex: 99990 }}>
+        <div style={{ position: 'fixed', right: 14, bottom: 'calc(66px + env(safe-area-inset-bottom, 0px))', zIndex: 99990 }}>
           {open && (
             <div style={{ marginBottom: 10, width: 'min(340px, calc(100vw - 28px))', background: BG, border: `1px solid ${BORDER}`, borderRadius: 16, padding: 10, boxShadow: '0 18px 50px rgba(0,0,0,0.6)', maxHeight: '60vh', overflowY: 'auto' }}>
               {list.map((r) => (

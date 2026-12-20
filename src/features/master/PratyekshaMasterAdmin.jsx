@@ -33,7 +33,9 @@ import SpoonForkIcon from '../../shared/ui/SpoonForkIcon.jsx';
 import { MaGrid, MaDonut, MaBars, MaColumns, MaInsights } from './masterCharts.jsx';
 import { PxAuthShell, PxCard, PxField, PxButton, PxLink, PxAlert, PxHomeLink, PxSecure } from '../auth/AuthKit.jsx';
 import ProductGuide from '../../shared/guide/ProductGuide.jsx';
-import { PanelLeftClose, PanelLeftOpen } from 'lucide-react';
+import { CircleHelp } from 'lucide-react';
+import { openGuide } from '../../shared/guide/ProductGuide.jsx';
+import SidebarHandle from '../../shared/ui/SidebarHandle.jsx';
 import { ShieldCheck as PxShieldCheck, Hash as PxHash, User as PxUser, Lock as PxLock } from 'lucide-react';
 const Bell = SpoonForkIcon; // crossed spoon & fork instead of the bell
 
@@ -147,15 +149,10 @@ const GLOBAL_CSS = `
   .p-nav-ico { width: 30px; height: 30px; border-radius: 11px; }
   .p-nav-item[aria-current] { background: linear-gradient(135deg, rgba(211,191,162,0.26), rgba(211,191,162,0.05)); box-shadow: 0 10px 24px -14px rgba(211,191,162,0.55), inset 0 1px 0 rgba(255,255,255,0.07); }
   .p-nav-item[aria-current] .p-nav-ico { background: linear-gradient(135deg,#e6d6b8,#b99f78); color: #1a140a; border-color: transparent; }
-  .p-side-close { position:absolute; top:8px; right:8px; width:28px; height:28px; border-radius:9px; border:1px solid rgba(0,0,0,0.1); background:rgba(0,0,0,0.05); color:#4a4338; display:grid; place-items:center; cursor:pointer; }
-  .p-side-close:hover { background:rgba(0,0,0,0.1); }
-  .p-side-fab { display:none; }
   @media (min-width: 769px) {
     .p-sidebar.p-side-hide { margin-left: -268px; opacity: 0; pointer-events: none; visibility: hidden; transition: margin .32s cubic-bezier(.4,0,.2,1), opacity .2s, visibility 0s linear .32s; }
-    .p-side-fab { display:grid; place-items:center; position:fixed; top:16px; left:14px; z-index:150; width:40px; height:40px; border-radius:13px; border:1px solid rgba(211,191,162,0.35); background:rgba(20,18,15,0.9); color:#d3bfa2; cursor:pointer; box-shadow:0 10px 26px -10px rgba(0,0,0,0.8); backdrop-filter:blur(10px); }
-    .p-side-fab:hover { border-color: rgba(211,191,162,0.7); }
   }
-  @media (max-width: 768px) { .p-side-close { display:none; } }
+  @media (max-width: 1100px) and (min-width: 769px) { .px-sh.open { left: 221px; } .p-sidebar.p-side-hide { margin-left: -232px; } }
 
   /* Clients table: columns keep their width from row to row (they used to shift with each row's button count) */
   .p-clients-table { min-width: 480px; }
@@ -1794,8 +1791,8 @@ function PratyekshaMasterAdminInner() {
         </button>
       </div>
 
-      <ProductGuide role="master" onNavigate={navTo} />
-      {sideHidden && <button type="button" className="p-side-fab" onClick={toggleSide} aria-label="Show sidebar" title="Show sidebar"><PanelLeftOpen size={17} /></button>}
+      <ProductGuide role="master" onNavigate={navTo} launcher={false} currentTab={activeSection} />
+      <SidebarHandle open={!sideHidden} onToggle={toggleSide} edge={268} minWidth={769} />
       <div className={`p-backdrop${sidebarOpen ? ' open' : ''}`} onClick={()=>setSidebarOpen(false)} />
 
       {/* ════════ SIDEBAR ════════ */}
@@ -1806,7 +1803,6 @@ function PratyekshaMasterAdminInner() {
           <div style={{ background:'#f7f3eb', borderRadius:14, padding:'9px 12px 8px', display:'flex', flexDirection:'column', gap:5, marginBottom:14, flexShrink:0, boxShadow:'0 8px 22px -8px rgba(0,0,0,0.6)', position:'relative' }}>
             <img src={BRAND_LOGO} alt="Pratyeksha" style={{ width:'100%', maxWidth:196, height:44, objectFit:'contain', objectPosition:'left center', display:'block' }} />
             <div style={{ fontSize:'0.5rem', color:'#6b6b64', fontWeight:800, letterSpacing:'1px' }}>CONTROL CENTRE</div>
-            <button type="button" className="p-side-close" onClick={toggleSide} aria-label="Hide sidebar" title="Hide sidebar"><PanelLeftClose size={15} /></button>
           </div>
 
           {/* Revenue hero */}
@@ -1879,6 +1875,7 @@ function PratyekshaMasterAdminInner() {
           </div>}
           <div style={{ height:1, background:'linear-gradient(90deg, transparent, rgba(211,191,162,0.3), transparent)', margin:'4px 0 10px', flexShrink:0 }} />
           <div style={{ display:'grid', gap:8, flexShrink:0 }}>
+            <button type="button" data-guide="launcher" onClick={() => openGuide({})} style={{ ...ghost, width:'100%', justifyContent:'flex-start', gap:9, padding:'10px 12px', borderRadius:13, color:GOLD, fontWeight:800, border:'1px solid rgba(211,191,162,0.35)', background:'rgba(211,191,162,0.08)' }}><CircleHelp size={14} /> Help &amp; Tour</button>
             <InstallButton />
             <div style={{ display:'flex', alignItems:'center', gap:10, padding:'8px 8px 8px 9px', borderRadius:14, background:'rgba(255,255,255,0.035)', border:`1px solid ${LINE}` }}>
               <div style={{ width:32, height:32, borderRadius:10, background:'rgba(211,191,162,0.12)', border:'1px solid rgba(211,191,162,0.4)', color:'#d3bfa2', display:'grid', placeItems:'center', fontWeight:800, fontSize:13, flexShrink:0 }}>{String((access && access.name) || 'M').trim().charAt(0).toUpperCase()}</div>

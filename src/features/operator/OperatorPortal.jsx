@@ -3,6 +3,7 @@ import RollText from '../../shared/ui/RollText.jsx';
 import { askConfirm } from '../../shared/ui/askConfirm.jsx';
 import { announce, useStaffA11y } from '../../shared/lib/a11y.js';
 import CommandPalette from '../../shared/ui/CommandPalette.jsx';
+import SidebarHandle from '../../shared/ui/SidebarHandle.jsx';
 import ProductGuide, { openGuide } from '../../shared/guide/ProductGuide.jsx';
 import SupportContact from '../auth/SupportContact.jsx';
 import axios from 'axios';
@@ -37,7 +38,7 @@ import { motion, AnimatePresence, MotionConfig } from 'motion/react'; // the rea
 // before it is placed in a string that is later assigned to innerHTML, or `<img onerror=...>` in a vendor / staff / address field would run.
 
 
-import { UtensilsCrossed, ReceiptIndianRupee, BarChart3, ClipboardList, FileClock, UserRoundCog, CheckCircle2, MessageSquare, Sparkles, AlertTriangle, CookingPot, Layers, Calendar, ChevronLeft, ChevronRight, User, ShieldCheck, Zap, ShoppingBag, X, ChefHat, Users, UserCheck, Hash, TableProperties, ArrowRightCircle, CircleDot, Droplets, IceCream, Package2, Citrus, Droplet, Wind, Milk, Candy, Box, CalendarClock, Star, Wallet, FileText, AlignJustify, PanelLeftClose, PanelLeftOpen, Package, Tag, Megaphone, Crown, AlertCircle, ShoppingCart, Copy, Wrench, IndianRupee } from 'lucide-react';
+import { UtensilsCrossed, ReceiptIndianRupee, BarChart3, ClipboardList, FileClock, UserRoundCog, CheckCircle2, MessageSquare, Sparkles, AlertTriangle, CookingPot, Layers, Calendar, ChevronLeft, ChevronRight, User, ShieldCheck, Zap, ShoppingBag, X, ChefHat, Users, UserCheck, Hash, TableProperties, ArrowRightCircle, CircleDot, Droplets, IceCream, Package2, Citrus, Droplet, Wind, Milk, Candy, Box, CalendarClock, Star, Wallet, FileText, AlignJustify, CircleHelp, Package, Tag, Megaphone, Crown, AlertCircle, ShoppingCart, Copy, Wrench, IndianRupee } from 'lucide-react';
 import { BASE_URL, OpBars, OpDonut, OpVisualGrid, asArr, billFinalAmount, rollupByDate, styles } from './operatorShared.jsx';
 import PendingTab from './tabs/PendingTab.jsx';
 import DaycloseTab from './tabs/DaycloseTab.jsx';
@@ -140,7 +141,7 @@ axios.interceptors.response.use(
 // What the guest pays on the bill split into its parts (for the on-screen rows): food, service charge, GST, total.
 
 
-const getPaletteCommands = () => [...Array.from(document.querySelectorAll('nav button.p-nav-btn')).map((b, i) => ({ id: `t${i}`, label: b.getAttribute('title') || b.textContent.trim(), group: 'Tab', run: () => b.click() })).filter(c => c.label), { id: 'tour', label: 'Take a Product Tour', group: 'Help', run: () => openGuide({ tour: true }) }];
+const getPaletteCommands = () => [...Array.from(document.querySelectorAll('nav button.p-nav-btn')).map((b, i) => ({ id: `t${i}`, label: b.getAttribute('title') || b.textContent.trim(), group: 'Tab', run: () => b.click() })).filter(c => c.label), { id: 'tour', label: 'Take a Product Tour', group: 'Help', run: () => openGuide({ tour: true }) }, { id: 'tabtour', label: 'Tour this screen', group: 'Help', run: () => openGuide({ title: document.querySelector('.p-nav-btn[aria-current]')?.getAttribute('title') }) }];
 
 const OperatorPortalInner = () => {
   useStaffA11y();
@@ -2345,7 +2346,7 @@ const renderMonthHeatmap = () => {
   return (
     <div style={styles.dashboard} className="p-dash">
       <CommandPalette getCommands={getPaletteCommands} placeholder="Jump to a tab…" />
-      <ProductGuide role="operator" onNavigate={(t) => setActiveTab(t)} />
+      <ProductGuide role="operator" onNavigate={(t) => setActiveTab(t)} launcher={false} currentTab={activeTab} />
       <BillRequestsPanel tenantId={tenantId} socket={socket} notify={showNotif} />
       {/* RESERVATION / PICKUP CALL-OUT ALERTS — stay on screen until the operator clicks the cross */}
       {callAlerts.length > 0 && (
@@ -2459,6 +2460,7 @@ const renderMonthHeatmap = () => {
   />
 )}
  
+<SidebarHandle open={!sideHidden} onToggle={toggleSide} edge={284} />
 <aside style={styles.sidebar} className={`p-sidebar ${sidebarOpen ? 'p-sidebar-open' : ''}${sideHidden ? ' p-side-hide' : ''}`} aria-hidden={sideHidden ? 'true' : undefined}>
  
   {/* ── Logo / Brand block ── */}
@@ -2471,7 +2473,7 @@ const renderMonthHeatmap = () => {
     <div style={{display:'flex',alignItems:'center',gap:'11px',marginBottom:'18px'}}>
       <div style={{ background:'#f7f3eb', borderRadius:10, padding:'7px 10px 6px', display:'flex', flexDirection:'column', gap:4, width:'100%', maxWidth:'205px', boxSizing:'border-box', overflow:'hidden', alignItems:'flex-start' }}>
         <img src="/pratyeksha-logo.png" alt="Pratyeksha" style={{ width:'100%', maxWidth:'184px', height:'42px', objectFit:'contain', objectPosition:'left center', display:'block' }} />
-        <div style={{fontSize:'0.5rem',color:'#6b6b64',fontWeight:'800',letterSpacing:'1px',display:'flex',alignItems:'center',justifyContent:'space-between'}}><span>OPERATOR TERMINAL</span><button type="button" className="p-side-close" onClick={toggleSide} aria-label="Hide sidebar" title="Hide sidebar"><PanelLeftClose size={14}/></button></div>
+        <div style={{fontSize:'0.5rem',color:'#6b6b64',fontWeight:'800',letterSpacing:'1px'}}>OPERATOR TERMINAL</div>
       </div>
     </div>
  
@@ -2617,6 +2619,7 @@ const renderMonthHeatmap = () => {
         <div style={{fontSize:'0.52rem',color:'#969696',fontWeight:'700',marginTop:'1px'}}>Session active</div>
       </div>
     </div>
+    <button type="button" data-guide="launcher" onClick={() => openGuide({})} style={{width:'100%',padding:'10px',marginBottom:'10px',display:'flex',alignItems:'center',justifyContent:'center',gap:'8px',background:'rgba(211,191,162,0.08)',border:'1px solid rgba(211,191,162,0.3)',color:'#d3bfa2',borderRadius:'11px',fontWeight:800,fontSize:'0.62rem',letterSpacing:'1.2px',cursor:'pointer'}}><CircleHelp size={14}/> HELP &amp; TOUR</button>
     <SupportContact />
     <button type="button" onClick={handleLogout} className="p-logout-btn" style={{
       width:'100%',padding:'10px',background:'transparent',
@@ -2635,9 +2638,6 @@ const renderMonthHeatmap = () => {
 <main style={styles.mainContent}>
 <header style={styles.topHeader} className="p-top-header">
  
-  <button type="button" className="p-side-toggle" onClick={toggleSide} aria-label={sideHidden ? 'Show sidebar' : 'Hide sidebar'} title={sideHidden ? 'Show sidebar' : 'Hide sidebar'} aria-expanded={!sideHidden}>
-    {sideHidden ? <PanelLeftOpen size={16}/> : <PanelLeftClose size={16}/>}
-  </button>
   {/* Hamburger */}
   <button type="button" className="p-hamburger" onClick={()=>setSidebarOpen(true)} style={{
     display:'none',background:'transparent',border:'1px solid rgba(211,191,162,0.16)',color:'#d3bfa2',
@@ -5105,13 +5105,10 @@ section[style*="overflow-y: auto"]>*{animation:pxOpRise .35s ease both;}
 @media (prefers-reduced-motion:reduce){section[style*="overflow-y: auto"]>*{animation:none;}.p-nav-btn:hover{transform:none;}}
 .p-sidebar-nav-fade{}
 .p-sidebar{transition:margin .32s cubic-bezier(.4,0,.2,1),opacity .24s;}
-.p-side-toggle{display:none;align-items:center;justify-content:center;width:36px;height:36px;flex-shrink:0;border-radius:9px;border:1px solid rgba(211,191,162,0.16);background:transparent;color:#d3bfa2;cursor:pointer;}
-.p-side-close{width:22px;height:22px;border-radius:7px;border:1px solid rgba(0,0,0,.12);background:rgba(0,0,0,.05);color:#4a4338;display:inline-grid;place-items:center;cursor:pointer;padding:0;}
 @media (min-width:1025px){
-  .p-side-toggle{display:inline-flex;}
   .p-sidebar.p-side-hide{margin-left:-284px!important;opacity:0;pointer-events:none;visibility:hidden;transition:margin .32s cubic-bezier(.4,0,.2,1),opacity .2s,visibility 0s linear .32s;}
 }
-@media (max-width:1024px){.p-side-close{display:none;}}
+
 @media (max-width:1024px){
   .p-sidebar{margin:0!important;border-radius:0 24px 24px 0!important;}
   .p-top-header .p-eyebrow{display:none;}
