@@ -265,3 +265,15 @@
 .pxh-lang{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 12px;border-radius:99px;border:1px solid rgba(211,191,162,.28);background:rgba(255,255,255,.05);color:#d3bfa2;font:700 12px/1 -apple-system,system-ui,sans-serif;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .pxh-lang:active{transform:scale(.96)}
 :root .pxn-i.on{color:#d3bfa2;background:rgba(211,191,162,.12)}
+:root .pxb-logocard{padding:0!important;overflow:hidden;background:#f5f0e8!important;aspect-ratio:1932/666;position:relative}
+:root .pxb-logovid{display:block;width:100%;height:100%;object-fit:cover;pointer-events:none;user-select:none;-webkit-user-select:none}
+/* place screen: compact, service buttons in one row */
+:root .pxd-svc{display:grid!important;grid-auto-flow:column;grid-auto-columns:1fr;grid-template-columns:none!important;gap:8px!important}
+:root .pxd-svc button{flex-direction:column!important;justify-content:center!important;align-items:center!important;gap:6px!important;padding:10px 4px!important;min-height:64px!important;height:auto!important;text-align:center;font:700 11.5px/1.2 var(--ap-font,system-ui)!important}
+:root .pxd-svc button svg:first-child{width:30px!important;height:30px!important;padding:7px}
+:root .pxd-svc button span{flex:none!important;white-space:normal!important;overflow:visible!important;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+:root .pxd-svc button .chv{display:none!important}
+:root .pxd-map{height:clamp(92px,14vh,118px)!important}
+:root .pxd-body{padding:10px 14px 14px!important;gap:8px!important}
+:root .pxd-row{padding:7px 11px!important}
+:root .pxd-act{min-height:40px!important}

@@ -13,7 +13,7 @@ const GOLD = '#d3bfa2';
 const row = { display: 'flex', alignItems: 'center', gap: 12, padding: '12px 14px', borderRadius: 14, border: '1px solid rgba(211,191,162,0.16)', background: 'linear-gradient(160deg, rgba(255,255,255,0.05), rgba(255,255,255,0.015))', color: '#f7f3eb', textDecoration: 'none', fontSize: 13, fontWeight: 600, textAlign: 'left' };
 const ico = { width: 34, height: 34, borderRadius: 10, flexShrink: 0, display: 'grid', placeItems: 'center', background: 'rgba(211,191,162,0.1)', border: '1px solid rgba(211,191,162,0.22)', color: GOLD };
 
-export default function SupportContact({ label = 'Contact Pratyeksha', style }) {
+export default function SupportContact({ label = 'Contact Pratyeksha', style, className }) {
   const [open, setOpen] = useState(false);
   useEffect(() => {
     if (!open) return undefined;
@@ -24,7 +24,7 @@ export default function SupportContact({ label = 'Contact Pratyeksha', style }) 
 
   return (
     <>
-      <button type="button" onClick={() => setOpen(true)} aria-haspopup="dialog" style={{ width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, padding: '10px', marginBottom: 8, borderRadius: 12, cursor: 'pointer', background: 'rgba(211,191,162,0.05)', border: '1px solid rgba(211,191,162,0.16)', color: GOLD, fontSize: '0.62rem', fontWeight: 800, letterSpacing: '1.2px', textTransform: 'uppercase', fontFamily: 'inherit', ...style }}>
+      <button type="button" className={className} onClick={() => setOpen(true)} aria-haspopup="dialog" style={{ width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, padding: '10px', marginBottom: 8, borderRadius: 12, cursor: 'pointer', background: 'rgba(211,191,162,0.05)', border: '1px solid rgba(211,191,162,0.16)', color: GOLD, fontSize: '0.62rem', fontWeight: 800, letterSpacing: '1.2px', textTransform: 'uppercase', fontFamily: 'inherit', ...style }}>
         <LifeBuoy size={13} /> {label}
       </button>
       {open && createPortal(

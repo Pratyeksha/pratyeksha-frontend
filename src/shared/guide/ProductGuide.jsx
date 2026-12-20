@@ -223,7 +223,7 @@ function Center({ guide, seen, onSeen, onNavigate, onTour, onTabTour, currentTab
     </div>, document.body);
 }
 
-export default function ProductGuide({ role, onNavigate, enabled = true, launcher = true, autoOffer = true, currentTab = null }) {
+export default function ProductGuide({ role, onNavigate, enabled = true, launcher = true, autoOffer = true, currentTab = null, side = 'right' }) {
   const guide = GUIDES[role];
   const [mode, setMode] = useState(null); // null | 'center' | 'tour'
   const [steps, setSteps] = useState(null);
@@ -272,12 +272,12 @@ export default function ProductGuide({ role, onNavigate, enabled = true, launche
       {launcher && !mode && createPortal(
         <>
           {offer && (
-            <div className="pgd-offer" role="status">
+            <div className={`pgd-offer${side === 'left' ? ' pgd-l' : ''}`} role="status">
               <b>New here?</b><span>Take a 1-minute tour of this app.</span>
               <div><button type="button" className="pgd-btn" onClick={() => { dismissOffer(); setMode('tour'); }}>Start tour</button><button type="button" className="pgd-ghost" onClick={dismissOffer}>Not now</button></div>
             </div>
           )}
-          <button type="button" data-guide="launcher" className="pgd-fab" aria-label="Help and product guide" onClick={() => { setOffer(false); setQuery(''); setMode('center'); }}>
+          <button type="button" data-guide="launcher" className={`pgd-fab${side === 'left' ? ' pgd-l' : ''}`} aria-label="Help and product guide" onClick={() => { setOffer(false); setQuery(''); setMode('center'); }}>
             <CircleHelp size={17} /><span>Help</span>
           </button>
         </>, document.body)}

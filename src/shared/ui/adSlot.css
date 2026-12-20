@@ -1,0 +1,39 @@
+/* Sponsored cards — premium but always labelled "Sponsored". */
+.px-ad{--g:#d3bfa2;width:100%;max-width:100%;min-width:0;box-sizing:border-box;contain:inline-size;position:relative;display:flex;text-decoration:none;text-align:left;font-family:inherit;overflow:hidden;isolation:isolate;border-radius:20px;transition:transform .25s cubic-bezier(.2,.8,.2,1),box-shadow .25s,border-color .25s;-webkit-tap-highlight-color:transparent}
+.px-ad:active{transform:scale(.985)}
+.px-ad-dark{color:#f6ecd8;background:radial-gradient(120% 140% at 0% 0%,color-mix(in srgb,var(--ac) 22%,transparent),transparent 55%),linear-gradient(135deg,rgba(38,33,26,.97),rgba(15,13,10,.99));border:1px solid rgba(211,191,162,.3);box-shadow:0 18px 40px -22px rgba(0,0,0,.9),0 0 0 1px rgba(255,255,255,.03) inset}
+.px-ad-light{color:#1c1915;background:linear-gradient(135deg,#fffdf9,#f7f1e6);border:1px solid rgba(28,25,21,.14);box-shadow:0 10px 26px -18px rgba(28,25,21,.5)}
+.px-ad::after{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(105deg,transparent 35%,rgba(255,255,255,.09) 50%,transparent 65%);transform:translateX(-120%);animation:pxAdShine 6s ease-in-out 1.2s infinite;pointer-events:none}
+.px-ad-light::after{background:linear-gradient(105deg,transparent 35%,rgba(255,255,255,.7) 50%,transparent 65%)}
+@keyframes pxAdShine{0%,70%{transform:translateX(-120%)}100%{transform:translateX(120%)}}
+a.px-ad:hover{transform:translateY(-2px);border-color:rgba(211,191,162,.6);box-shadow:0 22px 46px -20px rgba(0,0,0,.95),0 0 0 3px rgba(211,191,162,.08)}
+.px-ad-media{flex:none;width:112px;position:relative;overflow:hidden;margin:8px 0 8px 8px;border-radius:14px;background:rgba(255,255,255,.04)}
+.px-ad-compact .px-ad-media{width:84px}
+.px-ad-media img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:transform .6s}
+a.px-ad:hover .px-ad-media img{transform:scale(1.06)}
+.px-ad-media::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,transparent 55%,rgba(0,0,0,.35));pointer-events:none}
+.px-ad-ph{position:absolute;inset:0;display:grid;place-items:center;color:#1a140a;background:linear-gradient(135deg,color-mix(in srgb,var(--ac) 55%,#e6d6b8),var(--ac))}
+.px-ad-body{display:flex;flex-direction:column;justify-content:center;gap:3px;padding:12px 14px;flex:1;min-width:0}
+.px-ad-top{display:flex;align-items:center;gap:8px;min-width:0}
+.px-ad-tag{font-size:9.5px;font-weight:800;letter-spacing:1px;text-transform:uppercase;padding:3px 8px;border-radius:99px;background:rgba(211,191,162,.14);color:var(--g);border:1px solid rgba(211,191,162,.25);flex:none}
+.px-ad-light .px-ad-tag{background:rgba(28,25,21,.07);color:#5f574a;border-color:transparent}
+.px-ad-adv{font-size:11px;opacity:.7;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.px-ad-title{font-size:16px;font-weight:800;line-height:1.25;letter-spacing:-.01em;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.px-ad-compact .px-ad-title{font-size:14.5px}
+.px-ad-text{font-size:12.5px;line-height:1.4;opacity:.72;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.px-ad-cta{align-self:flex-start;margin-top:8px;display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border-radius:99px;font-size:12px;font-weight:800;letter-spacing:.02em;background:linear-gradient(135deg,#ecdcb9,#c6ad84);color:#1a140a;box-shadow:0 8px 18px -8px rgba(211,191,162,.7);transition:gap .2s,box-shadow .2s}
+.px-ad-light .px-ad-cta{background:var(--ac);color:#fff;box-shadow:none}
+a.px-ad:hover .px-ad-cta{gap:10px;box-shadow:0 10px 22px -8px rgba(211,191,162,.9)}
+.px-ad-cta svg{animation:pxAdNudge 2.4s ease-in-out infinite}
+@keyframes pxAdNudge{0%,60%,100%{transform:translate(0,0)}80%{transform:translate(2px,-2px)}}
+.px-ad-category{align-items:center;gap:10px;padding:11px 14px;border-radius:16px}
+.px-ad-pres{font-size:10px;font-weight:800;color:var(--g);text-transform:uppercase;letter-spacing:1.2px;flex:none}
+.px-ad-light .px-ad-pres{color:var(--ac)}
+.px-ad-line{flex:1;min-width:0;font-size:13.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.px-ad-line em{font-style:normal;opacity:.7;font-weight:500}
+.px-ad-go{flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,#ecdcb9,#c6ad84);color:#1a140a}
+.px-ad-light .px-ad-go{background:var(--ac);color:#fff}
+.px-ad-supplier{flex-direction:column;gap:6px;padding:14px;border-top:3px solid var(--ac)}
+.px-ad-supplier .px-ad-top{justify-content:space-between}
+.px-ad-supplier .px-ad-adv{font-size:12px;opacity:.75}
+@media (prefers-reduced-motion:reduce){.px-ad::after,.px-ad-cta svg{animation:none}.px-ad,.px-ad-media img{transition:none}}

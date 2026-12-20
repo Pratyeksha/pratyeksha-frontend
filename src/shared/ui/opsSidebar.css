@@ -1,0 +1,31 @@
+/* Sidebar skin shared by Owner + Master admin — copied from the operator portal sidebar so all three look identical. */
+.ox-aside{background:linear-gradient(180deg,rgba(20,20,20,.94),rgba(9,9,9,.97))!important;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border:1px solid rgba(211,191,162,.16)!important;border-radius:24px;box-shadow:0 24px 60px -24px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.05)!important;display:flex;flex-direction:column;overflow:hidden;font-family:'Inter',-apple-system,BlinkMacSystemFont,sans-serif;color:#d3bfa2}
+.ox-aside button,.ox-aside a{font-family:inherit}
+.ox-brand{padding:28px 22px 20px;border-bottom:1px solid rgba(211,191,162,.06);flex-shrink:0}
+.ox-logo{background:#f7f3eb;border-radius:10px;padding:7px 10px 6px;display:flex;flex-direction:column;gap:4px;width:100%;max-width:205px;box-sizing:border-box;overflow:hidden;align-items:flex-start}
+.ox-logo img{width:100%;max-width:184px;height:42px;object-fit:contain;object-position:left center;display:block}
+.ox-logo div{font-size:.5rem;color:#6b6b64;font-weight:800;letter-spacing:1px}
+.ox-scroll{padding:14px;flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;scrollbar-width:none}
+.ox-scroll::-webkit-scrollbar{display:none}
+.ox-sec{font-size:.44rem;color:#8a8a8a;font-weight:900;letter-spacing:1.8px;padding:10px 8px 6px;text-transform:uppercase;text-align:left}
+.ox-nav{position:relative;display:flex;align-items:center;gap:10px;width:100%;box-sizing:border-box;padding:10px 12px;margin:0 0 2px;border-radius:13px;border:1px solid transparent;background:transparent;color:#969696;font-size:.7rem;font-weight:700;text-align:left;text-decoration:none;cursor:pointer;transition:transform .18s,background .18s,color .18s}
+.ox-nav:hover{background:rgba(255,255,255,.03);color:#b4b4b4;transform:translateX(2px)}
+.ox-nav svg{flex-shrink:0}
+.ox-nav.on,.ox-nav[aria-current="page"]{background:linear-gradient(135deg,rgba(211,191,162,.24),rgba(211,191,162,.08));border-color:rgba(211,191,162,.32);box-shadow:0 8px 20px -12px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.08);color:#d3bfa2;font-weight:900}
+.ox-nav.on::before,.ox-nav[aria-current="page"]::before{content:'';position:absolute;left:0;top:20%;bottom:20%;width:2px;border-radius:2px;background:linear-gradient(180deg,transparent,#d3bfa2,transparent)}
+.ox-nav .ox-lbl{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ox-badge{font-size:.48rem;font-weight:900;min-width:18px;height:18px;border-radius:6px;display:flex;align-items:center;justify-content:center;padding:0 4px;flex-shrink:0;font-family:monospace;background:rgba(255,255,255,.05);color:#9b9b9b;border:1px solid rgba(255,255,255,.06)}
+.ox-nav.on .ox-badge,.ox-nav[aria-current="page"] .ox-badge{background:rgba(211,191,162,.15);color:#d3bfa2;border-color:rgba(211,191,162,.2)}
+.ox-foot{padding:16px;border-top:1px solid rgba(211,191,162,.06);flex-shrink:0;display:grid;gap:10px}
+.ox-card{display:flex;align-items:center;gap:11px;padding:12px 13px;border-radius:11px;background:rgba(211,191,162,.04);border:1px solid rgba(211,191,162,.09)}
+.ox-card-ic{width:32px;height:32px;border-radius:9px;flex-shrink:0;background:linear-gradient(135deg,rgba(211,191,162,.15),rgba(138,112,77,.08));border:1px solid rgba(211,191,162,.2);display:flex;align-items:center;justify-content:center;color:#d3bfa2}
+.ox-card b{display:block;font-size:.68rem;font-weight:900;color:#d3bfa2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-transform:uppercase}
+.ox-card small{display:block;font-size:.52rem;color:#969696;font-weight:700;margin-top:1px}
+.ox-row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.ox-row>*{min-width:0}
+.ox-btn{display:flex;align-items:center;justify-content:center;gap:7px;width:100%;box-sizing:border-box;padding:10px 6px;border-radius:11px;background:rgba(211,191,162,.08);border:1px solid rgba(211,191,162,.3);color:#d3bfa2;font-size:.58rem;font-weight:900;letter-spacing:1px;text-transform:uppercase;cursor:pointer;white-space:nowrap;margin:0}
+.ox-btn:hover{border-color:rgba(211,191,162,.6)}
+.ox-out{width:100%;padding:10px;background:transparent;border:1px solid rgba(255,255,255,.05);color:#8a8a8a;border-radius:9px;font-size:.6rem;font-weight:900;letter-spacing:1px;cursor:pointer;text-transform:uppercase}
+.ox-out:hover{border-color:rgba(211,191,162,.15);color:#b4b4b4}
+.ox-aside .ox-row .ox-contact{margin:0!important;width:100%!important;border-radius:11px!important;padding:10px 6px!important;font-size:.58rem!important;font-weight:900!important;letter-spacing:1px!important;text-transform:uppercase!important;background:rgba(255,255,255,.03)!important;border:1px solid rgba(211,191,162,.18)!important;color:#d3bfa2!important;white-space:nowrap}
+@media (prefers-reduced-motion:reduce){.ox-nav{transition:none}.ox-nav:hover{transform:none}}

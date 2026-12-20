@@ -55,3 +55,8 @@
 .pgd-fab:focus-visible,.pgd-btn:focus-visible,.pgd-row:focus-visible,.pgd-x:focus-visible,.pgd-tour-card:focus-visible{outline:2px solid var(--g);outline-offset:2px}
 @keyframes pgdf{from{opacity:0}to{opacity:1}}@keyframes pgdu{from{transform:translateY(24px);opacity:0}to{transform:none;opacity:1}}
 @media(prefers-reduced-motion:reduce){.pgd-ov,.pgd-sheet,.pgd-tip,.pgd-spot{animation:none;transition:none}}
+
+.pgd-fab{position:fixed!important}
+.pgd-fab.pgd-l,.pgd-offer.pgd-l{right:auto;left:14px}
+.pgd-fab.pgd-l{bottom:calc(20px + env(safe-area-inset-bottom,0px))}
+.pgd-offer.pgd-l{bottom:calc(70px + env(safe-area-inset-bottom,0px))}

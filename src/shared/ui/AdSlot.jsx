@@ -6,6 +6,7 @@
  */
 import React, { useEffect, useRef, useState } from 'react';
 import { API_BASE_URL } from '../lib/apiBase.js';
+import './adSlot.css';
 
 const SLOT_FORMAT = { home_top: 'banner', home_feed: 'sponsored', order_tracking: 'offer', home_category: 'category', owner_dashboard: 'supplier', owner_reports: 'banner', operator_footer: 'banner' };
 
@@ -56,41 +57,47 @@ const tones = {
   dark: { bg: '#1f1f23', fg: '#f4efe6', sub: '#b9b1a3', line: 'rgba(255,255,255,.14)', chip: 'rgba(255,255,255,.09)' }
 };
 
+const Arrow = ({ s = 14 }) => <svg width={s} height={s} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9" /></svg>;
+const Spark = () => <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.5l2.1 5.9 5.9 2.1-5.9 2.1L12 18.5l-2.1-5.9L4 10.5l5.9-2.1z" /></svg>;
+
 /** Preview and live rendering share this. `ad` = { id, title, text, cta, label, color, image, advertiser } */
 export function AdCard({ ad, format, tone = 'light', tenantId = '', preview = false, innerRef }) {
-  const t = tones[tone] || tones.light; const accent = ad.color || '#8a6a3b';
+  const accent = ad.color || '#8a6a3b';
   const Wrap = preview ? 'div' : 'a';
-  const props = preview ? {} : { href: goUrl(ad, tenantId), target: '_blank', rel: 'noopener noreferrer sponsored', 'aria-label': `Sponsored: ${ad.title}${ad.advertiser ? `, by ${ad.advertiser}` : ''}. Opens in a new tab.` };
-  const tag = <span style={{ fontSize: 10, fontWeight: 800, letterSpacing: 0.8, textTransform: 'uppercase', padding: '2px 7px', borderRadius: 99, background: t.chip, color: t.sub }}>Sponsored</span>;
-  const base = { display: 'flex', textDecoration: 'none', color: t.fg, border: `1px solid ${t.line}`, borderRadius: 16, overflow: 'hidden', background: t.bg, textAlign: 'left', fontFamily: 'inherit', minHeight: 44, boxSizing: 'border-box', width: '100%' };
-  const cta = ad.cta ? <span style={{ alignSelf: 'flex-start', marginTop: 8, padding: '7px 14px', borderRadius: 99, background: accent, color: '#fff', fontSize: 12, fontWeight: 700 }}>{ad.cta}</span> : null;
-  const img = ad.image ? <img src={ad.image} alt="" loading="lazy" style={{ width: format === 'banner' ? 120 : 76, objectFit: 'cover', flex: 'none', alignSelf: 'stretch' }} /> : <div aria-hidden="true" style={{ width: 8, flex: 'none', background: accent }} />;
+  const props = preview ? {} : { href: goUrl(ad, tenantId), target: '_blank', rel: 'noopener noreferrer sponsored', 'aria-label': `Sponsored: ${ad.title}${ad.advertiser ? `, by ${ad.advertiser}` : ''}` };
+  const cls = `px-ad px-ad-${tone === 'dark' ? 'dark' : 'light'} px-ad-${format}`;
+  const st = { '--ac': accent };
+  const tag = <span className="px-ad-tag">Sponsored</span>;
   if (format === 'category') {
     return (
-      <Wrap ref={innerRef} {...props} style={{ ...base, alignItems: 'center', gap: 12, padding: '10px 14px' }}>
-        <span style={{ fontSize: 11, fontWeight: 800, color: accent, textTransform: 'uppercase', letterSpacing: 0.6 }}>{ad.label || 'Presented by'}</span>
-        <span style={{ flex: 1, fontSize: 13.5, fontWeight: 700 }}>{ad.title}{ad.text ? <span style={{ fontWeight: 500, color: t.sub }}> · {ad.text}</span> : null}</span>{tag}
+      <Wrap ref={innerRef} {...props} className={cls} style={st}>
+        <span className="px-ad-pres">{ad.label || 'Presented by'}</span>
+        <span className="px-ad-line"><b>{ad.title}</b>{ad.text ? <em> · {ad.text}</em> : null}</span>
+        {tag}<span className="px-ad-go"><Arrow s={13} /></span>
       </Wrap>
     );
   }
   if (format === 'supplier') {
     return (
-      <Wrap ref={innerRef} {...props} style={{ ...base, flexDirection: 'column', gap: 6, padding: 14, borderTop: `3px solid ${accent}` }}>
-        <span style={{ display: 'flex', justifyContent: 'space-between', gap: 8, alignItems: 'center' }}><span style={{ fontSize: 12, color: t.sub, fontWeight: 600 }}>{ad.advertiser}</span>{tag}</span>
-        <span style={{ fontSize: 14.5, fontWeight: 700, lineHeight: 1.3 }}>{ad.title}</span>
-        {ad.text ? <span style={{ fontSize: 12.5, color: t.sub, lineHeight: 1.45 }}>{ad.text}</span> : null}{cta}
+      <Wrap ref={innerRef} {...props} className={cls} style={st}>
+        <span className="px-ad-top"><span className="px-ad-adv">{ad.advertiser}</span>{tag}</span>
+        <b className="px-ad-title">{ad.title}</b>
+        {ad.text ? <span className="px-ad-text">{ad.text}</span> : null}
+        <span className="px-ad-cta">{ad.cta || 'View offer'} <Arrow /></span>
       </Wrap>
     );
   }
   const compact = format === 'offer' || format === 'sponsored';
   return (
-    <Wrap ref={innerRef} {...props} style={{ ...base, alignItems: 'stretch', minHeight: compact ? 64 : 92 }}>
-      {img}
-      <span style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center', padding: compact ? '10px 14px' : '12px 16px', flex: 1, minWidth: 0 }}>
-        <span style={{ display: 'flex', gap: 8, alignItems: 'center', marginBottom: 4 }}>{tag}{ad.advertiser ? <span style={{ fontSize: 11, color: t.sub, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{ad.advertiser}</span> : null}</span>
-        <span style={{ fontSize: compact ? 14 : 15.5, fontWeight: 700, lineHeight: 1.25 }}>{ad.title}</span>
-        {ad.text ? <span style={{ fontSize: 12.5, color: t.sub, lineHeight: 1.4, marginTop: 2 }}>{ad.text}</span> : null}
-        {cta}
+    <Wrap ref={innerRef} {...props} className={`${cls}${compact ? ' px-ad-compact' : ''}`} style={st}>
+      <span className="px-ad-media" aria-hidden="true">
+        {ad.image ? <img src={ad.image} alt="" loading="lazy" /> : <span className="px-ad-ph"><Spark /></span>}
+      </span>
+      <span className="px-ad-body">
+        <span className="px-ad-top">{tag}{ad.advertiser ? <span className="px-ad-adv">{ad.advertiser}</span> : null}</span>
+        <b className="px-ad-title">{ad.title}</b>
+        {ad.text ? <span className="px-ad-text">{ad.text}</span> : null}
+        <span className="px-ad-cta">{ad.cta || 'View offer'} <Arrow /></span>
       </span>
     </Wrap>
   );
@@ -113,7 +120,7 @@ export default function AdSlot({ slot, tenantId = '', city = '', tone = 'light',
     );
   }
   return (
-    <section aria-label={ariaLabel} aria-roledescription={n > 1 ? 'carousel' : undefined} style={{ ...style }}
+    <section aria-label={ariaLabel} aria-roledescription={n > 1 ? 'carousel' : undefined} style={{ minWidth: 0, maxWidth: '100%', ...style }}
       onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)} onFocus={() => setPaused(true)} onBlur={() => setPaused(false)}>
       <div key={cur.id} ref={holder}><AdCard ad={cur} format={format} tone={tone} tenantId={tenantId} /></div>
       {n > 1 && (

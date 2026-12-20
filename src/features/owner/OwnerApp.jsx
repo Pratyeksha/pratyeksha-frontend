@@ -32,6 +32,7 @@ import { API_BASE_URL } from '../../shared/lib/apiBase.js';
 import TwoFactorStep from '../auth/TwoFactorStep.jsx';
 import { isTwoFactorChallenge } from '../auth/twoFactor.js';
 import { CircleHelp } from 'lucide-react';
+import '../../shared/ui/opsSidebar.css';
 import SidebarHandle from '../../shared/ui/SidebarHandle.jsx';
 import { Crown as PxCrown, Mail as PxMail, Lock as PxLock, User as PxUser, KeyRound as PxKey, UserPlus as PxUserPlus } from 'lucide-react';
 import {
@@ -1413,30 +1414,16 @@ const OwnerPageHeader = ({ item }) => (
 );
 
 /** One grouped tab list for desktop sidebar and mobile drawer, so the two can never drift apart. */
-const NavList = ({ tenantId, compact = false }) => (
+const NavList = ({ tenantId }) => (
   <>
     {NAV_GROUPS.map(group => (
-      <div key={group} role="group" aria-label={group}>
-        <div className="pown-nav-group">{group}</div>
+      <div key={group} role="group" aria-label={group} style={{ marginBottom: 6 }}>
+        <div className="ox-sec">{group}</div>
         {NAV_ITEMS.filter(i => i.group === group).map(item => (
-          <NavLink key={item.key} to={`/owner/${tenantId}/${item.key}`} className="pown-nav-link" style={({ isActive }) => ({
-            display: 'flex', alignItems: 'center', gap: 11, padding: compact ? '9px 12px' : '9px 12px', borderRadius: 12,
-            marginBottom: 3, fontSize: compact ? 13.5 : 12.5, fontWeight: 700,
-            border: `1px solid ${isActive ? 'transparent' : 'transparent'}`,
-            background: 'transparent',
-            color: isActive ? '#f7f3eb' : 'rgba(255,255,255,0.58)'
-          })}>
-            {({ isActive }) => (
-              <>
-                {isActive && (
-                  <Motion.span layoutId={compact ? 'owner-nav-pill-drawer' : 'owner-nav-pill'} aria-hidden="true" transition={{ type: 'spring', stiffness: 460, damping: 38 }}
-                    style={{ position: 'absolute', inset: 0, borderRadius: 12, border: '1px solid rgba(211,191,162,0.5)', background: 'linear-gradient(135deg, rgba(211,191,162,0.22), rgba(211,191,162,0.06))', zIndex: 0 }} />
-                )}
-                <item.icon size={16} strokeWidth={2} color={undefined} style={{ position: 'relative' }} />
-                <span style={{ position: 'relative', minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{item.label}</span>
-                {item.badge && <span aria-hidden="true" style={{ position: 'relative', marginLeft: 'auto', width: 6, height: 6, borderRadius: '50%', background: T.primary, flexShrink: 0 }} />}
-              </>
-            )}
+          <NavLink key={item.key} to={`/owner/${tenantId}/${item.key}`} className={({ isActive }) => `ox-nav${isActive ? ' on' : ''}`} title={item.label}>
+            <item.icon size={16} />
+            <span className="ox-lbl">{item.label}</span>
+            {item.badge && <span aria-hidden="true" style={{ width: 6, height: 6, borderRadius: '50%', background: T.primary, flexShrink: 0 }} />}
           </NavLink>
         ))}
       </div>
@@ -1444,96 +1431,62 @@ const NavList = ({ tenantId, compact = false }) => (
   </>
 );
 
-const Sidebar = () => {
+/** One sidebar body for desktop and the mobile drawer — same look as the operator portal. */
+const OwnerSidebarBody = ({ closeBtn }) => {
   const { tenantId, ownerName, logout } = useOwner();
   return (
-    <aside style={{
-      width: 262, flexShrink: 0, margin: 12, marginRight: 0, height: 'calc(100% - 24px)',
-      border: `1px solid ${T.border}`, borderRadius: 24,
-      background: 'linear-gradient(160deg, rgba(255,255,255,0.06), rgba(255,255,255,0.018))',
-      backdropFilter: 'blur(18px)', WebkitBackdropFilter: 'blur(18px)', boxShadow: '0 24px 60px -28px rgba(0,0,0,0.7)',
-      display: 'flex', flexDirection: 'column', overflow: 'hidden'
-    }}>
-      {/* Pinned header — logo + owner chip, never scrolls */}
-      <div style={{ padding: '26px 22px 18px', flexShrink: 0 }}>
-        <div style={{ background: '#f7f3eb', borderRadius: 10, padding: '7px 10px 6px', display: 'flex', flexDirection: 'column', gap: 4, width: '100%', boxSizing: 'border-box', boxShadow: '0 8px 22px -6px rgba(0,0,0,0.5)' }}>
-          <img src={BRAND_LOGO} alt="Pratyeksha" style={{ width: '100%', maxWidth: 184, height: 42, objectFit: 'contain', objectPosition: 'left center', display: 'block' }} />
-          <div style={{ fontSize: '0.5rem', color: '#6b6b64', fontWeight: 800, letterSpacing: '1px' }}>OWNER DASHBOARD</div>
+    <>
+      <div className="ox-brand">
+        <div className="ox-logo" style={{ position: 'relative' }}>
+          <img src={BRAND_LOGO} alt="Pratyeksha" />
+          <div>OWNER DASHBOARD</div>
         </div>
-        {ownerName && (
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 16, padding: '9px 11px', background: 'rgba(255,255,255,0.03)', borderRadius: 11 }}>
-            <div style={{ width: 26, height: 26, borderRadius: '50%', background: T.primarySoft, color: T.primary, fontSize: 11, fontWeight: 800, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-              {ownerName.trim()[0]?.toUpperCase() || 'O'}
-            </div>
-            <div style={{ fontSize: 12, fontWeight: 700, color: T.textHigh, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{ownerName}</div>
-          </div>
-        )}
+        {closeBtn}
       </div>
-
-      {/* Only the tab list scrolls — header and footer stay put */}
-      <nav aria-label="Main" className="pown-scroll pown-scrollpane pown-sidebar-fade" style={{ padding: '0 14px 8px', flex: '1 1 auto', minHeight: 0 }}>
+      <nav aria-label="Main" className="ox-scroll pown-scrollpane">
         <NavList tenantId={tenantId} />
       </nav>
-
-      {/* Pinned footer — install / logout, never scrolls */}
-      <div style={{ padding: 18, borderTop: `1px solid ${T.border}`, display: 'grid', gap: 10, flexShrink: 0 }}>
-        <button type="button" data-guide="launcher" onClick={() => openGuide({})} className="pown-btn" style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 9, padding: '10px 12px', borderRadius: 12, background: T.primarySoft, border: `1px solid ${T.borderStrong}`, color: T.primary, fontSize: 12.5, fontWeight: 800 }}><CircleHelp size={14} /> Help &amp; Tour</button>
-        <InstallAppButton />
-        <SupportContact style={{ marginBottom: 0, borderRadius: 12 }} />
-        <button type="button" onClick={logout} className="pown-btn" style={{
-          width: '100%', display: 'flex', alignItems: 'center', gap: 9, padding: '10px 12px',
-          borderRadius: 12, background: 'transparent', border: `1px solid ${T.border}`, color: T.textMed, fontSize: 12.5, fontWeight: 700
-        }}><LogOut size={14} /> Log out</button>
+      <div style={{ padding: '0 16px 12px', flexShrink: 0 }}><InstallAppButton /></div>
+      <div className="ox-foot">
+        {ownerName && (
+          <div className="ox-card">
+            <div className="ox-card-ic">{ownerName.trim()[0]?.toUpperCase() || 'O'}</div>
+            <div style={{ minWidth: 0, flex: 1 }}><b>{ownerName}</b><small>Session active</small></div>
+          </div>
+        )}
+        <div className="ox-row">
+          <button type="button" data-guide="launcher" className="ox-btn" onClick={() => openGuide({})}><CircleHelp size={13} /> Help &amp; Tour</button>
+          <SupportContact className="ox-contact" label="Contact" style={{ marginBottom: 0 }} />
+        </div>
+        <button type="button" onClick={logout} className="ox-out">Sign out</button>
       </div>
-    </aside>
+    </>
   );
 };
 
+const Sidebar = () => (
+  <aside className="ox-aside" style={{ width: 262, flexShrink: 0, margin: 12, marginRight: 0, height: 'calc(100% - 24px)' }}>
+    <OwnerSidebarBody />
+  </aside>
+);
+
 /** Full-screen slide-in drawer listing every tab — how mobile reaches all 13, not just the bottom-nav 5. */
 const MobileDrawer = ({ open, onClose }) => {
-  const { tenantId, ownerName, logout } = useOwner();
   const location = useLocation();
   useEffect(() => { onClose(); /* eslint-disable-line */ }, [location.pathname]);
-
   return (
     <>
       <div onClick={onClose} style={{
         position: 'fixed', inset: 0, zIndex: 190, background: 'rgba(0,0,0,0.6)',
         opacity: open ? 1 : 0, pointerEvents: open ? 'auto' : 'none', transition: 'opacity .28s ease'
       }} />
-      <div style={{
-        position: 'fixed', top: 0, left: 0, bottom: 0, width: 288, maxWidth: '84vw', zIndex: 195,
-        background: `linear-gradient(180deg, ${T.surfaceRaised} 0%, ${T.bg} 100%)`, borderRight: `1px solid ${T.borderStrong}`,
+      <aside className="ox-aside" aria-label="Menu" style={{
+        position: 'fixed', top: 0, left: 0, bottom: 0, width: 288, maxWidth: '84vw', zIndex: 195, borderRadius: '0 24px 24px 0',
         transform: open ? 'translateX(0)' : 'translateX(-100%)', transition: `transform .32s cubic-bezier(.4,0,.2,1), visibility 0s linear ${open ? '0s' : '.32s'}`,
-        visibility: open ? 'visible' : 'hidden', // a closed drawer's links stayed in the tab order
-        display: 'flex', flexDirection: 'column', boxShadow: open ? '20px 0 60px -20px rgba(0,0,0,0.6)' : 'none'
+        visibility: open ? 'visible' : 'hidden'
       }}>
-        <div style={{ padding: '22px 20px 16px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexShrink: 0 }}>
-          <div style={{ width: 148, height: 54, borderRadius: 14, background: '#f7f3eb', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '5px 12px' }}>
-            <img src={BRAND_LOGO} alt="Pratyeksha" style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
-          </div>
-          <button type="button" onClick={onClose} className="pown-btn" style={{ background: 'transparent', color: T.textLow }}><X size={18} /></button>
-        </div>
-        {ownerName && (
-          <div style={{ margin: '0 16px 8px', display: 'flex', alignItems: 'center', gap: 8, padding: '9px 11px', background: 'rgba(255,255,255,0.03)', borderRadius: 11 }}>
-            <div style={{ width: 24, height: 24, borderRadius: '50%', background: T.primarySoft, color: T.primary, fontSize: 10.5, fontWeight: 800, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-              {ownerName.trim()[0]?.toUpperCase() || 'O'}
-            </div>
-            <div style={{ fontSize: 12, fontWeight: 700 }}>{ownerName}</div>
-          </div>
-        )}
-        <nav aria-label="Main" className="pown-scrollpane pown-sidebar-fade" style={{ padding: '0 14px 8px', flex: '1 1 auto', minHeight: 0 }}>
-          <NavList tenantId={tenantId} compact />
-        </nav>
-        <div style={{ padding: 16, borderTop: `1px solid ${T.border}`, flexShrink: 0, display: 'grid', gap: 10 }}>
-          <button type="button" onClick={() => openGuide({})} className="pown-btn" style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 9, padding: '10px 12px', borderRadius: 12, background: T.primarySoft, border: `1px solid ${T.borderStrong}`, color: T.primary, fontSize: 12.5, fontWeight: 800 }}><CircleHelp size={14} /> Help &amp; Tour</button>
-          <SupportContact style={{ marginBottom: 0 }} />
-          <button type="button" onClick={logout} className="pown-btn" style={{
-            width: '100%', display: 'flex', alignItems: 'center', gap: 9, padding: '10px 12px',
-            borderRadius: 12, background: 'transparent', border: `1px solid ${T.border}`, color: T.textMed, fontSize: 12.5, fontWeight: 700
-          }}><LogOut size={14} /> Log out</button>
-        </div>
-      </div>
+        <OwnerSidebarBody closeBtn={<button type="button" onClick={onClose} aria-label="Close menu" className="pown-btn" style={{ position: 'absolute', top: 12, right: 12, background: 'transparent', color: '#8a8a8a' }}><X size={18} /></button>} />
+      </aside>
     </>
   );
 };

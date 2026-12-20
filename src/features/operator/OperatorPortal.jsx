@@ -2619,8 +2619,10 @@ const renderMonthHeatmap = () => {
         <div style={{fontSize:'0.52rem',color:'#969696',fontWeight:'700',marginTop:'1px'}}>Session active</div>
       </div>
     </div>
-    <button type="button" data-guide="launcher" onClick={() => openGuide({})} style={{width:'100%',padding:'10px',marginBottom:'10px',display:'flex',alignItems:'center',justifyContent:'center',gap:'8px',background:'rgba(211,191,162,0.08)',border:'1px solid rgba(211,191,162,0.3)',color:'#d3bfa2',borderRadius:'11px',fontWeight:800,fontSize:'0.62rem',letterSpacing:'1.2px',cursor:'pointer'}}><CircleHelp size={14}/> HELP &amp; TOUR</button>
-    <SupportContact />
+    <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:'8px',marginBottom:'10px'}}>
+      <button type="button" data-guide="launcher" onClick={() => openGuide({})} style={{width:'100%',padding:'10px 6px',display:'flex',alignItems:'center',justifyContent:'center',gap:'6px',background:'rgba(211,191,162,0.08)',border:'1px solid rgba(211,191,162,0.3)',color:'#d3bfa2',borderRadius:'11px',fontWeight:900,fontSize:'0.58rem',letterSpacing:'1px',cursor:'pointer',whiteSpace:'nowrap'}}><CircleHelp size={13}/> HELP &amp; TOUR</button>
+      <SupportContact label="Contact" className="ox-contact" style={{marginBottom:0}} />
+    </div>
     <button type="button" onClick={handleLogout} className="p-logout-btn" style={{
       width:'100%',padding:'10px',background:'transparent',
       border:'1px solid rgba(255,255,255,0.05)',color:'#8a8a8a',

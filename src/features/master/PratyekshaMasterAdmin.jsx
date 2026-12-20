@@ -35,6 +35,7 @@ import { PxAuthShell, PxCard, PxField, PxButton, PxLink, PxAlert, PxHomeLink, Px
 import ProductGuide from '../../shared/guide/ProductGuide.jsx';
 import { CircleHelp } from 'lucide-react';
 import { openGuide } from '../../shared/guide/ProductGuide.jsx';
+import '../../shared/ui/opsSidebar.css';
 import SidebarHandle from '../../shared/ui/SidebarHandle.jsx';
 import { ShieldCheck as PxShieldCheck, Hash as PxHash, User as PxUser, Lock as PxLock } from 'lucide-react';
 const Bell = SpoonForkIcon; // crossed spoon & fork instead of the bell
@@ -152,6 +153,8 @@ const GLOBAL_CSS = `
   @media (min-width: 769px) {
     .p-sidebar.p-side-hide { margin-left: -268px; opacity: 0; pointer-events: none; visibility: hidden; transition: margin .32s cubic-bezier(.4,0,.2,1), opacity .2s, visibility 0s linear .32s; }
   }
+  .p-sidebar-inner { padding: 0 !important; overflow: hidden; }
+  @media (min-width: 1101px) { .p-sidebar { width: 272px; min-width: 272px; } .p-sidebar.p-side-hide { margin-left: -284px; } }
   @media (max-width: 1100px) and (min-width: 769px) { .px-sh.open { left: 221px; } .p-sidebar.p-side-hide { margin-left: -232px; } }
 
   /* Clients table: columns keep their width from row to row (they used to shift with each row's button count) */
@@ -1292,7 +1295,7 @@ const HubBar = ({ active, onNav }) => {
 const NavGroup = ({ label, ids }) => {
   const mods = useContext(NavAccess);
   if (mods && !ids.some((i) => mods.includes(i))) return null;
-  return <div className="p-nav-group">{label}</div>;
+  return <div className="ox-sec">{label}</div>;
 };
 /* One sidebar entry can stand for a whole hub of related tabs (`ids`); it opens the first one the person may see. */
 const NavItem = ({ id, ids, label, icon:Icon, count, urgent, active, onNav }) => {
@@ -1302,14 +1305,10 @@ const NavItem = ({ id, ids, label, icon:Icon, count, urgent, active, onNav }) =>
     if (!target) return null;
     const isActive = members.includes(active);
     return (
-      <button type="button" onClick={()=>onNav(isActive ? active : target)} className="p-nav-item" aria-current={isActive ? 'page' : undefined}>
-        <span className="p-nav-ico"><Icon size={15} strokeWidth={isActive ? 2.2 : 1.8} /></span>
-        <span style={{ flex:1, minWidth:0, overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>{label}</span>
-        {count !== undefined && count > 0 && (
-          <span style={{ fontSize:10, fontWeight:800, fontFamily:MONO, minWidth:20, textAlign:'center', padding:'2px 7px', borderRadius:99,
-            background: urgent ? 'rgba(211,191,162,0.14)' : 'rgba(255,255,255,0.05)', color: urgent ? '#d3bfa2' : 'rgba(255,255,255,0.6)',
-            border: `1px solid ${urgent ? 'rgba(211,191,162,0.4)' : LINE}` }}>{count}</span>
-        )}
+      <button type="button" onClick={()=>onNav(isActive ? active : target)} className={`ox-nav${isActive ? ' on' : ''}`} title={label} aria-current={isActive ? 'page' : undefined}>
+        <Icon size={16} />
+        <span className="ox-lbl">{label}</span>
+        {count !== undefined && count > 0 && <span className="ox-badge">{count}</span>}
       </button>
     );
   };
@@ -1792,19 +1791,17 @@ function PratyekshaMasterAdminInner() {
       </div>
 
       <ProductGuide role="master" onNavigate={navTo} launcher={false} currentTab={activeSection} />
-      <SidebarHandle open={!sideHidden} onToggle={toggleSide} edge={268} minWidth={769} />
+      <SidebarHandle open={!sideHidden} onToggle={toggleSide} edge={284} minWidth={769} />
       <div className={`p-backdrop${sidebarOpen ? ' open' : ''}`} onClick={()=>setSidebarOpen(false)} />
 
       {/* ════════ SIDEBAR ════════ */}
-      <aside className={`p-sidebar${sidebarOpen ? ' open' : ''}${sideHidden ? ' p-side-hide' : ''}`} aria-hidden={sideHidden ? 'true' : undefined}>
-        <div className="p-sidebar-inner no-sb">
+      <aside className={`ox-aside p-sidebar${sidebarOpen ? ' open' : ''}${sideHidden ? ' p-side-hide' : ''}`} aria-hidden={sideHidden ? 'true' : undefined}>
+        <div className="p-sidebar-inner">
 
-          {/* Brand — same logo card as the operator portal */}
-          <div style={{ background:'#f7f3eb', borderRadius:14, padding:'9px 12px 8px', display:'flex', flexDirection:'column', gap:5, marginBottom:14, flexShrink:0, boxShadow:'0 8px 22px -8px rgba(0,0,0,0.6)', position:'relative' }}>
-            <img src={BRAND_LOGO} alt="Pratyeksha" style={{ width:'100%', maxWidth:196, height:44, objectFit:'contain', objectPosition:'left center', display:'block' }} />
-            <div style={{ fontSize:'0.5rem', color:'#6b6b64', fontWeight:800, letterSpacing:'1px' }}>CONTROL CENTRE</div>
+          <div className="ox-brand">
+            <div className="ox-logo"><img src={BRAND_LOGO} alt="Pratyeksha" /><div>CONTROL CENTRE</div></div>
           </div>
-
+          <div style={{ padding:'12px 14px 0', flexShrink:0 }}>
           {/* Revenue hero */}
           {(() => {
             const act = stats.activeCount||0, exp = stats.expiredCount||0, dis = stats.disabledCount||0, sum = act+exp+dis;
@@ -1833,7 +1830,8 @@ function PratyekshaMasterAdminInner() {
           </button>
 
           {/* Nav — grouped; it takes the free height and scrolls only if the window is very short */}
-          <nav aria-label="Main" className="p-nav" style={{ display:'flex', flexDirection:'column', gap:2, marginBottom:6, overflowY:'auto', minHeight:0, flex:'1 1 auto', padding:'2px 7px 6px 7px', marginLeft:-7, marginRight:-7 }}>
+          </div>
+          <nav aria-label="Main" className="p-nav ox-scroll" style={{ display:'flex', flexDirection:'column' }}>
             <NavItem active={activeSection} onNav={navTo} id="dashboard" label="Dashboard" icon={BarChart3} />
             <NavGroup label="Growth" ids={['demos','crm','sales','tracking','success','discovery']} />
             <NavItem active={activeSection} onNav={navTo} id="demos" ids={['demos','crm','sales']} label="Leads & Demos" icon={CalendarClock} count={demoCounts.Pending} urgent />
@@ -1850,8 +1848,7 @@ function PratyekshaMasterAdminInner() {
             <NavItem active={activeSection} onNav={navTo} id="settings" ids={['settings','compliance','team']} label="Settings" icon={Settings2} />
           </nav>
 
-          <div style={{ height:1, background:C.border, margin:'6px 0', flexShrink:0 }} />
-
+          <div style={{ padding:'0 16px', flexShrink:0 }}>
           {/* Client list — scrollable and visible at the bottom of the control centre */}
           <button type="button" onClick={() => setSideClientsOpen(v => !v)} aria-expanded={sideClientsOpen} style={{
             width:'100%', background:'transparent', border:'none', cursor:'pointer', padding:'2px 4px', marginBottom: sideClientsOpen ? 8 : 0,
@@ -1873,17 +1870,16 @@ function PratyekshaMasterAdminInner() {
             ))}
             {clients.length === 0 && <div style={{ fontSize:11, color:C.textDim, padding:'12px 4px' }}>No clients yet.</div>}
           </div>}
-          <div style={{ height:1, background:'linear-gradient(90deg, transparent, rgba(211,191,162,0.3), transparent)', margin:'4px 0 10px', flexShrink:0 }} />
-          <div style={{ display:'grid', gap:8, flexShrink:0 }}>
-            <button type="button" data-guide="launcher" onClick={() => openGuide({})} style={{ ...ghost, width:'100%', justifyContent:'flex-start', gap:9, padding:'10px 12px', borderRadius:13, color:GOLD, fontWeight:800, border:'1px solid rgba(211,191,162,0.35)', background:'rgba(211,191,162,0.08)' }}><CircleHelp size={14} /> Help &amp; Tour</button>
+          </div>
+          <div className="ox-foot">
             <InstallButton />
-            <div style={{ display:'flex', alignItems:'center', gap:10, padding:'8px 8px 8px 9px', borderRadius:14, background:'rgba(255,255,255,0.035)', border:`1px solid ${LINE}` }}>
-              <div style={{ width:32, height:32, borderRadius:10, background:'rgba(211,191,162,0.12)', border:'1px solid rgba(211,191,162,0.4)', color:'#d3bfa2', display:'grid', placeItems:'center', fontWeight:800, fontSize:13, flexShrink:0 }}>{String((access && access.name) || 'M').trim().charAt(0).toUpperCase()}</div>
-              <div style={{ flex:1, minWidth:0 }}>
-                <div style={{ fontSize:12, fontWeight:700, color:'#f1ede4', overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>{(access && access.name) || 'Master admin'}</div>
-                <div style={{ fontSize:10, color:GOLD, textTransform:'capitalize', fontWeight:700 }}>{(!access || access.role === 'owner') ? 'Platform owner' : access.role}</div>
-              </div>
-              <button type="button" onClick={refresh} aria-label="Refresh" title="Refresh" style={{ ...ghost, padding:8, borderRadius:10 }}><RefreshCcw size={13} /></button>
+            <div className="ox-card">
+              <div className="ox-card-ic">{String(((access && access.name) || 'M')).trim()[0]?.toUpperCase() || 'M'}</div>
+              <div style={{ flex:1, minWidth:0 }}><b>{(access && access.name) || 'Master admin'}</b><small>{(!access || access.role === 'owner') ? 'Platform owner' : access.role}</small></div>
+            </div>
+            <div className="ox-row">
+              <button type="button" data-guide="launcher" className="ox-btn" onClick={() => openGuide({})}><CircleHelp size={13} /> Help &amp; Tour</button>
+              <button type="button" className="ox-btn" onClick={refresh}><RefreshCcw size={13} /> Refresh</button>
             </div>
           </div>
         </div>

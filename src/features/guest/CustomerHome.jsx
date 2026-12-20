@@ -1927,7 +1927,7 @@ export default function CustomerHome() {
               <PrefsMenu lang={lang} /><CustomerExtras lang={lang} banner={false} topButton={false} toasts />
             </div>
           </div>
-          <div className="pxb-logocard"><img src={logo} alt="Pratyeksha" /></div>
+          <div className="pxb-logocard"><video className="pxb-logovid" src="/pratyeksha-logo.mp4" poster={logo} autoPlay loop muted playsInline preload="auto" controls={false} disablePictureInPicture disableRemotePlayback tabIndex={-1} aria-label="Pratyeksha" onContextMenu={(e) => e.preventDefault()} /></div>
           {init.audit && !loading && tenants.length > 0 && (
             <div role="region" aria-label="Listing audit" style={{ marginTop: 12, padding: '10px 12px', border: '1px solid rgba(211,191,162,.4)', background: 'rgba(211,191,162,.08)', borderRadius: 14, display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10, fontSize: 11.5, color: 'rgba(255,255,255,.8)' }}>
               <b style={{ color: '#d3bfa2' }}>Audit mode</b>
@@ -2301,10 +2301,6 @@ export default function CustomerHome() {
         )}
       </AnimatePresence>
       {/* ── Map & directions sheet ── */}
-      {!loading && !loadError && filtered.length > 0 && tenants.some(hasPlace) && !chatOpen && !sheetTenant && !showAllOffers && !scanning && createPortal(
-        <button type="button" className="pxh-viewfab" onClick={() => { setView(view === 'map' ? 'list' : 'map'); window.scrollTo({ top: 0, behavior: 'smooth' }); }} aria-label={view === 'map' ? tr.list : tr.map}>
-          {view === 'map' ? <ListIcon size={16} /> : <MapIcon size={16} />}<span>{view === 'map' ? tr.list : tr.map}</span>
-        </button>, document.body)}
       {createPortal(<AnimatePresence>
         {sheetTenant && (
           <motion.div role="dialog" aria-modal="true" aria-label={`Map of ${sheetTenant.name}`} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setSheetTenant(null)} style={{ position: 'fixed', inset: 0, zIndex: 1000, background: 'rgba(5,5,5,.82)', backdropFilter: 'blur(12px)', display: 'flex', alignItems: 'flex-end', justifyContent: 'center' }}>
@@ -2361,7 +2357,7 @@ export default function CustomerHome() {
           </Suspense>
         )}
       </AnimatePresence>, document.body)}
-      <ProductGuide role="guest" autoOffer={false} />
+      <ProductGuide role="guest" autoOffer={false} side="left" launcher={!sheetTenant && !showAllOffers && !scanning && !chatOpen} />
       {createPortal(      <nav className="pxn" aria-label={lang === 'mr' ? 'द्रुत क्रिया' : 'Quick actions'}>
           <button type="button" className={`pxn-i${view === 'map' ? ' on' : ''}`} onClick={() => { setView('map'); setTimeout(() => { try { document.querySelector('.pxh-seg')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch { /* ignore */ } }, 60); }} aria-label={tr.map}>
             <MapIcon size={20} strokeWidth={1.8} /><span>{tr.map}</span>

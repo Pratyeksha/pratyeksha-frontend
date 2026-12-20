@@ -447,3 +447,11 @@ Tests: 46 backend checks (fake DB) and a browser run on Customer Home against a 
 - Help & Tour moved from a floating button into each sidebar footer (owner desktop + mobile drawer, operator, master). Kitchen, manager and guest keep the floating Help button.
 - Tour every screen: Help & Tour → "Tour this screen" (also in the Ctrl/⌘+K palette for owner/operator, and "Tour this screen" inside every topic). It highlights the tab in the menu, walks the topic's steps over the screen, and adds steps for the tabs/filter/table actually on that screen. Covers every owner, operator and master-admin tab in the guide registry.
 - Verified in a browser: operator at 1440px (handle open/close, no overlap, Billing Hub tour). Owner and master-admin compiled but not exercised in a browser.
+
+## Deploy 71 — Sidebar unification, Customer Home video logo, premium ads
+- Owner and Master-admin sidebars now use the operator portal's sidebar design (shared `shared/ui/opsSidebar.css`): same logo card, section labels, nav items, active highlight, footer card. Owner's mobile drawer uses the same body.
+- Footer: Help & Tour and Contact sit side by side (operator, owner); master has Help & Tour + Refresh. Owner/operator also have "Sign out" as before.
+- Customer Home: the hero logo is now the supplied animated logo video (`public/pratyeksha-logo.mp4`), looping, muted, no controls, not interactive (poster = logo image). The separate floating Map/List pill at the bottom is removed (Map lives in the bottom bar). The Help button moved to the bottom-left and hides while a sheet/scanner/chat is open.
+- Place screen (tenant card tap): more compact (shorter map, tighter rows) and Reserve / Waitlist / Pickup are one row of buttons.
+- Ads (`AdCard`): premium redesign — glass card with gold glow, rounded media tile, advertiser line, gold CTA with arrow, soft shine, hover lift; slim "Presented by" strip; supplier card with CTA. Still labelled "Sponsored", respects reduced motion. Applies to Customer Home, owner and operator slots.
+- Verified in browser: Customer Home at 390px (video plays, ads, place screen). Owner/master/operator sidebar rewrite compiled but NOT exercised in a browser.
