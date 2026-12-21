@@ -1,0 +1,15 @@
+.pxa-open{display:flex;align-items:center;gap:12px;width:100%;margin-top:14px;padding:13px 14px;text-align:left;color:#d3bfa2;background:#17150f;border:1px solid rgba(211,191,162,.24);border-radius:18px;cursor:pointer}
+.pxa-open span{flex:1;min-width:0}.pxa-open b,.pxa-open small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pxa-open b{color:#f6ecd8;font-size:14px}.pxa-open small{font-size:12px;opacity:.7}
+.pxa-open em{font-style:normal;font-weight:800;font-size:12px;background:#d3bfa2;color:#15110a;border-radius:99px;padding:3px 9px}
+.pxa-veil{position:fixed;inset:0;z-index:9500;background:rgba(0,0,0,.72);display:flex;align-items:flex-end;justify-content:center}
+.pxa-sheet{width:100%;max-width:520px;max-height:86dvh;display:flex;flex-direction:column;background:#12100c;color:#f6ecd8;border:1px solid rgba(211,191,162,.22);border-radius:26px 26px 0 0;padding:18px 16px calc(14px + env(safe-area-inset-bottom));animation:pxaUp .3s cubic-bezier(.2,.8,.2,1)}
+@keyframes pxaUp{from{transform:translateY(40px);opacity:0}}
+.pxa-sheet header{display:flex;justify-content:space-between;align-items:flex-start}.pxa-sheet h2{margin:0;font-size:20px}.pxa-sheet p{margin:2px 0 0;font-size:12px;opacity:.6}
+.pxa-sheet header button{width:36px;height:36px;border-radius:50%;border:0;background:rgba(255,255,255,.08);color:inherit;cursor:pointer}
+.pxa-sheet nav{display:flex;gap:6px;overflow-x:auto;margin:14px 0 10px;flex:none}.pxa-sheet nav button{flex:none;padding:8px 14px;border-radius:99px;border:1px solid rgba(211,191,162,.2);background:none;color:#cbbd9f;font-weight:700;font-size:12px;cursor:pointer}.pxa-sheet nav button.on{background:#d3bfa2;color:#15110a}
+.pxa-sheet ul{list-style:none;margin:0;padding:0;overflow-y:auto;min-height:0}
+.pxa-sheet li{display:flex;gap:12px;align-items:flex-start;padding:13px 2px;border-bottom:1px solid rgba(211,191,162,.12)}
+.pxa-sheet li i{width:38px;height:38px;flex:none;display:grid;place-items:center;border-radius:12px;background:rgba(211,191,162,.12);color:#d3bfa2}
+.pxa-sheet li div{flex:1;min-width:0}.pxa-sheet li b,.pxa-sheet li span,.pxa-sheet li small{display:block}.pxa-sheet li span{font-size:12.5px;opacity:.75}.pxa-sheet li small{font-size:11px;opacity:.5;margin-top:3px}
+.pxa-sheet li em{font-style:normal;font-size:11px;font-weight:800;color:#a9d6a0}.pxa-sheet li em.off{color:#e59a86}.pxa-sheet li.none{opacity:.6}
+.pxa-clear{align-self:center;margin-top:10px;display:flex;gap:6px;align-items:center;background:none;border:0;color:#b9a98a;font-size:12px;cursor:pointer}

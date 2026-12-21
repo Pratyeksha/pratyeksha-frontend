@@ -31,6 +31,8 @@ import { TileExtras, DealsSection, TonightSection, DetailExtras, HighlightFilter
 
 import API_BASE_URL from '../../shared/lib/apiBase.js';
 import { ensureModelViewer } from './modelViewer.js';
+import SwipeDeck from './SwipeDeck.jsx';
+import ActivityHistory from './ActivityHistory.jsx';
 import AdSlot from '../../shared/ui/AdSlot.jsx';
 
 const BASE_URL = API_BASE_URL;
@@ -832,6 +834,21 @@ html::-webkit-scrollbar,body::-webkit-scrollbar,*::-webkit-scrollbar{width:0;hei
 .pxh-grid.tiles>.pxh-card.tile{border:0;box-shadow:inset 0 0 0 1px rgba(211,191,162,.12),0 22px 36px -26px rgba(0,0,0,.95)}
 .pxh-grid.tiles>.pxh-card.tile:hover{box-shadow:inset 0 0 0 1px rgba(211,191,162,.4),0 26px 44px -24px rgba(0,0,0,.95)}
 .pxh-grid.tiles{gap:14px}
+.pxh-cats{position:sticky;z-index:55;background:#0e0e0e;margin-left:-16px!important;margin-right:-16px!important;padding:10px 16px!important;box-shadow:0 12px 18px -14px #000}
+.pxh-grid.tiles.pxh-deck{grid-template-columns:none;grid-template-rows:repeat(2,auto);grid-auto-flow:column;grid-auto-columns:calc(100% - 22px);overflow-x:auto;scroll-snap-type:x mandatory;scroll-behavior:smooth;overscroll-behavior-x:contain;scrollbar-width:none;padding-bottom:2px}
+.pxh-deck::-webkit-scrollbar{display:none}
+.pxh-deck>.pxh-card{scroll-snap-align:start;min-width:0}
+.pxh-deck .pxh-tcover{aspect-ratio:auto!important;height:clamp(112px,19vh,170px)!important}
+@media(min-width:720px){.pxh-grid.tiles.pxh-deck{grid-auto-columns:calc((100% - 28px)/3)}}
+@media(min-width:1100px){.pxh-grid.tiles.pxh-deck{grid-auto-columns:calc((100% - 42px)/4)}}
+.pxh-deck.hint>.pxh-card{animation:pxhPeek 1.5s ease-in-out .8s 2!important}
+@keyframes pxhPeek{50%{translate:-34px 0}}
+.pxh-arrows{display:flex;justify-content:center;gap:14px;margin-top:12px}
+.pxh-arrows button{width:44px;height:44px;display:grid;place-items:center;border-radius:50%;border:1px solid rgba(211,191,162,.35);background:#17150f;color:#d3bfa2;cursor:pointer;transition:opacity .2s}
+.pxh-arrows button:disabled{opacity:.3;cursor:default}
+.pxh-arrows .next:enabled svg{animation:pxhNudge 1.6s ease-in-out infinite}
+@keyframes pxhNudge{50%{transform:translateX(5px)}}
+@media(prefers-reduced-motion:reduce){.pxh-deck{scroll-behavior:auto!important}.pxh-deck.hint>.pxh-card,.pxh-arrows svg{animation:none!important}}
 @media(prefers-reduced-motion:reduce){.pxh-oc:hover{transform:none}}
 
 /* closing sign-off */
@@ -2078,7 +2095,7 @@ export default function CustomerHome() {
         )}
 
         {/* ── Categories: square glass tiles, scroll sideways. Other filters live in the Filters sheet. ── */}
-        <div className="pxh-cats" role="toolbar" aria-label="Categories">
+        <div className="pxh-cats" ref={(el) => { const h = document.querySelector('.pxh-sticky'); if (el && h) el.style.top = `${h.offsetHeight - 1}px`; }} role="toolbar" aria-label="Categories">
           {[
             ['all', LayoutGrid, tr.all, filter === 'all' && !service && !favOnly && !offersOnly && !vegOnly && !openOnly, resetFilters],
             ['cafe', Coffee, tr.cafe, filter === 'cafe', () => setFilter(filter === 'cafe' ? 'all' : 'cafe')],
@@ -2090,6 +2107,8 @@ export default function CustomerHome() {
             </motion.button>
           ))}
         </div>
+
+        <ActivityHistory />
 
         {geoMsg && <div role="status" style={{ marginTop: 6, fontSize: 11, color: 'rgba(211,191,162,.75)' }}>{tr[geoMsg] || ''}</div>}
 
@@ -2169,7 +2188,7 @@ export default function CustomerHome() {
             </div>
           ) : (
             <div hidden={view === 'map'}>
-              <div className="pxh-grid tiles">
+              <SwipeDeck key={`${filter}|${area}|${qNorm}|${sort}`} onNearEnd={hasMore ? () => setLimit((n) => Math.max(n, visible.length + PAGE)) : undefined}>
                 {visible.map((tenant, i) => {
                   const features = tenant.config?.customerFeatures || {};
                   const isFav = favs.includes(tenant.tenantId);
@@ -2180,8 +2199,7 @@ export default function CustomerHome() {
                   const gaps = init.audit ? listingGaps(tenant) : [];
                   const st = statusLabel(openStatus(tenant.hours), tr);
                   const why = qNorm.length >= 2 ? matchWhy(tenant, qNorm, menuLookup) : null;
-                  const adAfter = !qNorm && (i + 1) % 7 === 0 && i < 21;
-                  return (
+                                    return (
                     <React.Fragment key={tenant.tenantId}>
                     <motion.div className={`pxh-card tile${featured ? ' featured' : ''}`} ref={imprRef} data-tid={tenant.tenantId} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: Math.min(i, 8) * 0.03, duration: 0.25 }} whileTap={{ scale: 0.985 }}>
                       {badge && <span className={`pxh-ribbon ${badge}`}>{badge === 'feat' ? <><Star size={9} fill="currentColor" /> {tr.featured}</> : tr.isNew}</span>}
@@ -2229,19 +2247,11 @@ export default function CustomerHome() {
                         <Heart size={14} fill={isFav ? 'currentColor' : 'none'} />
                       </button>
                     </motion.div>
-                    {adAfter && <div style={{ gridColumn: '1 / -1' }}><AdSlot slot="home_feed" city={adCity} tone="dark" /></div>}
                     </React.Fragment>
                   );
                 })}
-              </div>
-              {hasMore && <div ref={sentinelRef} aria-hidden="true" style={{ height: 1 }} />}
-              {hasMore && (
-                <div style={{ textAlign: 'center', marginTop: 16 }}>
-                  <button type="button" onClick={() => setLimit((n) => n + PAGE)} style={{ border: '1px solid rgba(211,191,162,.24)', background: 'rgba(211,191,162,.07)', color: GOLD, borderRadius: 22, padding: '10px 22px', fontWeight: 900, fontSize: 12, cursor: 'pointer', fontFamily: 'inherit' }}>
-                    +{Math.min(PAGE, filtered.length - limit)} {tr.more}
-                  </button>
-                </div>
-              )}
+              </SwipeDeck>
+              <AdSlot slot="home_feed" city={adCity} tone="dark" style={{ marginTop: 16 }} />
             </div>
           )}
         </section>

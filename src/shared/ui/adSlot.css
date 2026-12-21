@@ -77,3 +77,25 @@ a.px-ad:hover .px-ad-cta{gap:10px;box-shadow:0 10px 22px -8px rgba(211,191,162,.
 body.px-has-adbar #root{box-sizing:border-box;padding-bottom:var(--px-adbar,0)}
 body.px-has-adbar [style*="height: 100vh"]{height:calc(100vh - var(--px-adbar,0px))!important}
 @media (prefers-reduced-motion:reduce){.px-strip-msg{animation:none}}
+
+/* Floating sponsor card */
+.px-strip{height:76px;padding:0 10px;gap:14px;border-radius:18px;background:linear-gradient(110deg,#221d13,#13110d 60%);border:1px solid rgba(211,191,162,.32);color:#f6ecd8}
+.px-strip-sticky{left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom,0px));height:76px;padding-bottom:0;border-width:1px;border-radius:18px;border-top-color:rgba(211,191,162,.32);box-shadow:0 14px 30px -16px #000}
+.px-strip-tag{position:absolute;top:-8px;left:18px;background:#d3bfa2;color:#15110a}
+.px-strip{position:relative}.px-strip.px-strip-sticky{position:fixed}
+.px-strip-msg{gap:14px}
+.px-strip-img{flex:none;width:92px;height:58px;border-radius:12px;overflow:hidden;display:grid;place-items:center;background:linear-gradient(135deg,#ecdcb9,#a98c5c);color:#1a140a}
+.px-strip-img img{width:100%;height:100%;object-fit:cover}
+.px-strip-msg .t{display:flex;flex-direction:column;gap:5px;color:#f6ecd8}
+.px-strip-msg .t b,.px-strip-msg .t i{max-width:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.3}
+.px-strip-msg .t b{font-size:16px;font-weight:800}.px-strip-msg .t i{display:block;font-size:12.5px;opacity:.7}
+.px-strip-msg u{height:38px;padding:0 18px;background:#e9dcc0;color:#15110a}.px-strip-msg:hover u,.px-strip-msg:focus-visible u{background:#fff}
+.px-strip-msg:focus-visible{outline-color:#d3bfa2}
+.px-strip-dots button::after{background:rgba(233,220,192,.3)}.px-strip-dots button.on::after{background:#e9dcc0}
+.px-strip-x{color:#b9a98a}.px-strip-x:hover{color:#fff;background:rgba(255,255,255,.08)}
+@media(max-width:560px){.px-strip-img{width:54px;height:54px}.px-strip-msg{gap:10px}.px-strip-dots{display:none}.px-strip-msg .t i{display:block}}
+/* compact sidebar footer while the card is showing */
+body.px-has-adbar .ox-aside .ox-foot{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:stretch}
+body.px-has-adbar .ox-aside .ox-foot>*{margin:0}
+body.px-has-adbar .ox-aside .ox-row{grid-column:1/-1;grid-row:2}
+body.px-has-adbar .ox-aside .ox-out{width:auto;padding:0 12px;grid-row:1;grid-column:2;min-height:40px}

@@ -151,7 +151,7 @@ export function AdStrip({ slot, tenantId = '', city = '', sticky = false, label 
   const show = !!n && !(sticky && hidden);
   useEffect(() => {
     if (!sticky || !show) return undefined;
-    document.documentElement.style.setProperty('--px-adbar', '48px'); document.body.classList.add('px-has-adbar');
+    document.documentElement.style.setProperty('--px-adbar', 'calc(96px + env(safe-area-inset-bottom, 0px))'); document.body.classList.add('px-has-adbar');
     return () => { document.documentElement.style.removeProperty('--px-adbar'); document.body.classList.remove('px-has-adbar'); };
   }, [sticky, show]);
   if (!show) return null;
@@ -160,7 +160,7 @@ export function AdStrip({ slot, tenantId = '', city = '', sticky = false, label 
     <section className={`px-strip${sticky ? ' px-strip-sticky' : ''}`} aria-label="Sponsored" onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)} onFocus={() => setPaused(true)} onBlur={() => setPaused(false)}>
       <span className="px-strip-tag">{label}</span>
       <a key={cur.id} ref={holder} className="px-strip-msg" href={goUrl(cur, tenantId)} target="_blank" rel="noopener noreferrer sponsored" aria-label={`Sponsored: ${cur.title}${cur.advertiser ? `, by ${cur.advertiser}` : ''}`}>
-        {cur.advertiser ? <b>{cur.advertiser}</b> : null}<span className="t">{cur.title}{cur.text ? <i> · {cur.text}</i> : null}</span><u>{cur.cta || 'Open'} ›</u>
+        <span className="px-strip-img" aria-hidden="true">{cur.image ? <img src={cur.image} alt="" /> : <Spark />}</span><span className="t"><b>{cur.title}</b><i>{[cur.advertiser, cur.text].filter(Boolean).join(' · ')}</i></span><u>{cur.cta || 'Open'} ›</u>
       </a>
       {n > 1 && <span className="px-strip-dots">{ads.map((a, k) => <button key={a.id} type="button" className={k === idx ? 'on' : ''} aria-label={`Show sponsored message ${k + 1} of ${n}`} onClick={() => setI(k)} />)}</span>}
       {sticky && <button type="button" className="px-strip-x" onClick={close} aria-label="Hide sponsored line for now" title="Hide for 4 hours">×</button>}

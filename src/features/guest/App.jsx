@@ -4148,6 +4148,7 @@ if (registrationStep === 'confirm' && waitlistEntry) {
       <BookingConfirm
         kind={isRes ? 'reservation' : isDineIn ? 'waitlist' : 'pickup'}
         language={language}
+        recordId={w._id}
         restaurantName={restaurantData?.name}
         title={title} subtitle={subtitle} eyebrow={eyebrow} big={big} bigSub={bigSub} status={status}
         facts={facts} items={hasItems ? w.items : []}
