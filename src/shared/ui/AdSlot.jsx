@@ -73,7 +73,7 @@ export function AdCard({ ad, format, tone = 'light', tenantId = '', preview = fa
       <Wrap ref={innerRef} {...props} className={cls} style={st}>
         <span className="px-ad-pres">{ad.label || 'Presented by'}</span>
         <span className="px-ad-line"><b>{ad.title}</b>{ad.text ? <em> · {ad.text}</em> : null}</span>
-        {tag}<span className="px-ad-go"><Arrow s={13} /></span>
+        {tag}<span className="px-ad-go">View <Arrow s={12} /></span>
       </Wrap>
     );
   }
@@ -83,7 +83,7 @@ export function AdCard({ ad, format, tone = 'light', tenantId = '', preview = fa
         <span className="px-ad-top"><span className="px-ad-adv">{ad.advertiser}</span>{tag}</span>
         <b className="px-ad-title">{ad.title}</b>
         {ad.text ? <span className="px-ad-text">{ad.text}</span> : null}
-        <span className="px-ad-cta">{ad.cta || 'View offer'} <Arrow /></span>
+        <span className="px-ad-cta"><span className="px-ad-cta-t">{ad.cta || 'View offer'}</span><i className="px-ad-arr"><Arrow s={13} /></i></span>
       </Wrap>
     );
   }
@@ -97,8 +97,9 @@ export function AdCard({ ad, format, tone = 'light', tenantId = '', preview = fa
         <span className="px-ad-top">{tag}{ad.advertiser ? <span className="px-ad-adv">{ad.advertiser}</span> : null}</span>
         <b className="px-ad-title">{ad.title}</b>
         {ad.text ? <span className="px-ad-text">{ad.text}</span> : null}
-        <span className="px-ad-cta">{ad.cta || 'View offer'} <Arrow /></span>
+        <span className="px-ad-cta"><span className="px-ad-cta-t">{ad.cta || 'View offer'}</span><i className="px-ad-arr"><Arrow s={13} /></i></span>
       </span>
+      <span className="px-ad-glow" aria-hidden="true" />
     </Wrap>
   );
 }
@@ -124,8 +125,9 @@ export default function AdSlot({ slot, tenantId = '', city = '', tone = 'light',
       onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)} onFocus={() => setPaused(true)} onBlur={() => setPaused(false)}>
       <div key={cur.id} ref={holder}><AdCard ad={cur} format={format} tone={tone} tenantId={tenantId} /></div>
       {n > 1 && (
-        <div style={{ display: 'flex', justifyContent: 'center', gap: 4, marginTop: 4 }}>
-          {ads.map((a, k) => <button key={a.id} type="button" aria-label={`Show sponsored message ${k + 1} of ${n}`} aria-current={k === idx} onClick={() => setI(k)} style={{ width: 24, height: 24, padding: 0, border: 0, background: 'none', cursor: 'pointer', display: 'grid', placeItems: 'center' }}><span style={{ width: k === idx ? 16 : 6, height: 6, borderRadius: 3, background: k === idx ? '#8a6a3b' : 'rgba(128,128,128,.5)', transition: reducedMotion() ? 'none' : 'width .25s' }} /></button>)}
+        <div className="px-ad-dots">
+          {ads.map((a, k) => <button key={a.id} type="button" className={k === idx ? 'on' : ''} aria-label={`Show sponsored message ${k + 1} of ${n}`} aria-current={k === idx} onClick={() => setI(k)}><span /></button>)}
+          <small>{idx + 1}/{n}</small>
         </div>
       )}
     </section>

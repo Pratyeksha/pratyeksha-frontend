@@ -513,8 +513,12 @@ html,body{margin:0;background:#0b0b0c;overflow:hidden;overscroll-behavior:none}
 
 /* ── layout ── */
 .kx-body{flex:1;display:flex;gap:8px;padding:8px;min-height:0}
-.kx-rail{width:200px;flex-shrink:0;display:flex;flex-direction:column;min-height:0;overflow:hidden;padding:10px 8px;border-radius:16px;background:var(--glass),#0d0d0e;border:1px solid var(--line)}
+.kx-rail{position:relative;width:200px;flex-shrink:0;display:flex;flex-direction:column;min-height:0;overflow:hidden;padding:10px 8px;border-radius:16px;background:var(--glass),#0d0d0e;border:1px solid var(--line)}
 .kx-rail.drawer{position:fixed;left:0;top:0;bottom:0;z-index:100;width:290px;max-width:88vw;border-radius:0 22px 22px 0;padding-top:calc(env(safe-area-inset-top) + 16px)}
+.kx-grip{position:absolute;top:0;bottom:0;right:0;width:10px;cursor:col-resize;display:grid;place-items:center;z-index:5;touch-action:none;outline:none}
+.kx-grip i{width:4px;height:44px;border-radius:99px;background:rgba(211,191,162,.28);transition:background .2s,height .2s,box-shadow .2s}
+.kx-grip:hover i,.kx-grip:focus-visible i{background:var(--gold);height:64px;box-shadow:0 0 14px rgba(211,191,162,.5)}
+.kx-rail.drawer .kx-grip{display:none}
 .kx-rail-h{display:flex;align-items:center;gap:8px;padding-bottom:8px;margin-bottom:8px;border-bottom:1px solid var(--line);flex-shrink:0}
 .kx-rail-h .ic{width:26px;height:26px;border-radius:8px;display:grid;place-items:center;background:rgba(211,191,162,.1);border:1px solid var(--line2);color:var(--gold)}
 .kx-eyebrow{flex:1;font-size:0.65rem;letter-spacing:.26em;font-weight:700;color:var(--gold);opacity:.8;text-transform:uppercase}
@@ -827,6 +831,18 @@ const KitchenViewInner = () => {
   const [selectedReason86, setSelectedReason86] = useState('ran_out');
   const [isOnline, setIsOnline] = useState(navigator.onLine);
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  // Sections rail width: drag the grip on its right edge (double-click resets). Remembered per device.
+  const [railW, setRailW] = useState(() => { try { const v = parseInt(localStorage.getItem('px_kds_rail') || '', 10); return Number.isFinite(v) ? Math.min(380, Math.max(150, v)) : 0; } catch { return 0; } });
+  const startRailDrag = (e) => {
+    e.preventDefault();
+    const startX = e.clientX; const el = e.currentTarget.parentElement; const base = el ? el.getBoundingClientRect().width : 204;
+    const move = (ev) => setRailW(Math.min(380, Math.max(150, Math.round(base + (ev.clientX - startX)))));
+    const up = () => { window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); document.body.style.userSelect = ''; setRailW((w) => { try { if (w) localStorage.setItem('px_kds_rail', String(w)); } catch { /* ignore */ } return w; }); };
+    document.body.style.userSelect = 'none';
+    window.addEventListener('pointermove', move); window.addEventListener('pointerup', up);
+  };
+  const resetRail = () => { setRailW(0); try { localStorage.removeItem('px_kds_rail'); } catch { /* ignore */ } };
+  const railKey = (e) => { if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return; e.preventDefault(); setRailW((w) => { const n = Math.min(380, Math.max(150, (w || 204) + (e.key === 'ArrowRight' ? 16 : -16))); try { localStorage.setItem('px_kds_rail', String(n)); } catch { /* ignore */ } return n; }); };
   const [mobileCardIndex, setMobileCardIndex] = useState(0);
   const [completedTicketsCount, setCompletedTicketsCount] = useState(0);
   const [totalProcessingTime, setTotalProcessingTime] = useState(0);
@@ -2167,7 +2183,12 @@ const KitchenViewInner = () => {
 
       {/* ══════════════ BODY ══════════════ */}
       <div className="kx-body">
-        {showPermanentSide && <aside className="kx-rail" style={{ width: isLargeTablet ? 188 : 204 }}>{renderRail(false)}</aside>}
+        {showPermanentSide && (
+          <aside className="kx-rail" style={{ width: railW || (isLargeTablet ? 188 : 204) }}>
+            {renderRail(false)}
+            <div className="kx-grip" role="separator" aria-orientation="vertical" aria-label="Resize sections panel (drag, or use the left and right arrow keys; double-click to reset)" tabIndex={0} onPointerDown={startRailDrag} onDoubleClick={resetRail} onKeyDown={railKey} title="Drag to resize · double-click to reset"><i /></div>
+          </aside>
+        )}
 
         <main className="kx-main">
           {/* prep queue + sort */}

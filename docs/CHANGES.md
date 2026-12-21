@@ -478,3 +478,9 @@ Tests: 46 backend checks (fake DB) and a browser run on Customer Home against a 
 ## Deploy 75 — pre-launch automated checks
 - Frontend lockfile: `npm audit fix` (dompurify, ws, engine.io-client). Remaining production advisories: react-router 6 (open redirect via backslash; needs the v7 major, and the app never navigates to a URL taken from the address bar) and xlsx (no fix exists; it only parses files a platform admin picks in Lead CRM).
 - Checked: build OK; no secrets in code or zips (only `.env.example`); no horizontal overflow, console errors or broken images at 320/390/768/1440 on Customer Home and landing; all 31 landing links resolve.
+
+## Deploy 76 — resizable KDS rail; click-focused ads and featured cards
+- Kitchen display: the Sections rail has a grip on its right edge. Drag to resize (150–380px), arrow keys nudge it, double-click resets; width is remembered per device. Not shown in the phone drawer.
+- Ads (`AdSlot.jsx`, `adSlot.css`): larger media, gold "pill" button with an arrow disc and a pulsing ring, accent glow, full-width button and a tall image on phones, a "View" button on the one-line strip, stronger supplier cards, new pager with a 1/N count. Every ad is still labelled "Sponsored".
+- Featured places (`CustomerHome.jsx`, `homeLuxe.css`): gold "Featured" badge on poster cards, solid gold "Open menu" button with a ring, gold edge on featured tiles and ribbon.
+- Verified in a browser at 390px and 1440px with test ads; KDS drag, persistence after reload and reset verified at 1280px.

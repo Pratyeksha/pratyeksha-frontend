@@ -314,3 +314,18 @@
 :root .pxg-claim:not(:disabled)::after{content:'';position:absolute;inset:0;background:linear-gradient(105deg,transparent 35%,rgba(255,255,255,.55) 50%,transparent 65%);transform:translateX(-130%);animation:pxClaimShine 4.5s ease-in-out 1s infinite}
 @keyframes pxClaimShine{0%,60%{transform:translateX(-130%)}100%{transform:translateX(130%)}}
 @media(prefers-reduced-motion:reduce){:root .pxg-live i,:root .pxg-claim::after{animation:none}}
+
+/* ───────── Featured places: made to be tapped ───────── */
+:root .pxh-feat.poster{border-radius:26px!important;box-shadow:0 26px 44px -24px rgba(0,0,0,.95),inset 0 0 0 1px rgba(236,220,185,.42),0 0 0 1px rgba(236,220,185,.08)!important;transition:transform .3s cubic-bezier(.2,.8,.2,1),box-shadow .3s!important}
+:root .pxh-feat.poster:hover{transform:translateY(-4px)!important;box-shadow:0 32px 50px -22px rgba(0,0,0,.95),inset 0 0 0 1px rgba(236,220,185,.7),0 0 34px -8px rgba(236,220,185,.35)!important}
+:root .pxh-feat.poster:active{transform:scale(.98)!important}
+:root .pxh-pfeat{position:absolute;top:12px;left:12px;z-index:3;display:inline-flex;align-items:center;gap:5px;padding:5px 11px 5px 9px;border-radius:99px;background:linear-gradient(135deg,#f6e7c3,#c9aa7a);color:#1a140a;font-size:9.5px;font-weight:900;letter-spacing:.1em;text-transform:uppercase;box-shadow:0 8px 18px -8px rgba(0,0,0,.7)}
+:root .pxh-pcta{position:relative;margin-top:10px!important;gap:10px!important;padding:5px 5px 5px 15px!important;border:0!important;border-radius:99px;background:linear-gradient(135deg,#f6e7c3,#d2b583 60%,#bf9f6b);color:#1a140a!important;font-size:12px!important;font-weight:900!important;letter-spacing:.02em!important;box-shadow:0 10px 22px -10px rgba(236,220,185,.8)}
+:root .pxh-pcta i{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:#1a140a;color:#f6e7c3;font-style:normal;transition:transform .25s}
+:root .pxh-feat.poster:hover .pxh-pcta i{transform:translateX(3px)}
+:root .pxh-pcta::after{content:'';position:absolute;inset:0;border-radius:inherit;animation:pxPosterRing 3s cubic-bezier(.2,.7,.3,1) 1.2s infinite;pointer-events:none}
+@keyframes pxPosterRing{0%{box-shadow:0 0 0 0 rgba(236,220,185,.55)}70%,100%{box-shadow:0 0 0 11px rgba(236,220,185,0)}}
+/* featured tile in the main list: gold edge + a clear badge */
+:root .pxh-card.featured{border-color:rgba(236,220,185,.6)!important;box-shadow:0 14px 34px -16px rgba(236,220,185,.45),0 0 0 1px rgba(236,220,185,.18)!important}
+:root .pxh-ribbon.feat{background:linear-gradient(135deg,#f6e7c3,#c9aa7a)!important;color:#1a140a!important;font-weight:900!important;box-shadow:0 8px 18px -8px rgba(0,0,0,.7)}
+@media (prefers-reduced-motion:reduce){:root .pxh-pcta::after{animation:none}}
