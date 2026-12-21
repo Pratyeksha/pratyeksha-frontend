@@ -484,3 +484,10 @@ Tests: 46 backend checks (fake DB) and a browser run on Customer Home against a 
 - Ads (`AdSlot.jsx`, `adSlot.css`): larger media, gold "pill" button with an arrow disc and a pulsing ring, accent glow, full-width button and a tall image on phones, a "View" button on the one-line strip, stronger supplier cards, new pager with a 1/N count. Every ad is still labelled "Sponsored".
 - Featured places (`CustomerHome.jsx`, `homeLuxe.css`): gold "Featured" badge on poster cards, solid gold "Open menu" button with a ring, gold edge on featured tiles and ribbon.
 - Verified in a browser at 390px and 1440px with test ads; KDS drag, persistence after reload and reset verified at 1280px.
+
+## Deploy 77 — thin rotating sponsored line (Owner, Operator); Customer Home restored
+- Customer Home: the Deploy 76 ad and Featured-card styling is reverted; it is identical to Deploy 75.
+- New `AdStrip` (shared/ui/AdSlot.jsx): one flat 36px line — "AD" box, advertiser, headline, text link, tiny rotating dots (7s, pauses on hover/focus, no motion with reduced-motion), × to hide for 4 hours.
+- Operator and Owner: the line is pinned to the bottom of every screen. The page, sidebars, bottom tab bar, sound button, Bills chip, Help button and toasts are lifted by `--px-adbar` so nothing is covered. Owner reports also has an inline thin line. The old large banner and "Grow your business" cards are removed from those screens.
+- Backend `ads-core.js`: slots `operator_footer` and `owner_reports` now allow up to 3 ads so there is something to rotate; labels updated in Master Admin → Ads → Slots.
+- Menu app and kitchen display still never show ads.

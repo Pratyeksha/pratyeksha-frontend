@@ -2106,12 +2106,11 @@ export default function CustomerHome() {
                     <TileArt tenant={t} cafe={isCafe(t)} />
                     <span className="pxh-tshine" aria-hidden="true" />
                     <span className="pxh-pshade" aria-hidden="true" />
-                    <span className="pxh-pfeat"><Star size={10} fill="currentColor" /> {tr.featured}</span>
                     <span className="pxh-pbody">
                       {best && <span className="pxh-ppill"><Tag size={10} /> {offerValue(best)}</span>}
                       <strong>{t.name}</strong>
                       <small>{[areaOf(t), km != null ? fmtKm(km) : ''].filter(Boolean).join(' · ')}</small>
-                      <span className="pxh-pcta"><span>{tr.openMenu}</span><i><ChevronRight size={14} /></i></span>
+                      <span className="pxh-pcta">{tr.openMenu} <ChevronRight size={13} /></span>
                     </span>
                   </button>
                 );

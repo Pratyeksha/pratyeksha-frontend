@@ -58,7 +58,7 @@ import { OwnerMotion, PageTransition } from './ownerMotion.jsx';
 import AlertsView from './OwnerAlerts.jsx';
 import KitchenView from './OwnerKitchen.jsx';
 import OwnerStorefront from './OwnerStorefront.jsx';
-import AdSlot from '../../shared/ui/AdSlot.jsx';
+import { AdStrip } from '../../shared/ui/AdSlot.jsx';
 import { motion as Motion, AnimatePresence } from 'motion/react'; // alias keeps this project's lint (which misses <Motion.x> JSX uses) clean
 
 /* ════════════════════════════════════════════════════════════
@@ -1089,7 +1089,7 @@ const Toast = ({ message }) => {
   const isError = /could not|couldn.t|failed|unable|must be|error|invalid/i.test(String(message));
   return (
     <div role="status" aria-live="polite" className="pown-fade-in" style={{
-      position: 'fixed', bottom: 24, left: '50%', transform: 'translateX(-50%)', zIndex: 300,
+      position: 'fixed', bottom: 'calc(24px + var(--px-adbar, 0px))', left: '50%', transform: 'translateX(-50%)', zIndex: 300,
       background: T.surfaceRaised, border: `1px solid ${T.borderStrong}`, borderRadius: 12,
       padding: '11px 18px', fontSize: 12.5, fontWeight: 700, color: T.textHigh, boxShadow: T.glowHover,
       display: 'flex', alignItems: 'center', gap: 8
@@ -1496,7 +1496,7 @@ const BottomNav = ({ onMore }) => {
   const items = BOTTOM_NAV_KEYS.map(k => NAV_ITEMS.find(i => i.key === k)).filter(Boolean);
   return (
     <nav aria-label="Quick tabs" style={{
-      position: 'fixed', bottom: 0, left: 0, right: 0, height: 64, background: 'rgba(14,14,16,0.94)',
+      position: 'fixed', bottom: 'var(--px-adbar, 0px)', left: 0, right: 0, height: 64, background: 'rgba(14,14,16,0.94)',
       backdropFilter: 'blur(18px)', borderTop: `1px solid ${T.border}`, display: 'flex', zIndex: 100,
       boxShadow: '0 -8px 24px -8px rgba(0,0,0,0.6)'
     }}>
@@ -1974,8 +1974,6 @@ const DashboardPage = () => {
         <GhostBtn icon={TrendingUp} onClick={() => navigate(`/owner/${tenantId}/revenue`)}>View Revenue</GhostBtn>
       </div>
 
-      {/* Sponsored suppliers (Master Admin → Finance → Ads). Renders nothing when there are none. */}
-      <AdSlot slot="owner_dashboard" tenantId={tenantId} tone="dark" heading="Grow your business" />
     </div>
   );
 };
@@ -3007,7 +3005,7 @@ const ReportsPage = () => {
           </Card>
         ))}
       </div>
-      <AdSlot slot="owner_reports" tenantId={tenantId} tone="dark" />
+      <AdStrip slot="owner_reports" tenantId={tenantId} />
       <Toast message={toast} />
     </div>
   );
@@ -4706,6 +4704,8 @@ const OwnerAppInner = () => {
   return (
   <OwnerShell>
     <CommandPalette getCommands={paletteCommands} />
+    {/* Sponsored: ONE thin rotating line pinned to the bottom on every owner screen (Master Admin → Finance → Ads, slot "Owner dashboard"). */}
+    <AdStrip slot="owner_dashboard" tenantId={paletteTenant} sticky />
     <ProductGuide role="owner" onNavigate={guideNav} launcher={false} currentTab={location.pathname.split('/')[3]} />
     <PageTransition pageKey={location.pathname}>
     <Routes location={location}>

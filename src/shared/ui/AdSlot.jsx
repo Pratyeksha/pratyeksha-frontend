@@ -5,6 +5,7 @@
  *   <AdSlot slot="home_top" tenantId={id} />
  */
 import React, { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { API_BASE_URL } from '../lib/apiBase.js';
 import './adSlot.css';
 
@@ -73,7 +74,7 @@ export function AdCard({ ad, format, tone = 'light', tenantId = '', preview = fa
       <Wrap ref={innerRef} {...props} className={cls} style={st}>
         <span className="px-ad-pres">{ad.label || 'Presented by'}</span>
         <span className="px-ad-line"><b>{ad.title}</b>{ad.text ? <em> · {ad.text}</em> : null}</span>
-        {tag}<span className="px-ad-go">View <Arrow s={12} /></span>
+        {tag}<span className="px-ad-go"><Arrow s={13} /></span>
       </Wrap>
     );
   }
@@ -83,7 +84,7 @@ export function AdCard({ ad, format, tone = 'light', tenantId = '', preview = fa
         <span className="px-ad-top"><span className="px-ad-adv">{ad.advertiser}</span>{tag}</span>
         <b className="px-ad-title">{ad.title}</b>
         {ad.text ? <span className="px-ad-text">{ad.text}</span> : null}
-        <span className="px-ad-cta"><span className="px-ad-cta-t">{ad.cta || 'View offer'}</span><i className="px-ad-arr"><Arrow s={13} /></i></span>
+        <span className="px-ad-cta">{ad.cta || 'View offer'} <Arrow /></span>
       </Wrap>
     );
   }
@@ -97,9 +98,8 @@ export function AdCard({ ad, format, tone = 'light', tenantId = '', preview = fa
         <span className="px-ad-top">{tag}{ad.advertiser ? <span className="px-ad-adv">{ad.advertiser}</span> : null}</span>
         <b className="px-ad-title">{ad.title}</b>
         {ad.text ? <span className="px-ad-text">{ad.text}</span> : null}
-        <span className="px-ad-cta"><span className="px-ad-cta-t">{ad.cta || 'View offer'}</span><i className="px-ad-arr"><Arrow s={13} /></i></span>
+        <span className="px-ad-cta">{ad.cta || 'View offer'} <Arrow /></span>
       </span>
-      <span className="px-ad-glow" aria-hidden="true" />
     </Wrap>
   );
 }
@@ -125,12 +125,46 @@ export default function AdSlot({ slot, tenantId = '', city = '', tone = 'light',
       onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)} onFocus={() => setPaused(true)} onBlur={() => setPaused(false)}>
       <div key={cur.id} ref={holder}><AdCard ad={cur} format={format} tone={tone} tenantId={tenantId} /></div>
       {n > 1 && (
-        <div className="px-ad-dots">
-          {ads.map((a, k) => <button key={a.id} type="button" className={k === idx ? 'on' : ''} aria-label={`Show sponsored message ${k + 1} of ${n}`} aria-current={k === idx} onClick={() => setI(k)}><span /></button>)}
-          <small>{idx + 1}/{n}</small>
+        <div style={{ display: 'flex', justifyContent: 'center', gap: 4, marginTop: 4 }}>
+          {ads.map((a, k) => <button key={a.id} type="button" aria-label={`Show sponsored message ${k + 1} of ${n}`} aria-current={k === idx} onClick={() => setI(k)} style={{ width: 24, height: 24, padding: 0, border: 0, background: 'none', cursor: 'pointer', display: 'grid', placeItems: 'center' }}><span style={{ width: k === idx ? 16 : 6, height: 6, borderRadius: 3, background: k === idx ? '#8a6a3b' : 'rgba(128,128,128,.5)', transition: reducedMotion() ? 'none' : 'width .25s' }} /></button>)}
         </div>
       )}
     </section>
   );
 }
 function SupplierItem({ ad, slot, tenantId, tone }) { const r = useRef(null); useImpression(r, ad, slot, tenantId, true); return <div ref={r}><AdCard ad={ad} format="supplier" tone={tone} tenantId={tenantId} /></div>; }
+
+
+/**
+ * AdStrip: one thin line (about 36px) that rotates through every live ad of a slot. Plain by design: a small "Ad" box, the advertiser and
+ * headline on one line, and a text link. `sticky` pins it to the bottom of the screen (Owner and Operator); a guest-facing screen would use it inline.
+ * The page makes room for it through the --px-adbar variable (see adSlot.css), and it can be closed for a few hours.
+ */
+const HIDE_KEY = 'px_adbar_hidden_until';
+const hiddenNow = () => { try { return Number(localStorage.getItem(HIDE_KEY) || 0) > Date.now(); } catch { return false; } };
+export function AdStrip({ slot, tenantId = '', city = '', sticky = false, label = 'Ad' }) {
+  const ads = useAds(slot, { tenantId, city });
+  const [i, setI] = useState(0); const [paused, setPaused] = useState(false); const [hidden, setHidden] = useState(hiddenNow);
+  const n = ads.length; const idx = n ? i % n : 0; const cur = ads[idx]; const holder = useRef(null);
+  useEffect(() => { if (n < 2 || paused || reducedMotion()) return undefined; const t = setInterval(() => setI((x) => x + 1), 7000); return () => clearInterval(t); }, [n, paused]);
+  useImpression(holder, cur, slot, tenantId, !!cur && !hidden);
+  const show = !!n && !(sticky && hidden);
+  useEffect(() => {
+    if (!sticky || !show) return undefined;
+    document.documentElement.style.setProperty('--px-adbar', '36px'); document.body.classList.add('px-has-adbar');
+    return () => { document.documentElement.style.removeProperty('--px-adbar'); document.body.classList.remove('px-has-adbar'); };
+  }, [sticky, show]);
+  if (!show) return null;
+  const close = () => { try { localStorage.setItem(HIDE_KEY, String(Date.now() + 4 * 3600e3)); } catch { /* ignore */ } setHidden(true); };
+  const bar = (
+    <section className={`px-strip${sticky ? ' px-strip-sticky' : ''}`} aria-label="Sponsored" onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)} onFocus={() => setPaused(true)} onBlur={() => setPaused(false)}>
+      <span className="px-strip-tag">{label}</span>
+      <a key={cur.id} ref={holder} className="px-strip-msg" href={goUrl(cur, tenantId)} target="_blank" rel="noopener noreferrer sponsored" aria-label={`Sponsored: ${cur.title}${cur.advertiser ? `, by ${cur.advertiser}` : ''}`}>
+        {cur.advertiser ? <b>{cur.advertiser}</b> : null}<span className="t">{cur.title}{cur.text ? <i> · {cur.text}</i> : null}</span><u>{cur.cta || 'Open'} ›</u>
+      </a>
+      {n > 1 && <span className="px-strip-dots">{ads.map((a, k) => <button key={a.id} type="button" className={k === idx ? 'on' : ''} aria-label={`Show sponsored message ${k + 1} of ${n}`} onClick={() => setI(k)} />)}</span>}
+      {sticky && <button type="button" className="px-strip-x" onClick={close} aria-label="Hide sponsored line for now" title="Hide for 4 hours">×</button>}
+    </section>
+  );
+  return sticky && typeof document !== 'undefined' ? createPortal(bar, document.body) : bar;
+}

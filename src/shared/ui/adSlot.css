@@ -53,49 +53,27 @@ a.px-ad:hover .px-ad-cta{gap:10px;box-shadow:0 10px 22px -8px rgba(211,191,162,.
   .px-ad-media{width:88px}.px-ad-body{padding:10px 12px}.px-ad-title{font-size:15px}
 }
 
-/* ───────── Click-focused redesign (always labelled "Sponsored") ─────────
-   Bigger image, one unmistakable gold button, a soft accent glow, a pulsing ring around the button and a lift on hover/press. */
-.px-ad{border-radius:22px}
-.px-ad-glow{position:absolute;right:-40px;top:-40px;width:180px;height:180px;border-radius:50%;background:radial-gradient(circle,color-mix(in srgb,var(--ac) 38%,transparent),transparent 68%);z-index:-1;pointer-events:none;opacity:.9}
-.px-ad-light .px-ad-glow{opacity:.5}
-.px-ad-dark{border-color:rgba(236,220,185,.38);box-shadow:0 22px 46px -24px rgba(0,0,0,.95),inset 0 1px 0 rgba(255,255,255,.07),0 0 0 1px color-mix(in srgb,var(--ac) 25%,transparent)}
-.px-ad-media{width:128px;margin:8px 0 8px 8px;border-radius:16px}
-.px-ad-compact .px-ad-media{width:96px}
-.px-ad-title{font-size:17px;font-weight:800}
-.px-ad-text{opacity:.8}
-.px-ad-tag{background:rgba(236,220,185,.16);color:#f3e6c8;letter-spacing:.9px}
-.px-ad-cta{position:relative;align-self:flex-start;margin-top:10px;gap:10px;padding:5px 5px 5px 16px;border-radius:99px;font-size:13px;font-weight:900;letter-spacing:.01em;background:linear-gradient(135deg,#f6e7c3,#d2b583 55%,#bf9f6b);color:#1a140a;box-shadow:0 10px 22px -10px rgba(236,220,185,.75),inset 0 1px 0 rgba(255,255,255,.55)}
-.px-ad-cta::after{content:'';position:absolute;inset:0;border-radius:inherit;box-shadow:0 0 0 0 rgba(236,220,185,.55);animation:pxAdRing 2.8s cubic-bezier(.2,.7,.3,1) 1.5s infinite;pointer-events:none}
-@keyframes pxAdRing{0%{box-shadow:0 0 0 0 rgba(236,220,185,.55)}70%,100%{box-shadow:0 0 0 12px rgba(236,220,185,0)}}
-.px-ad-arr{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:#1a140a;color:#f6e7c3;font-style:normal;transition:transform .25s}
-.px-ad-cta svg{animation:none}
-a.px-ad:hover .px-ad-arr{transform:translate(2px,-2px) rotate(8deg)}
-a.px-ad:hover .px-ad-cta{gap:12px;box-shadow:0 14px 28px -10px rgba(236,220,185,.95),inset 0 1px 0 rgba(255,255,255,.6)}
-.px-ad-light .px-ad-cta{background:var(--ac);color:#fff;box-shadow:0 10px 22px -10px var(--ac)}
-.px-ad-light .px-ad-arr{background:#fff;color:var(--ac)}
-/* phones: the whole row is the target and the button stretches so a thumb can't miss it */
-@media (max-width:600px){
-  .px-ad-banner,.px-ad-compact{flex-direction:column}
-  .px-ad-banner .px-ad-media,.px-ad-compact .px-ad-media{width:auto;height:132px;margin:8px 8px 0}
-  .px-ad-body{padding:12px 14px 14px}
-  .px-ad-cta{align-self:stretch;justify-content:space-between;margin-top:12px;padding:6px 6px 6px 18px;font-size:14px}
-  .px-ad-arr{width:30px;height:30px}
-}
-@media (min-width:601px) and (max-width:899px){ .px-ad-body{padding:14px 18px} }
-@media (min-width:900px){ .px-ad-banner{min-height:170px} .px-ad-banner .px-ad-cta{padding:6px 6px 6px 20px;font-size:14px} }
-/* strip ("Presented by"): one line with a real button */
-.px-ad-category{padding:10px 10px 10px 16px;gap:12px;border-radius:99px}
-.px-ad-go{width:auto;height:34px;padding:0 14px;border-radius:99px;gap:6px;display:inline-flex;align-items:center;font-size:12px;font-weight:900;background:linear-gradient(135deg,#f6e7c3,#c6ad84);color:#1a140a}
-/* supplier cards */
-.px-ad-supplier{padding:16px;gap:8px;border-top-width:4px}
-.px-ad-supplier .px-ad-title{font-size:16px}
-.px-ad-supplier .px-ad-cta{align-self:stretch;justify-content:space-between;margin-top:8px}
-a.px-ad-supplier:hover{transform:translateY(-3px)}
-/* carousel pager */
-.px-ad-dots{display:flex;align-items:center;justify-content:center;gap:6px;margin-top:8px}
-.px-ad-dots button{width:22px;height:22px;padding:0;border:0;background:none;display:grid;place-items:center;cursor:pointer}
-.px-ad-dots button span{width:6px;height:6px;border-radius:99px;background:rgba(236,220,185,.35);transition:width .3s,background .3s}
-.px-ad-dots button.on span{width:22px;background:#ecdcb9}
-.px-ad-dots small{font-size:10px;font-weight:800;letter-spacing:.08em;color:rgba(236,220,185,.6);margin-left:4px}
-@media (prefers-reduced-motion:reduce){.px-ad-cta::after{animation:none}}
-@media (max-width:600px){ .px-ad-category .px-ad-pres{display:none} .px-ad-category{padding-left:14px} }
+
+/* ───────── AdStrip: one thin rotating line. Flat, no glow or animation except a short slide when the message changes. ───────── */
+.px-strip{display:flex;align-items:center;gap:10px;box-sizing:border-box;height:36px;min-width:0;padding:0 10px 0 12px;background:#121212;border:1px solid rgba(211,191,162,.2);border-radius:8px;color:#e9e2d4;font-size:12.5px;font-weight:500;line-height:1;font-family:inherit}
+.px-strip-sticky{position:fixed;left:0;right:0;bottom:0;z-index:60;border-radius:0;border-width:1px 0 0;border-top-color:rgba(211,191,162,.3);padding-bottom:env(safe-area-inset-bottom);height:calc(36px + env(safe-area-inset-bottom))}
+.px-strip-tag{flex:none;font-size:9.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;padding:2px 6px;border:1px solid rgba(211,191,162,.4);border-radius:4px;color:#d3bfa2}
+.px-strip-msg{flex:1;min-width:0;display:flex;align-items:center;gap:8px;height:100%;color:inherit;text-decoration:none;overflow:hidden;animation:pxStripIn .35s ease-out}
+.px-strip-msg b{flex:none;max-width:34%;font-weight:700;color:#f6efe0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.px-strip-msg .t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#cfc7b8}
+.px-strip-msg .t i{font-style:normal;opacity:.75}
+.px-strip-msg u{flex:none;font-weight:700;color:#e6d3ac;text-decoration:none;white-space:nowrap}
+.px-strip-msg:hover u,.px-strip-msg:focus-visible u{text-decoration:underline}
+.px-strip-msg:focus-visible{outline:2px solid #d3bfa2;outline-offset:-2px}
+@keyframes pxStripIn{from{transform:translateY(8px);opacity:0}to{transform:none;opacity:1}}
+.px-strip-dots{flex:none;display:flex}
+.px-strip-dots button{width:16px;height:28px;padding:0;border:0;background:none;cursor:pointer;position:relative}
+.px-strip-dots button::after{content:'';position:absolute;left:50%;top:50%;width:5px;height:5px;margin:-2.5px 0 0 -2.5px;border-radius:50%;background:rgba(211,191,162,.35)}
+.px-strip-dots button.on::after{background:#e6d3ac}
+.px-strip-x{flex:none;width:28px;height:28px;border:0;background:none;color:rgba(233,226,212,.55);font-size:18px;line-height:1;cursor:pointer;border-radius:6px}
+.px-strip-x:hover{color:#fff;background:rgba(255,255,255,.08)}
+@media (max-width:560px){.px-strip-msg b{display:none}.px-strip-msg .t i{display:none}}
+/* make room: the page above the sticky line is shortened by its height */
+body.px-has-adbar #root{box-sizing:border-box;padding-bottom:var(--px-adbar,0)}
+body.px-has-adbar [style*="height: 100vh"]{height:calc(100vh - var(--px-adbar,0px))!important}
+@media (prefers-reduced-motion:reduce){.px-strip-msg{animation:none}}

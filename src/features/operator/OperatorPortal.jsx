@@ -64,7 +64,7 @@ import { createRecommendationCard } from './handlers/createRecommendationCard.js
 import { createGenerateOnlineBill } from './handlers/createGenerateOnlineBill.js';
 import { createGenerateBill } from './handlers/createGenerateBill.js';
 import { createGeneratePurchaseOrderPDF } from './handlers/createGeneratePurchaseOrderPDF.js';
-import AdSlot from '../../shared/ui/AdSlot.jsx';
+import { AdStrip } from '../../shared/ui/AdSlot.jsx';
 import { createHandleAssistQuery } from './handlers/createHandleAssistQuery.js';
 import { createRefreshAssistRealtimeData } from './handlers/createRefreshAssistRealtimeData.js';
 
@@ -3523,9 +3523,8 @@ const renderMonthHeatmap = () => {
 )}
  
 
-        {/* Sponsored footer banner (Master Admin → Finance → Ads). Renders nothing when there is no ad.
-            It sits at the end of the scrolling page: on phones the page area has a fixed height, so a banner placed after it was clipped and never seen. */}
-        <div style={{ padding: '24px 0 8px' }}><AdSlot slot="operator_footer" tenantId={tenantId} tone="dark" /></div>
+        {/* Sponsored: ONE thin rotating line pinned to the bottom of the screen on every tab (Master Admin → Finance → Ads). Renders nothing when there is no ad. */}
+        <AdStrip slot="operator_footer" tenantId={tenantId} sticky />
         </section>{/* end scrollArea */}
       </main>
 
