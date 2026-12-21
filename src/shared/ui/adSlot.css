@@ -54,25 +54,25 @@ a.px-ad:hover .px-ad-cta{gap:10px;box-shadow:0 10px 22px -8px rgba(211,191,162,.
 }
 
 
-/* ───────── AdStrip: one thin rotating line. Flat, no glow or animation except a short slide when the message changes. ───────── */
-.px-strip{display:flex;align-items:center;gap:10px;box-sizing:border-box;height:36px;min-width:0;padding:0 10px 0 12px;background:#121212;border:1px solid rgba(211,191,162,.2);border-radius:8px;color:#e9e2d4;font-size:12.5px;font-weight:500;line-height:1;font-family:inherit}
-.px-strip-sticky{position:fixed;left:0;right:0;bottom:0;z-index:60;border-radius:0;border-width:1px 0 0;border-top-color:rgba(211,191,162,.3);padding-bottom:env(safe-area-inset-bottom);height:calc(36px + env(safe-area-inset-bottom))}
-.px-strip-tag{flex:none;font-size:9.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;padding:2px 6px;border:1px solid rgba(211,191,162,.4);border-radius:4px;color:#d3bfa2}
-.px-strip-msg{flex:1;min-width:0;display:flex;align-items:center;gap:8px;height:100%;color:inherit;text-decoration:none;overflow:hidden;animation:pxStripIn .35s ease-out}
-.px-strip-msg b{flex:none;max-width:34%;font-weight:700;color:#f6efe0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.px-strip-msg .t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#cfc7b8}
-.px-strip-msg .t i{font-style:normal;opacity:.75}
-.px-strip-msg u{flex:none;font-weight:700;color:#e6d3ac;text-decoration:none;white-space:nowrap}
-.px-strip-msg:hover u,.px-strip-msg:focus-visible u{text-decoration:underline}
-.px-strip-msg:focus-visible{outline:2px solid #d3bfa2;outline-offset:-2px}
-@keyframes pxStripIn{from{transform:translateY(8px);opacity:0}to{transform:none;opacity:1}}
+/* ───────── AdStrip: one rotating line, solid beige with dark type and a dark button so it cannot be missed. Flat: no glow, no loop animation. ───────── */
+.px-strip{display:flex;align-items:center;gap:12px;box-sizing:border-box;height:48px;min-width:0;padding:0 8px 0 14px;background:#e9dcc0;border:1px solid #cdb98f;border-radius:10px;color:#1b1409;font-size:14px;font-weight:500;line-height:1;font-family:inherit}
+.px-strip-sticky{position:fixed;left:0;right:0;bottom:0;z-index:60;border-radius:0;border-width:2px 0 0;border-top-color:#1b1409;padding-bottom:env(safe-area-inset-bottom);height:calc(48px + env(safe-area-inset-bottom));box-shadow:0 -10px 24px -12px rgba(0,0,0,.65)}
+.px-strip-tag{flex:none;font-size:10.5px;font-weight:900;letter-spacing:.1em;text-transform:uppercase;padding:4px 7px;border-radius:5px;background:#1b1409;color:#e9dcc0}
+.px-strip-msg{flex:1;min-width:0;display:flex;align-items:center;gap:10px;height:100%;color:inherit;text-decoration:none;overflow:hidden;animation:pxStripIn .35s ease-out}
+.px-strip-msg b{flex:none;max-width:34%;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.px-strip-msg .t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600;color:#2a200f}
+.px-strip-msg .t i{font-style:normal;font-weight:500;opacity:.75}
+.px-strip-msg u{flex:none;display:inline-flex;align-items:center;height:32px;padding:0 14px;border-radius:99px;background:#1b1409;color:#f4e9cf;font-size:13px;font-weight:800;text-decoration:none;white-space:nowrap;transition:background .15s,transform .15s}
+.px-strip-msg:hover u,.px-strip-msg:focus-visible u{background:#000;transform:translateX(2px)}
+.px-strip-msg:focus-visible{outline:2px solid #1b1409;outline-offset:-3px}
+@keyframes pxStripIn{from{transform:translateY(10px);opacity:0}to{transform:none;opacity:1}}
 .px-strip-dots{flex:none;display:flex}
-.px-strip-dots button{width:16px;height:28px;padding:0;border:0;background:none;cursor:pointer;position:relative}
-.px-strip-dots button::after{content:'';position:absolute;left:50%;top:50%;width:5px;height:5px;margin:-2.5px 0 0 -2.5px;border-radius:50%;background:rgba(211,191,162,.35)}
-.px-strip-dots button.on::after{background:#e6d3ac}
-.px-strip-x{flex:none;width:28px;height:28px;border:0;background:none;color:rgba(233,226,212,.55);font-size:18px;line-height:1;cursor:pointer;border-radius:6px}
-.px-strip-x:hover{color:#fff;background:rgba(255,255,255,.08)}
-@media (max-width:560px){.px-strip-msg b{display:none}.px-strip-msg .t i{display:none}}
+.px-strip-dots button{width:16px;height:36px;padding:0;border:0;background:none;cursor:pointer;position:relative}
+.px-strip-dots button::after{content:'';position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px 0 0 -3px;border-radius:50%;background:rgba(27,20,9,.28)}
+.px-strip-dots button.on::after{background:#1b1409}
+.px-strip-x{flex:none;width:32px;height:32px;border:0;background:none;color:rgba(27,20,9,.6);font-size:20px;line-height:1;cursor:pointer;border-radius:8px}
+.px-strip-x:hover{color:#000;background:rgba(27,20,9,.1)}
+@media (max-width:560px){.px-strip{gap:8px;padding-left:10px}.px-strip-msg b{display:none}.px-strip-msg .t i{display:none}.px-strip-msg u{padding:0 12px}}
 /* make room: the page above the sticky line is shortened by its height */
 body.px-has-adbar #root{box-sizing:border-box;padding-bottom:var(--px-adbar,0)}
 body.px-has-adbar [style*="height: 100vh"]{height:calc(100vh - var(--px-adbar,0px))!important}

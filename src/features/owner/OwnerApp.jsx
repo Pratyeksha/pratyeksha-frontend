@@ -34,6 +34,8 @@ import { isTwoFactorChallenge } from '../auth/twoFactor.js';
 import { CircleHelp } from 'lucide-react';
 import '../../shared/ui/opsSidebar.css';
 import SidebarHandle from '../../shared/ui/SidebarHandle.jsx';
+import PanelBoundary from '../../shared/ui/PanelBoundary.jsx';
+import { useSideWidth, SideGrip } from '../../shared/ui/useSideWidth.jsx';
 import { Crown as PxCrown, Mail as PxMail, Lock as PxLock, User as PxUser, KeyRound as PxKey, UserPlus as PxUserPlus } from 'lucide-react';
 import {
   LayoutDashboard, TrendingUp, PieChart as PieIcon, UtensilsCrossed, Package, ChefHat,
@@ -282,6 +284,11 @@ const api = axios.create({ baseURL: API_BASE });
 
 // Any 401 from the API (expired/invalid token) broadcasts a single event —
 // OwnerProvider listens for it and drops back to the login screen.
+// A mis-routed API base or a captive/proxy page answers 200 with HTML; pages then crashed reading fields off a string.
+api.interceptors.response.use((res) => {
+  if (typeof res.data === 'string' && /^\s*<(!doctype|html)/i.test(res.data)) return Promise.reject(new Error('The server sent an unexpected reply. Check your connection and try again.'));
+  return res;
+});
 api.interceptors.response.use(
   (res) => res,
   (err) => {
@@ -557,6 +564,8 @@ function useOwnerData(path, { refreshMs = 0, params = {} } = {}) {
     try {
       const res = await api.get(path.replace(':tenantId', tenantId), { params });
       if (mySeq !== reqSeq.current) return;
+      // An empty object is never a real answer for these screens (they read nested fields); show the retry screen rather than crashing.
+      if (res.data && typeof res.data === 'object' && !Array.isArray(res.data) && Object.keys(res.data).length === 0) throw new Error('The server returned no data. Please try again.');
       setData(res.data); setError(null);
     } catch (e) {
       if (mySeq !== reqSeq.current) return;
@@ -1625,6 +1634,7 @@ const OwnerShell = ({ children }) => {
   const [isDesktop, setIsDesktop] = useState(typeof window !== 'undefined' ? window.innerWidth >= 1024 : true);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [sideOpen, setSideOpen] = useState(() => { try { return localStorage.getItem('px_side_owner') !== '0'; } catch { return true; } });
+  const sw = useSideWidth('owner', 274, 230, 400);
   const toggleSide = () => setSideOpen((v) => { try { localStorage.setItem('px_side_owner', v ? '0' : '1'); } catch { /* ignore */ } return !v; });
   const location = useLocation();
   const mainRef = useRef(null);
@@ -1670,10 +1680,11 @@ const OwnerShell = ({ children }) => {
       display: 'flex', width: '100%', height: '100vh',
       background: 'radial-gradient(1100px 520px at 12% -8%, rgba(211,191,162,0.09), transparent 62%), radial-gradient(900px 480px at 100% 105%, rgba(211,191,162,0.05), transparent 60%), #101012'
     }}>
-      {isDesktop && <SidebarHandle open={sideOpen} onToggle={toggleSide} edge={274} minWidth={1024} />}
+      {isDesktop && <SidebarHandle open={sideOpen} onToggle={toggleSide} edge={sw.w} minWidth={1024} />}
+      {isDesktop && <SideGrip edge={sw.w} {...sw} show={sideOpen} minViewport={1024} />}
       {isDesktop && (
-        <div aria-hidden={sideOpen ? undefined : 'true'} style={{ width: sideOpen ? 274 : 0, flexShrink: 0, overflow: 'hidden', transition: 'width .32s cubic-bezier(.4,0,.2,1)', visibility: sideOpen ? 'visible' : 'hidden', transitionProperty: 'width, visibility', transitionDelay: sideOpen ? '0s' : '0s, .32s' }}>
-          <div style={{ width: 274, height: '100%' }}><Sidebar /></div>
+        <div aria-hidden={sideOpen ? undefined : 'true'} style={{ width: sideOpen ? sw.w : 0, flexShrink: 0, overflow: 'hidden', transition: 'width .32s cubic-bezier(.4,0,.2,1)', visibility: sideOpen ? 'visible' : 'hidden', transitionProperty: 'width, visibility', transitionDelay: sideOpen ? '0s' : '0s, .32s' }}>
+          <div style={{ width: sw.w, height: '100%' }}><Sidebar /></div>
         </div>
       )}
       {!isDesktop && <MobileDrawer open={drawerOpen} onClose={() => setDrawerOpen(false)} />}
@@ -4708,6 +4719,7 @@ const OwnerAppInner = () => {
     <AdStrip slot="owner_dashboard" tenantId={paletteTenant} sticky />
     <ProductGuide role="owner" onNavigate={guideNav} launcher={false} currentTab={location.pathname.split('/')[3]} />
     <PageTransition pageKey={location.pathname}>
+    <PanelBoundary resetKey={location.pathname}>
     <Routes location={location}>
       <Route path="dashboard" element={<DashboardPage />} />
       <Route path="revenue" element={<RevenuePage />} />
@@ -4730,6 +4742,7 @@ const OwnerAppInner = () => {
       <Route path="settings" element={<SettingsPage />} />
       <Route path="*" element={<Navigate to="dashboard" replace />} />
     </Routes>
+    </PanelBoundary>
     </PageTransition>
   </OwnerShell>
   );

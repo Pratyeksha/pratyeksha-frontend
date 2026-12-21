@@ -6,3 +6,8 @@
 .px-sh::before{content:'';position:absolute;left:50%;top:9px;width:3px;height:3px;margin-left:-1.5px;border-radius:50%;background:rgba(211,191,162,.55);box-shadow:0 50px 0 rgba(211,191,162,.55)}
 .px-sh:focus-visible{outline:2px solid #d3bfa2;outline-offset:2px}
 @media (prefers-reduced-motion:reduce){.px-sh{transition:none}}
+.px-sgrip{position:fixed;top:0;bottom:0;width:9px;z-index:9050;cursor:col-resize;touch-action:none;background:transparent}
+.px-sgrip::after{content:'';position:absolute;top:0;bottom:0;left:4px;width:2px;border-radius:2px;background:transparent;transition:background .15s}
+.px-sgrip:hover::after,.px-sgrip.drag::after,.px-sgrip:focus-visible::after{background:rgba(211,191,162,.7)}
+.px-sgrip:focus-visible{outline:none}
+.px-sh{transition:left .32s cubic-bezier(.4,0,.2,1),border-color .2s,box-shadow .2s,background .2s,color .2s}

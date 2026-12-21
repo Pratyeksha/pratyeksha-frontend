@@ -136,7 +136,7 @@ function SupplierItem({ ad, slot, tenantId, tone }) { const r = useRef(null); us
 
 
 /**
- * AdStrip: one thin line (about 36px) that rotates through every live ad of a slot. Plain by design: a small "Ad" box, the advertiser and
+ * AdStrip: one rotating line (about 48px) that rotates through every live ad of a slot. Plain by design: a small "Ad" box, the advertiser and
  * headline on one line, and a text link. `sticky` pins it to the bottom of the screen (Owner and Operator); a guest-facing screen would use it inline.
  * The page makes room for it through the --px-adbar variable (see adSlot.css), and it can be closed for a few hours.
  */
@@ -151,7 +151,7 @@ export function AdStrip({ slot, tenantId = '', city = '', sticky = false, label 
   const show = !!n && !(sticky && hidden);
   useEffect(() => {
     if (!sticky || !show) return undefined;
-    document.documentElement.style.setProperty('--px-adbar', '36px'); document.body.classList.add('px-has-adbar');
+    document.documentElement.style.setProperty('--px-adbar', '48px'); document.body.classList.add('px-has-adbar');
     return () => { document.documentElement.style.removeProperty('--px-adbar'); document.body.classList.remove('px-has-adbar'); };
   }, [sticky, show]);
   if (!show) return null;

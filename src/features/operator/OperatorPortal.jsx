@@ -4,6 +4,8 @@ import { askConfirm } from '../../shared/ui/askConfirm.jsx';
 import { announce, useStaffA11y } from '../../shared/lib/a11y.js';
 import CommandPalette from '../../shared/ui/CommandPalette.jsx';
 import SidebarHandle from '../../shared/ui/SidebarHandle.jsx';
+import PanelBoundary from '../../shared/ui/PanelBoundary.jsx';
+import { useSideWidth, SideGrip } from '../../shared/ui/useSideWidth.jsx';
 import ProductGuide, { openGuide } from '../../shared/guide/ProductGuide.jsx';
 import SupportContact from '../auth/SupportContact.jsx';
 import axios from 'axios';
@@ -159,6 +161,7 @@ const OperatorPortalInner = () => {
   const [expiredInfo, setExpiredInfo] = useState(null);
   const [activeTab, setActiveTab] = useState('pending'); 
   const [sideHidden, setSideHidden] = useState(() => { try { return localStorage.getItem('px_side_operator') === '0'; } catch { return false; } });
+  const sw = useSideWidth('op', 272, 230, 400);
   const toggleSide = () => setSideHidden((v) => { const n = !v; try { localStorage.setItem('px_side_operator', n ? '0' : '1'); } catch { /* ignore */ } return n; });
   const [orderZone, _setOrderZone] = useState('all'); 
   const [searchQuery, setSearchQuery] = useState("");
@@ -2460,7 +2463,8 @@ const renderMonthHeatmap = () => {
   />
 )}
  
-<SidebarHandle open={!sideHidden} onToggle={toggleSide} edge={284} />
+<SidebarHandle open={!sideHidden} onToggle={toggleSide} edge={sw.w + 12} />
+<SideGrip edge={sw.w + 12} {...sw} show={!sideHidden} />
 <aside style={styles.sidebar} className={`p-sidebar ${sidebarOpen ? 'p-sidebar-open' : ''}${sideHidden ? ' p-side-hide' : ''}`} aria-hidden={sideHidden ? 'true' : undefined}>
  
   {/* ── Logo / Brand block ── */}
@@ -2948,7 +2952,7 @@ const renderMonthHeatmap = () => {
             SCROLL AREA — all tab content lives here, 
             NOT inside any modal/AnimatePresence wrapper
             ════════════════════════════════════════════════ */}
-        <section style={styles.scrollArea} className="custom-scroll">
+        <section style={styles.scrollArea} className="custom-scroll"><PanelBoundary resetKey={activeTab}>
 <RenewalReminder tenantId={tenantId} style={{ margin: '0 0 14px' }} />
 
 
@@ -3525,7 +3529,7 @@ const renderMonthHeatmap = () => {
 
         {/* Sponsored: ONE thin rotating line pinned to the bottom of the screen on every tab (Master Admin → Finance → Ads). Renders nothing when there is no ad. */}
         <AdStrip slot="operator_footer" tenantId={tenantId} sticky />
-        </section>{/* end scrollArea */}
+        </PanelBoundary></section>{/* end scrollArea */}
       </main>
 
       {/* ════════════════════════════════════════════
@@ -5107,7 +5111,8 @@ section[style*="overflow-y: auto"]>*{animation:pxOpRise .35s ease both;}
 .p-sidebar-nav-fade{}
 .p-sidebar{transition:margin .32s cubic-bezier(.4,0,.2,1),opacity .24s;}
 @media (min-width:1025px){
-  .p-sidebar.p-side-hide{margin-left:-284px!important;opacity:0;pointer-events:none;visibility:hidden;transition:margin .32s cubic-bezier(.4,0,.2,1),opacity .2s,visibility 0s linear .32s;}
+  .p-sidebar{width:var(--px-sw-op,272px)!important;}
+  .p-sidebar.p-side-hide{margin-left:calc(-12px - var(--px-sw-op,272px))!important;opacity:0;pointer-events:none;visibility:hidden;transition:margin .32s cubic-bezier(.4,0,.2,1),opacity .2s,visibility 0s linear .32s;}
 }
 
 @media (max-width:1024px){

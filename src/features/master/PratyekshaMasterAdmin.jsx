@@ -37,6 +37,8 @@ import { CircleHelp } from 'lucide-react';
 import { openGuide } from '../../shared/guide/ProductGuide.jsx';
 import '../../shared/ui/opsSidebar.css';
 import SidebarHandle from '../../shared/ui/SidebarHandle.jsx';
+import PanelBoundary from '../../shared/ui/PanelBoundary.jsx';
+import { useSideWidth, SideGrip } from '../../shared/ui/useSideWidth.jsx';
 import { ShieldCheck as PxShieldCheck, Hash as PxHash, User as PxUser, Lock as PxLock } from 'lucide-react';
 const Bell = SpoonForkIcon; // crossed spoon & fork instead of the bell
 
@@ -154,7 +156,7 @@ const GLOBAL_CSS = `
     .p-sidebar.p-side-hide { margin-left: -268px; opacity: 0; pointer-events: none; visibility: hidden; transition: margin .32s cubic-bezier(.4,0,.2,1), opacity .2s, visibility 0s linear .32s; }
   }
   .p-sidebar-inner { padding: 0 !important; overflow: hidden; }
-  @media (min-width: 1101px) { .p-sidebar { width: 272px; min-width: 272px; } .p-sidebar.p-side-hide { margin-left: -284px; } }
+  @media (min-width: 1101px) { .p-sidebar { width: var(--px-sw-ms, 272px) !important; min-width: var(--px-sw-ms, 272px) !important; } .p-sidebar.p-side-hide { margin-left: calc(-12px - var(--px-sw-ms, 272px)); } }
   @media (max-width: 1100px) and (min-width: 769px) { .px-sh.open { left: 221px; } .p-sidebar.p-side-hide { margin-left: -232px; } }
 
   /* Clients table: columns keep their width from row to row (they used to shift with each row's button count) */
@@ -1339,6 +1341,7 @@ function PratyekshaMasterAdminInner() {
   const [searchTerm,    setSearchTerm]    = useState('');
   const [sidebarOpen,   setSidebarOpen]   = useState(false);
   const [sideHidden, setSideHidden] = useState(() => { try { return localStorage.getItem('px_side_master') === '0'; } catch { return false; } });
+  const sw = useSideWidth('ms', 272, 230, 400);
   const toggleSide = () => setSideHidden((v) => { const n = !v; try { localStorage.setItem('px_side_master', n ? '0' : '1'); } catch { /* ignore */ } return n; });
   const [clientFilter,  setClientFilter]  = useState('all');
 
@@ -1410,7 +1413,7 @@ function PratyekshaMasterAdminInner() {
         axios.get(`${BASE_URL}/admin/master/analytics`).catch((e) => (e?.response?.data?.code === 'MASTER_FORBIDDEN' ? { data: {} } : Promise.reject(e))),   // revenue totals are for roles that may see money
       ]);
       if (mySeq !== fetchSeq.current) return;
-      setClients(cRes.data || []);
+      setClients(Array.isArray(cRes.data) ? cRes.data : []);
       setStats(sRes.data || {});
     } catch(e){ console.error(e); flash(e?.response?.data?.error || 'Could not load clients. Check the connection and refresh.', 'error'); }
     finally{ setLoading(false); }
@@ -1420,7 +1423,7 @@ function PratyekshaMasterAdminInner() {
     if (!silent) setDemoLoading(true);
     try {
       const r = await axios.get(`${BASE_URL}/admin/master/demo-requests`);
-      setDemoRequests(r.data || []);
+      setDemoRequests(Array.isArray(r.data) ? r.data : []);
     } catch(e){
       console.error(e);
       // A failed load left an empty list reading "No requests found", which looks like there are none. Background refreshes stay quiet.
@@ -1605,7 +1608,7 @@ function PratyekshaMasterAdminInner() {
     setNotifLoading(true);
     try {
       const r = await axios.get(`${BASE_URL}/admin/master/notifications`);
-      setNotifications(r.data || []);
+      setNotifications(Array.isArray(r.data) ? r.data : []);
     } catch (e) {
       console.error(e);
       // A failed load left "No notifications sent yet", which reads as if nothing had ever been sent.
@@ -1659,7 +1662,7 @@ function PratyekshaMasterAdminInner() {
         axios.get(`${BASE_URL}/admin/master/expenses`),
         axios.get(`${BASE_URL}/admin/master/expenses/summary`)
       ]);
-      setExpenses(expRes.data || []);
+      setExpenses(Array.isArray(expRes.data) ? expRes.data : []);
       setExpenseSummary(sumRes.data || null);
     } catch (e) {
       console.error(e);
@@ -1791,7 +1794,8 @@ function PratyekshaMasterAdminInner() {
       </div>
 
       <ProductGuide role="master" onNavigate={navTo} launcher={false} currentTab={activeSection} />
-      <SidebarHandle open={!sideHidden} onToggle={toggleSide} edge={284} minWidth={769} />
+      <SidebarHandle open={!sideHidden} onToggle={toggleSide} edge={window.innerWidth >= 1101 ? sw.w + 12 : 233} minWidth={769} />
+      <SideGrip edge={sw.w + 12} {...sw} show={!sideHidden} minViewport={1101} />
       <div className={`p-backdrop${sidebarOpen ? ' open' : ''}`} onClick={()=>setSidebarOpen(false)} />
 
       {/* ════════ SIDEBAR ════════ */}
@@ -1889,6 +1893,7 @@ function PratyekshaMasterAdminInner() {
       <main className="p-main" style={{ flex:1, display:'flex', flexDirection:'column', height:'100vh', overflow:'hidden', minWidth:0 }}>
         <HubBar active={activeSection} onNav={navTo} />
         <div style={{ flex:1, minHeight:0, display:'flex', flexDirection:'column', overflow:'hidden', minWidth:0 }}>
+        <PanelBoundary resetKey={activeSection}>
 
         {/* ══ DEMO REQUESTS ══ */}
         {activeSection==='demos' && (
@@ -2918,6 +2923,7 @@ function PratyekshaMasterAdminInner() {
           </div>
         )}
 
+        </PanelBoundary>
         </div>
       </main>
 

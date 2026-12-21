@@ -491,3 +491,18 @@ Tests: 46 backend checks (fake DB) and a browser run on Customer Home against a 
 - Operator and Owner: the line is pinned to the bottom of every screen. The page, sidebars, bottom tab bar, sound button, Bills chip, Help button and toasts are lifted by `--px-adbar` so nothing is covered. Owner reports also has an inline thin line. The old large banner and "Grow your business" cards are removed from those screens.
 - Backend `ads-core.js`: slots `operator_footer` and `owner_reports` now allow up to 3 ads so there is something to rotate; labels updated in Master Admin → Ads → Slots.
 - Menu app and kitchen display still never show ads.
+
+## Deploy 78
+- Sponsored strip (operator/owner sticky bar, inline strips): now 48px, solid beige with dark text, dark "AD" tag and dark CTA pill, so it stands out. Content below/lifted items follow the new `--px-adbar` height.
+- Resizable sidebars: owner, operator and master sidebars can be dragged wider/narrower (230-400px). Width is remembered per module (`px_side_w_*`), arrow keys nudge it, double-click or Home resets. The collapse handle follows the width. Desktop only. (New `shared/ui/useSideWidth.jsx`.)
+- Checked with fake sign-in: no page errors or sideways scroll on operator and owner screens at 1440 and 390 wide (data screens ran on mock data). Master sidebar resize is wired the same way but was not browser-tested.
+
+## Deploy 79 - bug sweep
+- A crash inside one screen no longer blanks the whole app. New `shared/ui/PanelBoundary.jsx` wraps the operator tab area, the owner routes and the master content area: the sidebar keeps working, a "This screen could not load / Try again" panel shows, and switching tab clears it. (Before, one bad tab in the operator portal removed the sidebar too; one bad list in master crashed everything.)
+- Owner and manager API calls reject an HTML reply sent with status 200 (wrong API address, captive Wi-Fi page) as a clean load error instead of crashing pages that read fields off a string.
+- Master: clients, demo requests, notifications and expenses accept only arrays from the server.
+- Tested by clicking every tab in owner (19), operator (19) and master (14), plus kitchen display, customer home, manager and landing, at 1440 and 390 wide, with failed and with empty/odd server replies: no page errors or sideways scroll with failed requests. Some screens still crash with deliberately wrong-shaped mock data; they are now contained by the panel boundary. Not testable here: screens needing real data.
+
+## Deploy 80
+- Master sidebar resize fixed: the stylesheet's fixed 256px width was overriding the dragged width. Verified in a browser (272 -> 372 by drag, handle follows, collapse/reopen works).
+- Owner screens that load through the shared loader now show the Retry screen when the server answers with an empty object, instead of crashing on missing fields.
