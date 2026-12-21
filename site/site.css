@@ -466,7 +466,7 @@ h1 + .lead, h2 + .lead { margin-top: 22px; }
   transition: transform 1s var(--ease), opacity .6s var(--ease); transition-delay: calc(var(--i, 0) * .06s + var(--base, 0s)); }
 .js .sw.in .w > span { transform: none; opacity: 1; }
 .js h1 em, .js h2 em { background: linear-gradient(100deg, var(--bronze-ink) 20%, #c79a62 48%, var(--bronze-ink) 76%); background-size: 240% 100%;
-  -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; color: transparent; animation: shimmer 5.5s ease-in-out infinite; }
+  -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; color: transparent; }
 .js .sec--night h1 em, .js .sec--night h2 em { background-image: linear-gradient(100deg, var(--bronze-soft) 20%, #fff3dc 48%, var(--bronze-soft) 76%); background-size: 240% 100%;
   -webkit-background-clip: text; background-clip: text; }
 @keyframes shimmer { 0%, 100% { background-position: 100% 0; } 50% { background-position: 0 0; } }
@@ -494,7 +494,7 @@ h1 + .lead, h2 + .lead { margin-top: 22px; }
 .js .btn--primary::after { content: ""; position: absolute; inset: 0; z-index: -1; transform: translateX(-120%) skewX(-18deg);
   background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .28), transparent); transition: transform .8s var(--ease); }
 .js .btn--primary:hover::after { transform: translateX(120%) skewX(-18deg); }
-.js .btn--primary { animation: ctaPulse 3.6s ease-in-out 2.4s infinite; }
+
 @keyframes ctaPulse { 0%, 100% { box-shadow: 0 10px 24px -12px rgba(21, 18, 14, .6); } 50% { box-shadow: 0 10px 34px -8px rgba(150, 110, 66, .65); } }
 .js .btn { will-change: translate; }
 

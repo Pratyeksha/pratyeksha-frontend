@@ -462,3 +462,19 @@ Tests: 46 backend checks (fake DB) and a browser run on Customer Home against a 
 - Bottom row: Help (round, left) · Map / Scan / Offers (centre) · Chat (round, right), all fixed on one line.
 - Deals: coupon-ticket cards (perforated divider, ribbon, "N live" pulse chip, shiny Claim button, snap scrolling).
 - Verified in browser: Customer Home at 390px incl. deals with test offers. Counter queue compiled but NOT exercised in a browser (needs sign-in and live queue data).
+
+## Deploy 73 — Landing page: typography skew + flicker
+- Removed the scroll-linked `perspective/rotateX` applied to whole section wrappers (`fx.js`, `.persp`). It skewed and blurred text (chapter 05 checklist rows drifted left) and reset on every scroll.
+- Scroll zoom (`data-zoom` scale) now only on the hero; no longer on sticky `.stage`, personas, CTA, forms.
+- Pointer tilt only on `.card`; removed from `.step`, `.persona`, `.node`, `.trust-item`, `.stage` (journey/profit flicker).
+- Removed always-running `shimmer` on headline `em` and `ctaPulse` (constant repaints). Headline accent keeps the static gradient.
+- Dock theme button showed sun and moon stacked; now one icon per theme.
+
+## Deploy 74 — Menu app pop-ups off, responsive ads
+- Menu app (`guest/App.jsx`): removed the routine one-line toasts (welcome, "Nice picks", "feast", 3D hint, tray-waiting, 45-min nudge, welcome-back, veg-filter and favourite confirmations). Kept error, undo and view-only messages.
+- Ads (`adSlot.css`): desktop layout for banners (≥900px: larger media/title/CTA), tighter layout under 380px. Verified Customer Home at 390px and 1440px with a test ad.
+- Ad placement unchanged by design: Customer Home, Owner, Operator only; never menu app or KDS.
+
+## Deploy 75 — pre-launch automated checks
+- Frontend lockfile: `npm audit fix` (dompurify, ws, engine.io-client). Remaining production advisories: react-router 6 (open redirect via backslash; needs the v7 major, and the app never navigates to a URL taken from the address bar) and xlsx (no fix exists; it only parses files a platform admin picks in Lead CRM).
+- Checked: build OK; no secrets in code or zips (only `.env.example`); no horizontal overflow, console errors or broken images at 320/390/768/1440 on Customer Home and landing; all 31 landing links resolve.

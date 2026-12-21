@@ -242,13 +242,7 @@
     window.addEventListener('scroll', upd, { passive: true }); upd();
   });
 
-  /* ---- Perspective sections (6.7) and elastic edges (6.8) ---- */
-  if (fine && innerWidth > 900) {
-    var per = $$('main > section.sec > .wrap, main > section.sec--night > .wrap').filter(function (w) { return !w.closest('[id^="ex-"]'); }).slice(0, 14); per.forEach(function (w) { w.classList.add('persp'); });
-    var pf = 0, pframe = function () { pf = 0; if (reduced()) { per.forEach(function (w) { w.style.transform = ''; }); return; }
-      per.forEach(function (w) { var r = w.getBoundingClientRect(); if (r.bottom < -100 || r.top > innerHeight + 100) { w.style.transform = ''; return; } var c = (r.top + r.height / 2 - innerHeight / 2) / innerHeight; var ang = clamp(c, -1, 1) * 3; w.style.transform = 'perspective(1400px) rotateX(' + (ang).toFixed(2) + 'deg)'; }); };
-    window.addEventListener('scroll', function () { if (!pf) pf = requestAnimationFrame(pframe); }, { passive: true });
-  }
+  /* ---- elastic edges (6.8) — the perspective rotation of whole sections was removed: it blurred and skewed text ---- */
   var ov = 0, ovT = 0, edgeEls = [$('main'), $('.ftr')].filter(Boolean);
   window.addEventListener('wheel', function (e) {
     if (reduced()) return; var atB = innerHeight + scrollY >= de.scrollHeight - 1 && e.deltaY > 0, atT = scrollY <= 0 && e.deltaY < 0; if (!atB && !atT) return;

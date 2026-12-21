@@ -210,11 +210,11 @@
     $$(':scope > .rv', g).forEach(function (el, k) { el.style.setProperty('--d', (k * 0.09) + 's'); });
   });
   $$('.split > .rv').forEach(function (el, k) { el.classList.add(k % 2 ? 'rv--r' : 'rv--l'); });
-  $$('.stage.rv, .stage .rv, .form.rv').forEach(function (el) { el.classList.add('rv--z'); });
+  
 
   /* ---- scroll: zoom-in sections, hero parallax, progress bar, spotlight ---- */
   var prog = d.createElement('div'); prog.className = 'sprog'; d.body.appendChild(prog);
-  var zoomEls = $$('.hero-stage-wrap, .stage, .persona, .cta, .demo-grid .form, .p-hero .wrap > *:last-child:not(h1):not(p)').filter(function (e, i, a) { return a.indexOf(e) === i; });
+  var zoomEls = $$('.hero-stage-wrap').filter(function (e, i, a) { return a.indexOf(e) === i; });
   zoomEls.forEach(function (e) { e.setAttribute('data-zoom', ''); });
   var par = $$('.hero-stage-wrap');
   var vh = window.innerHeight;
@@ -257,7 +257,7 @@
   if (!fine) return;
 
   /* ---- boxes: tilt toward the pointer with a moving glare ---- */
-  $$('.card, .persona, .step, .node, .trust-item, .stage').forEach(function (el) {
+  $$('.card').forEach(function (el) {
     el.classList.add('tilt'); var back = 0;
     el.addEventListener('pointermove', function (e) {
       var r = el.getBoundingClientRect(); var x = (e.clientX - r.left) / r.width, yy = (e.clientY - r.top) / r.height;

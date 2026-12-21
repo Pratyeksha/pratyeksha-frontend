@@ -95,7 +95,7 @@ body.pt-zoom-out > main, body.pt-zoom-out > header { transition: transform .38s 
 .dec { font-variant-numeric: tabular-nums; }
 .stype .w { opacity: .2; transition: opacity .25s linear; }
 .stype .w.on { opacity: 1; }
-.persp { transform-origin: 50% 0; will-change: transform; }
+
 .el-bounce { transition: transform .6s cubic-bezier(.3, 1.5, .5, 1); }
 
 /* ---- Forms: focus animation (7.3), completion (7.10), progress button (2.6), draft note (12.10) ---- */
@@ -139,3 +139,8 @@ html, body { overflow-x: clip; }
 .signin summary { white-space: nowrap; }
 @media (max-width: 600px) { .hdr .signin { display: none; } }
 .mnav.fs .btn { justify-content: center; padding: 0 28px; }
+
+/* dock theme button: show only the icon for the current theme (both were drawn stacked) */
+.dk[data-theme-btn] .moon { display: none; }
+:root[data-theme="dark"] .dk[data-theme-btn] .sun { display: none; }
+:root[data-theme="dark"] .dk[data-theme-btn] .moon { display: block; }

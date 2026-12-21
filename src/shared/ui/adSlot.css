@@ -37,3 +37,18 @@ a.px-ad:hover .px-ad-cta{gap:10px;box-shadow:0 10px 22px -8px rgba(211,191,162,.
 .px-ad-supplier .px-ad-top{justify-content:space-between}
 .px-ad-supplier .px-ad-adv{font-size:12px;opacity:.75}
 @media (prefers-reduced-motion:reduce){.px-ad::after,.px-ad-cta svg{animation:none}.px-ad,.px-ad-media img{transition:none}}
+
+/* Desktop: banner ads get a roomier, editorial layout; phones keep the compact tile */
+@media (min-width:900px){
+  .px-ad-banner .px-ad-media{width:200px;margin:10px 0 10px 10px;border-radius:16px}
+  .px-ad-banner .px-ad-body{padding:18px 24px;gap:6px}
+  .px-ad-banner .px-ad-title{font-size:21px;-webkit-line-clamp:2}
+  .px-ad-banner .px-ad-text{font-size:14px;-webkit-line-clamp:3;max-width:60ch}
+  .px-ad-banner .px-ad-cta{padding:10px 18px;font-size:13px;margin-top:10px}
+  .px-ad-compact .px-ad-media{width:110px}
+  .px-ad-compact .px-ad-title{font-size:16px}
+  .px-ad-category{padding:14px 20px}.px-ad-line{font-size:15px}
+}
+@media (max-width:380px){
+  .px-ad-media{width:88px}.px-ad-body{padding:10px 12px}.px-ad-title{font-size:15px}
+}

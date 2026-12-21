@@ -47,6 +47,8 @@ import { decideEntry } from './sessionPolicy.js';
 import { recommendPairings } from './pairing.js';
 import SessionEndedScreen from './SessionEnded.jsx';
 import { fx, PrefsMenu, CustomerExtras, useTouchTargets } from './customerFx.jsx';
+// Routine one-line pop-ups (welcome, nudges, filter/favourite confirmations) are switched off: they interrupted guests.
+const quietToast = () => {};
 import ExtraItemsSheet from './ExtraItemsSheet.jsx';
 import DietToggle, { SeatedTimer } from './DietToggle.jsx';
 import InvalidQrScreen from './InvalidQrScreen.jsx';
@@ -831,7 +833,7 @@ const shareDish = async (item) => {
   const url = `${window.location.origin}/?place=${encodeURIComponent(tenantId)}&dish=${encodeURIComponent(item._id)}`;
   try { await navigator.share({ title: item.name, text, url }); fx.success(); } catch { /* cancelled */ }
 };
-const toggleDishFav = (id) => { const adding = !favIds.includes(id); setFavIds(p => (p.includes(id) ? p.filter(x => x !== id) : [...p, id])); fx.like(); if (adding) fx.toast(language === 'mr' ? 'आवडत्यात जोडले' : 'Saved to favourites', { label: language === 'mr' ? 'पहा' : 'View', onClick: () => { setQuickFilter('fav'); window.scrollTo({ top: 0, behavior: 'smooth' }); } }); };
+const toggleDishFav = (id) => { const adding = !favIds.includes(id); setFavIds(p => (p.includes(id) ? p.filter(x => x !== id) : [...p, id])); fx.like(); if (adding) quietToast(language === 'mr' ? 'आवडत्यात जोडले' : 'Saved to favourites', { label: language === 'mr' ? 'पहा' : 'View', onClick: () => { setQuickFilter('fav'); window.scrollTo({ top: 0, behavior: 'smooth' }); } }); };
 useEffect(() => () => { surpriseTimers.current.forEach(clearTimeout); }, []);
 const surpriseMe = () => {
   const pool = allMenuItems.filter(i => i.isAvailable !== false && (filterVegOnly ? i.isVeg === true : i.isVeg !== true));
@@ -2782,8 +2784,8 @@ const notifyWaiter = async (serviceType = "Custom") => {
     const prev = cheerRef.current; cheerRef.current = totalItemsInCart;
     if (totalItemsInCart > prev) { const fab = document.querySelector('[data-fx-cart]'); if (fab) { fab.classList.remove('fx-bump'); void fab.offsetWidth; fab.classList.add('fx-bump'); } } // the cart button bounces when something lands in it
     if (totalItemsInCart !== prev + 1) return; // single taps only: a restored or re-ordered cart does not cheer
-    if (prev < 3 && totalItemsInCart >= 3) fx.toast(language === 'mr' ? 'छान निवड! ३ पदार्थ तुमच्या ट्रेमध्ये' : 'Nice picks! 3 dishes in your tray');
-    else if (prev < 6 && totalItemsInCart >= 6) fx.toast(language === 'mr' ? 'मेजवानीच की! भुकेलेली टोळी दिसतेय' : 'That’s a feast! Hungry crowd today');
+    if (prev < 3 && totalItemsInCart >= 3) quietToast(language === 'mr' ? 'छान निवड! ३ पदार्थ तुमच्या ट्रेमध्ये' : 'Nice picks! 3 dishes in your tray');
+    else if (prev < 6 && totalItemsInCart >= 6) quietToast(language === 'mr' ? 'मेजवानीच की! भुकेलेली टोळी दिसतेय' : 'That’s a feast! Hungry crowd today');
   }, [totalItemsInCart, language]);
   // One warm welcome per visit.
   useEffect(() => {
@@ -2791,7 +2793,7 @@ const notifyWaiter = async (serviceType = "Custom") => {
     let seen = false;
     try { seen = sessionStorage.getItem(`px_welcomed_${tenantId}`) === '1'; if (!seen) sessionStorage.setItem(`px_welcomed_${tenantId}`, '1'); } catch { /* blocked */ }
     if (seen) return undefined;
-    const id = window.setTimeout(() => { const h = new Date().getHours(); const part = h < 5 ? 'n' : h < 12 ? 'm' : h < 17 ? 'a' : h < 21 ? 'e' : 'n'; const hi = { en: { m: 'Good morning', a: 'Good afternoon', e: 'Good evening', n: 'Hello' }, mr: { m: 'शुभ प्रभात', a: 'शुभ दुपार', e: 'शुभ संध्याकाळ', n: 'नमस्कार' } }[language === 'mr' ? 'mr' : 'en'][part]; fx.toast(language === 'mr' ? `${hi}! ${restaurantData.name} मध्ये स्वागत आहे` : `${hi}! Welcome to ${restaurantData.name}`); }, 1200);
+    const id = window.setTimeout(() => { const h = new Date().getHours(); const part = h < 5 ? 'n' : h < 12 ? 'm' : h < 17 ? 'a' : h < 21 ? 'e' : 'n'; const hi = { en: { m: 'Good morning', a: 'Good afternoon', e: 'Good evening', n: 'Hello' }, mr: { m: 'शुभ प्रभात', a: 'शुभ दुपार', e: 'शुभ संध्याकाळ', n: 'नमस्कार' } }[language === 'mr' ? 'mr' : 'en'][part]; quietToast(language === 'mr' ? `${hi}! ${restaurantData.name} मध्ये स्वागत आहे` : `${hi}! Welcome to ${restaurantData.name}`); }, 1200);
     return () => window.clearTimeout(id);
   }, [restaurantData?.name, tenantId, tableNumber]); // eslint-disable-line react-hooks/exhaustive-deps
   // Two gentle, once-only nudges: the 3D button (per device) and a forgotten tray (per visit).
@@ -2799,7 +2801,7 @@ const notifyWaiter = async (serviceType = "Custom") => {
     if (!tableNumber || isLoading || activeModel || !allMenuItems.some((m) => m.modelUrl)) return undefined;
     let seen = true; try { seen = localStorage.getItem('px_3d_hint') === '1'; } catch { /* blocked */ }
     if (seen) return undefined;
-    const id = window.setTimeout(() => { try { localStorage.setItem('px_3d_hint', '1'); } catch { /* blocked */ } fx.toast(language === 'mr' ? '3D बटण दाबा आणि पदार्थ तुमच्या टेबलवर पाहा' : 'Tap 3D to see a dish on your table'); }, 9000);
+    const id = window.setTimeout(() => { try { localStorage.setItem('px_3d_hint', '1'); } catch { /* blocked */ } quietToast(language === 'mr' ? '3D बटण दाबा आणि पदार्थ तुमच्या टेबलवर पाहा' : 'Tap 3D to see a dish on your table'); }, 9000);
     return () => window.clearTimeout(id);
   }, [tableNumber, isLoading, allMenuItems, language, activeModel]);
   useEffect(() => {
@@ -2807,20 +2809,20 @@ const notifyWaiter = async (serviceType = "Custom") => {
     let done = false; const key = `px_tray_nudge_${tenantId}`;
     try { done = sessionStorage.getItem(key) === '1'; } catch { /* blocked */ }
     if (done) return undefined;
-    const id = window.setTimeout(() => { try { sessionStorage.setItem(key, '1'); } catch { /* blocked */ } if (!document.hidden) fx.toast(language === 'mr' ? 'तुमचा ट्रे वाट पाहतोय. ऑर्डर करायची का?' : 'Your tray is waiting. Ready to order?'); }, 90000);
+    const id = window.setTimeout(() => { try { sessionStorage.setItem(key, '1'); } catch { /* blocked */ } if (!document.hidden) quietToast(language === 'mr' ? 'तुमचा ट्रे वाट पाहतोय. ऑर्डर करायची का?' : 'Your tray is waiting. Ready to order?'); }, 90000);
     return () => window.clearTimeout(id);
   }, [tableNumber, totalItemsInCart, tenantId, language]);
   // A relaxed nudge after 45 minutes at the table, and a "welcome back" when the tab returns after a long break.
   useEffect(() => {
     if (!tableNumber) return undefined;
-    const id = window.setTimeout(() => { if (!document.hidden) fx.toast(language === 'mr' ? 'अजून काही हवे आहे का? चहा किंवा गोड, एका टॅपवर' : 'Still enjoying? Chai or something sweet is one tap away'); }, 45 * 60 * 1000);
+    const id = window.setTimeout(() => { if (!document.hidden) quietToast(language === 'mr' ? 'अजून काही हवे आहे का? चहा किंवा गोड, एका टॅपवर' : 'Still enjoying? Chai or something sweet is one tap away'); }, 45 * 60 * 1000);
     return () => window.clearTimeout(id);
   }, [tableNumber, language]);
   useEffect(() => {
     let hiddenAt = 0;
     const vis = () => {
       if (document.hidden) { hiddenAt = Date.now(); return; }
-      if (hiddenAt && Date.now() - hiddenAt > 5 * 60 * 1000 && tableNumber) fx.toast(language === 'mr' ? 'पुन्हा स्वागत! मेनू अद्ययावत केला' : 'Welcome back! Menu refreshed');
+      if (hiddenAt && Date.now() - hiddenAt > 5 * 60 * 1000 && tableNumber) quietToast(language === 'mr' ? 'पुन्हा स्वागत! मेनू अद्ययावत केला' : 'Welcome back! Menu refreshed');
       hiddenAt = 0;
     };
     document.addEventListener('visibilitychange', vis);
@@ -5185,7 +5187,7 @@ if (qrCheck === 'unverified') {
                     <div className="sb-tools">
                       {hasNonVegInView && (
                         <div className="sb-diet">
-    <DietToggle vegOnly={filterVegOnly} counts={dietCounts} onChange={(v) => { setFilterVegOnly(v); fx.toast(v ? (language === 'mr' ? 'फक्त शाकाहारी पदार्थ दाखवत आहे' : 'Showing vegetarian dishes only') : (language === 'mr' ? 'पूर्ण मेनू दाखवत आहे' : 'Showing the full menu')); try { if (tenantId) localStorage.setItem(`px_menu_diet_${tenantId}`, v ? 'veg' : 'all'); } catch { /* blocked */ } }} language={language} /></div>
+    <DietToggle vegOnly={filterVegOnly} counts={dietCounts} onChange={(v) => { setFilterVegOnly(v); quietToast(v ? (language === 'mr' ? 'फक्त शाकाहारी पदार्थ दाखवत आहे' : 'Showing vegetarian dishes only') : (language === 'mr' ? 'पूर्ण मेनू दाखवत आहे' : 'Showing the full menu')); try { if (tenantId) localStorage.setItem(`px_menu_diet_${tenantId}`, v ? 'veg' : 'all'); } catch { /* blocked */ } }} language={language} /></div>
                       )}
                       
           <button type="button" style={{...styles.langBtn, color: primaryColor, borderColor: borderColor}} onClick={() => setLanguage(language === 'en' ? 'mr' : 'en')}>
