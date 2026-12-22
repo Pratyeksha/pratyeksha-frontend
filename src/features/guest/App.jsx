@@ -1,9 +1,11 @@
+import { buildBillPage } from '../../shared/lib/billTemplate.js';
 import NotifyPrompt from './NotifyPrompt.jsx';
 import { guestHeaders } from '../../shared/lib/guestVerify.js';
 import AllergenFilter from './AllergenFilter.jsx';
 import { PerksButton, ReviewPrompt } from './GuestPerks.jsx';
 import { allergenLabel } from '../../shared/lib/allergens.js';
 import React, { useEffect, useState, useRef, useMemo, useCallback } from 'react';
+import { recordActivity, updateActivityStatus } from '../../shared/lib/guestHistory.js';
 import axios from 'axios';
 import { motion, AnimatePresence } from 'framer-motion';
 import { createPortal } from 'react-dom';
@@ -484,6 +486,7 @@ const etaRefreshRef = useRef(null);
   const [showReviewPage, setShowReviewPage] = useState(false);
   const [placedOrders, setPlacedOrders] = useState([]); // To store actual items for bill calculation
   const [liveOrderStatuses, setLiveOrderStatuses] = useState({}); 
+  useEffect(() => { for (const [id, st] of Object.entries(liveOrderStatuses)) updateActivityStatus(`o${id}`, st); }, [liveOrderStatuses]);
   const [orderTrackingPanelOpen, setOrderTrackingPanelOpen] = useState(false);
   const [orderPlacedScreen, setOrderPlacedScreen] = useState(false);
   // 2-minute "change my order" window after placing a dine-in order
@@ -597,6 +600,13 @@ const [searchResultCategory, setSearchResultCategory] = useState(null);
 const [reorderConfirmPending, setReorderConfirmPending] = useState(false);
 
 const [waitlistEntry, setWaitlistEntry] = useState(null);
+// Keep a private 30-day record (this browser only) of every reservation, pickup and queue spot, for the Activity screen on the home page.
+useEffect(() => {
+  const w = waitlistEntry; if (!w || !w._id) return;
+  const kind = w.mode === 'reservation' ? 'reservation' : w.mode === 'pickup' ? 'pickup' : 'waitlist';
+  recordActivity({ id: String(w._id), kind, tenantId, tenantName: restaurantData?.name, status: w.status, itemsCount: (w.items || []).reduce((a, i) => a + (Number(i.quantity) || 1), 0), total: w.totalAmount, partySize: w.partySize, when: w.reservationTime || w.scheduledPickupTime || '' });
+// eslint-disable-next-line react-hooks/exhaustive-deps
+}, [waitlistEntry?._id, waitlistEntry?.status, waitlistEntry?.mode]);
 const [customerInfo, setCustomerInfo] = useState({ name: '', phone: '' });
   const customerInfoDraftRef = useRef({ name: '', phone: '' });
 const [savedCustomer, setSavedCustomer] = useState(null);
@@ -3047,6 +3057,7 @@ if (unavailableItems.length > 0) {
     const orderRes = await axios.post(`${BASE_URL}/orders`, payload);
     orderAttemptKeyRef.current = null; // accepted: the next order is a new attempt
     const placedOrderId = orderRes.data?.order?._id || orderRes.data?._id;
+    if (placedOrderId && isCounterScan) recordActivity({ id: `o${placedOrderId}`, kind: 'takeaway', tenantId, tenantName: restaurantData?.name, status: 'pending', itemsCount: orderItems.reduce((n, i) => n + (Number(i.quantity) || 1), 0), total: Math.round(total * (1 + taxRate) * 100) / 100 });
     if (placedOrderId) {
       setLiveOrderStatuses(prev => ({ ...prev, [placedOrderId]: 'pending' }));
       setOrderPlacedAt(Date.now());
@@ -3436,19 +3447,12 @@ const autoDownloadInvoicePDF = useCallback(() => {
   // Same 2-decimal rounding the server uses at settlement (it never rounds the grand total to a whole rupee), so the
   // customer's invoice matches the operator's bill to the paisa.
   const r2 = (n) => Math.round(n * 100) / 100;
-  const escHtml = (v) => String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   const scAmt      = ap ? (Number(ap.serviceCharge) || 0) : r2(r2(subtotal) * (serviceChargePctOf(rd?.config) / 100));
   const scPctShown = ap ? (Number(ap.serviceChargePct) || 0) : serviceChargePctOf(rd?.config);
   const cgstAmt    = ap ? ap.cgst : r2((r2(subtotal) + scAmt) * (cgstPct / 100));
   const sgstAmt    = ap ? ap.sgst : r2((r2(subtotal) + scAmt) * (sgstPct / 100));
   const grandTotal = ap ? ap.total : r2(r2(subtotal) + scAmt + cgstAmt + sgstAmt);
   const taxableAmt = ap ? ap.subtotal : subtotal; // items are priced ex-tax; tax is added on top
-  const discountRowsHtml = ap && ap.discountTotal > 0
-    ? `<div class="tax-row"><span>Items total</span><span>₹${ap.base.toFixed(2)}</span></div>`
-      + (ap.offers || []).map((o) => `<div class="tax-row"><span>Offer: ${escHtml(o.title)}</span><span>-₹${o.amount.toFixed(2)}</span></div>`).join('')
-      + (ap.manual && ap.manual.amount > 0 ? `<div class="tax-row"><span>Discount${ap.manual.type === 'percent' ? ` (${ap.manual.value}%)` : ''}</span><span>-₹${ap.manual.amount.toFixed(2)}</span></div>` : '')
-    : '';
-
   const addr = [rd?.address?.street, rd?.address?.city, rd?.address?.state, rd?.address?.pincode]
     .filter(Boolean).join(', ');
   const now = new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata',
@@ -3462,214 +3466,36 @@ const autoDownloadInvoicePDF = useCallback(() => {
   }).toUpperCase();
   const timeStr    = new Date().toLocaleTimeString([], { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit', hour12: true });
 
-  const itemRows = invoiceItems.map((item, idx) => `
-    <tr>
-      <td class="desc">
-        <span class="item-name">${item.quantity}x ${escHtml(item.name)}${item.portion && item.portion !== 'Single' ? ` (${escHtml(item.portion)})` : ''}${item.isExtraItem ? ' *' : ''}</span>
-        <span class="item-rate">@ ₹${item.pricePerUnit} / item</span>
-      </td>
-      <td class="num">₹${(item.pricePerUnit * item.quantity).toFixed(2)}</td>
-    </tr>
-  `).join('');
-
-  const html = `<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="UTF-8"/>
-<title>Tax Invoice — ${invoiceNo}</title>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
-<style>
-  * { margin:0; padding:0; box-sizing:border-box; }
-  body {
-    font-family: Arial, Helvetica, sans-serif;
-    font-size: 13px;
-    color: #000;
-    background: #fff;
+  // Same compact bill the operator portal uses (shared/lib/billTemplate.js).
+  const fmt2 = (n) => `₹${(Number(n) || 0).toFixed(2)}`;
+  const billRows = [];
+  if (ap && ap.discountTotal > 0) {
+    billRows.push({ label: 'Items total', value: fmt2(ap.base) });
+    (ap.offers || []).forEach((o) => billRows.push({ label: `Offer: ${o.title}`, value: fmt2(o.amount), minus: true }));
+    if (ap.manual && ap.manual.amount > 0) billRows.push({ label: `Discount${ap.manual.type === 'percent' ? ` (${ap.manual.value}%)` : ''}`, value: fmt2(ap.manual.amount), minus: true });
   }
-  .page {
-    width: 595px;
-    margin: 0 auto;
-    padding: 40px 44px 48px;
-    background: #fff;
-  }
-
-  /* ── HEADER ── */
-  .top-rule { border-top: 2.5px solid #000; margin-bottom: 0; }
-
-  .header-meta {
-    text-align: center;
-    padding: 20px 0 16px;
-    border-bottom: 1px solid #ccc;
-    margin-bottom: 18px;
-  }
-  .invoice-label {
-    font-size: 9px; font-weight: 700; letter-spacing: 4px;
-    text-transform: uppercase; color: #888; margin-bottom: 10px;
-  }
-  .rest-name {
-    font-size: 26px; font-weight: 900; color: #000;
-    letter-spacing: -0.5px; line-height: 1.15; margin-bottom: 8px;
-  }
-  .rest-sub {
-    font-size: 11px; color: #444; line-height: 1.8;
-  }
-  .rest-sub strong { font-weight: 800; }
-
-  /* ── BILL META ── */
-  .meta-row {
-    display: flex; justify-content: space-between;
-    margin-bottom: 18px; padding-bottom: 14px;
-    border-bottom: 2px solid #000; border-top: 2px solid #000;
-    padding-top: 12px;
-  }
-  .meta-left .bill-label { font-size: 10px; color: #888; font-weight: 600; letter-spacing: 0.5px; margin-bottom: 2px; }
-  .meta-left .bill-no   { font-size: 16px; font-weight: 900; color: #000; }
-  .meta-right { text-align: right; }
-  .meta-right .date-val { font-size: 14px; font-weight: 800; color: #000; }
-  .meta-right .time-val { font-size: 12px; color: #666; margin-top: 2px; }
-
-  .customer-block {
-    font-size: 12px; line-height: 1.7; color: #000;
-    padding-bottom: 16px; border-bottom: 1px solid #ccc;
-    margin-bottom: 16px;
-  }
-  .customer-block div { font-weight: 500; }
-
-  /* ── ITEMS TABLE ── */
-  table.items { width: 100%; border-collapse: collapse; }
-  table.items thead tr {
-    border-top: 2px solid #000;
-    border-bottom: 2px solid #000;
-  }
-  table.items th {
-    font-size: 9px; font-weight: 800; letter-spacing: 2px;
-    text-transform: uppercase; color: #888;
-    padding: 8px 6px; text-align: left;
-  }
-  table.items th.num { text-align: right; }
-  table.items td {
-    padding: 11px 6px;
-    border-bottom: 1px solid #eee;
-    vertical-align: top;
-  }
-  .item-name { display: block; font-size: 13px; font-weight: 600; color: #000; }
-  .item-rate { display: block; font-size: 10px; color: #999; margin-top: 3px; }
-  td.num { text-align: right; font-size: 13px; font-weight: 700; color: #000; white-space: nowrap; }
-
-  /* ── TAX BLOCK ── */
-  .tax-block { width: 280px; margin-left: auto; margin-top: 10px; }
-  .tax-row {
-    display: flex; justify-content: space-between;
-    padding: 5px 0; font-size: 12px; color: #444;
-    border-bottom: 1px solid #f0f0f0;
-  }
-  .tax-row.subtotal-row { font-weight: 700; color: #000; }
-  .grand-row {
-    display: flex; justify-content: space-between; align-items: baseline;
-    padding: 12px 0 4px; border-top: 2.5px solid #000; margin-top: 8px;
-  }
-  .grand-label { font-size: 14px; font-weight: 900; letter-spacing: 0.5px; text-transform: uppercase; }
-  .grand-amt   { font-size: 26px; font-weight: 900; font-family: Arial, sans-serif; }
-  .words-note  { text-align: right; font-size: 10px; color: #888; font-style: italic; margin-top: 4px; }
-  .gst-note    { text-align: right; font-size: 9px; color: #bbb; margin-top: 3px; }
-
-  /* ── FOOTER ── */
-  .footer {
-    margin-top: 28px; border-top: 1px solid #ccc;
-    padding-top: 14px; display: flex;
-    justify-content: space-between; align-items: center;
-  }
-  .footer-msg   { font-size: 11px; color: #666; font-style: italic; }
-  .footer-brand { font-size: 8px; font-weight: 800; letter-spacing: 2.5px; text-transform: uppercase; color: #bbb; }
-</style>
-</head>
-<body>
-<div class="page" id="invoice-root">
-
-  <div class="top-rule"></div>
-
-  <!-- RESTAURANT HEADER -->
-  <div class="header-meta">
-    <div class="invoice-label">Tax Invoice</div>
-    <div class="rest-name">${escapeHtml(rd?.name || 'RESTAURANT')}</div>
-    <div class="rest-sub">
-      ${addr ? `${escapeHtml(addr)}<br/>` : ''}
-      ${rd?.contact ? `Tel: ${escapeHtml(rd.contact)}<br/>` : ''}
-      ${rd?.gstin && rd.gstin !== 'GSTIN PENDING'
-        ? `<strong>GSTIN: ${escapeHtml(rd.gstin)}</strong><br/>`
-        : '<strong>GSTIN: GSTIN PENDING</strong><br/>'}
-      <span style="font-size:10px;color:#888;">SAC Code: 996331 · GST Rate: ${(cgstPct+sgstPct).toFixed(1)}% (CGST ${cgstPct}% + SGST ${sgstPct}%)</span>
-    </div>
-  </div>
-
-  <!-- BILL META -->
-  <div class="meta-row">
-    <div class="meta-left">
-      <div class="bill-label">BILL NO.</div>
-      <div class="bill-no">#${invoiceNo.replace('INV-','')}</div>
-    </div>
-    <div class="meta-right">
-      <div class="date-val">${dateStr}</div>
-      <div class="time-val">${timeStr}</div>
-    </div>
-  </div>
-
-  <!-- CUSTOMER -->
-  <div class="customer-block">
-    <div>Customer: ${escapeHtml(customerInfo.name || 'Guest')}</div>
-    ${customerInfo.phone ? `<div>Phone: ${escapeHtml(customerInfo.phone)}</div>` : ''}
-    <div>Table: ${escapeHtml(tableNumber)}</div>
-  </div>
-
-  <!-- ITEMS TABLE -->
-  <table class="items">
-    <thead>
-      <tr>
-        <th>Item Description</th>
-        <th class="num">Total</th>
-      </tr>
-    </thead>
-    <tbody>
-      ${itemRows}
-    </tbody>
-  </table>
-
-  ${finalBillItems.some(i => i.isExtraItem) ? `<div style="font-size:9.5px;color:#aaa;margin-top:6px;font-style:italic;">* Extra items ordered at counter</div>` : ''}
-
-  <!-- TAX BREAKDOWN -->
-  <div class="tax-block">
-    ${discountRowsHtml}
-    <div class="tax-row subtotal-row">
-      <span>${ap && ap.discountTotal > 0 ? 'Taxable amount' : 'Subtotal'}</span>
-      <span>₹${taxableAmt.toFixed(2)}</span>
-    </div>
-    ${scAmt > 0 ? `<div class="tax-row"><span>Service charge @ ${scPctShown}%</span><span>₹${scAmt.toFixed(2)}</span></div>` : ''}
-    <div class="tax-row">
-      <span>CGST @ ${cgstPct}%</span>
-      <span>₹${cgstAmt.toFixed(2)}</span>
-    </div>
-    <div class="tax-row">
-      <span>SGST @ ${sgstPct}%</span>
-      <span>₹${sgstAmt.toFixed(2)}</span>
-    </div>
-    <div class="grand-row">
-      <span class="grand-label">Grand Total</span>
-      <span class="grand-amt">₹${Number.isInteger(grandTotal) ? grandTotal : grandTotal.toFixed(2)}</span>
-    </div>
-    <div class="words-note"><em>${numberToWordsClient(Math.round(grandTotal))}</em></div>
-    <div class="gst-note">GST @ ${(cgstPct+sgstPct).toFixed(1)}% (CGST ${cgstPct}% + SGST ${sgstPct}%) · SAC 996331</div>
-  </div>
-
-  <!-- FOOTER -->
-  <div class="footer">
-    <div class="footer-msg">Thank you for dining with us! Please visit again.</div>
-    <div class="footer-brand"><img src="${window.location.origin}${PRATYEKSHAA_LOGO}" alt="Pratyeksha" style="width:120px;height:auto;background:#f7f3eb;border-radius:5px;padding:3px 6px;display:block"/></div>
-  </div>
-
-</div>
-
-</body>
-</html>`;
+  billRows.push({ label: ap && ap.discountTotal > 0 ? 'Taxable amount' : 'Subtotal (excl. tax)', value: fmt2(taxableAmt) });
+  if (scAmt > 0) billRows.push({ label: `Service charge @ ${scPctShown}%`, value: fmt2(scAmt) });
+  billRows.push({ label: `CGST @ ${cgstPct}%`, value: fmt2(cgstAmt) });
+  billRows.push({ label: `SGST @ ${sgstPct}%`, value: fmt2(sgstAmt) });
+  const html = buildBillPage({
+    businessName: rd?.name || 'RESTAURANT',
+    address: addr,
+    phone: rd?.contact || '',
+    gstin: rd?.gstin && rd.gstin !== 'GSTIN PENDING' ? rd.gstin : 'GSTIN PENDING',
+    fssai: rd?.fssaiNumber || rd?.config?.fssaiNumber || '',
+    billNo: invoiceNo.replace('INV-', ''),
+    tableLabel: 'TABLE', tableValue: String(tableNumber || ''),
+    customer: [customerInfo.name || 'Guest', customerInfo.phone].filter(Boolean).join(' · '),
+    date: dateStr, time: timeStr,
+    items: invoiceItems.map((item) => ({ qty: item.quantity, name: item.name, portion: item.portion, rate: item.pricePerUnit, amount: item.pricePerUnit * item.quantity, extra: item.isExtraItem })),
+    hasExtra: finalBillItems.some((i) => i.isExtraItem),
+    rows: billRows,
+    grand: Number.isInteger(grandTotal) ? String(grandTotal) : grandTotal.toFixed(2),
+    words: numberToWordsClient(Math.round(grandTotal)),
+    note: `SAC 996331 · GST ${(cgstPct + sgstPct).toFixed(1)}% (CGST ${cgstPct}% + SGST ${sgstPct}%)`,
+    logoSrc: `${window.location.origin}${PRATYEKSHAA_LOGO}`,
+  }, `Tax Invoice — ${invoiceNo}`);
 
   // Open in new tab — html2pdf auto-downloads the PDF then closes
   const blob = new Blob([html], { type: 'text/html' });
@@ -4148,7 +3974,6 @@ if (registrationStep === 'confirm' && waitlistEntry) {
       <BookingConfirm
         kind={isRes ? 'reservation' : isDineIn ? 'waitlist' : 'pickup'}
         language={language}
-        recordId={w._id}
         restaurantName={restaurantData?.name}
         title={title} subtitle={subtitle} eyebrow={eyebrow} big={big} bigSub={bigSub} status={status}
         facts={facts} items={hasItems ? w.items : []}

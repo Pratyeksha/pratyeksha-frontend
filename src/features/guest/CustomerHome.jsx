@@ -6,7 +6,8 @@ import {
   Coffee, UtensilsCrossed, Languages, Search,  ChevronRight, MapPin, Wifi, Sparkles, X, Tag,
   Heart, ScanLine, Shuffle, ShoppingBag, CalendarCheck, Clock, LayoutGrid, RotateCcw,
   Navigation, Map as MapIcon, List as ListIcon, Copy, Share2, Crosshair, ExternalLink, Check, ArrowUp, ArrowUpDown, History, Phone, WifiOff, Leaf, Star,
-  CalendarClock, Armchair, Mic, Square, TrendingUp, ChevronDown, BookOpenText, Zap, Store, Quote, ListFilter }  from 'lucide-react';
+  CalendarClock, Armchair, Mic, Square, TrendingUp, ChevronDown, BookOpenText, Zap, Store, Quote, ListFilter, ChevronLeft }  from 'lucide-react';
+import ActivityHistory, { useActivity } from './ActivityHistory.jsx';
 import { motion, AnimatePresence } from 'framer-motion';
 const TenantMap = lazy(() => import('./TenantMap.jsx'));
 import { useLocation, useNavigate } from 'react-router-dom';
@@ -31,8 +32,6 @@ import { TileExtras, DealsSection, TonightSection, DetailExtras, HighlightFilter
 
 import API_BASE_URL from '../../shared/lib/apiBase.js';
 import { ensureModelViewer } from './modelViewer.js';
-import SwipeDeck from './SwipeDeck.jsx';
-import ActivityHistory from './ActivityHistory.jsx';
 import AdSlot from '../../shared/ui/AdSlot.jsx';
 
 const BASE_URL = API_BASE_URL;
@@ -69,7 +68,7 @@ const L = {
     pickup: 'Pickup', reservation: 'Reserve', waitlist: 'Waitlist', saved: 'Saved', offers: 'Offers', veg: 'Pure veg', nearMe: 'Near me',
     allAreas: 'All areas', place: 'place', places: 'places', nearest: ' · nearest first', list: 'List', map: 'Map', nothing: 'Nothing found', nothingHint: 'Try “chai”, “misal” or a nearby area name.', madeWith: 'Made with {h} for hungry people',
     welcomeBack: 'Welcome back', pickUp: 'Open menu', dismiss: 'Dismiss',
-    clear: 'Clear filters', retry: 'Retry', more: 'more', recent: 'Recent', trending: 'Trending', clearRecent: 'Clear', saveHint: 'Tap the heart on a place to keep it here. Your go-to spots, one tap away.',
+    clear: 'Clear filters', retry: 'Retry', more: 'more', swipeHint: 'Swipe to see more places', prevPage: 'Previous places', nextPage: 'Next places', of: 'of', recent: 'Recent', trending: 'Trending', clearRecent: 'Clear', saveHint: 'Tap the heart on a place to keep it here. Your go-to spots, one tap away.',
     offlineCached: "Couldn't refresh — showing your last saved list", offline: "You're offline", directions: 'Directions', openMenu: 'Open menu', call: 'Call',
     loadFail: 'Unable to load restaurants.', locDenied: 'Allow location access to sort by distance', locTimeout: 'Could not get your location in time — try again',
     locNA: 'Location is not available on this device', locBusy: 'Location unavailable right now', finding: 'Finding you…', inArea: 'in',
@@ -95,7 +94,7 @@ const L = {
     pickup: 'पिकअप', reservation: 'आरक्षण', waitlist: 'प्रतीक्षा', saved: 'आवडते', offers: 'ऑफर्स', veg: 'शुद्ध शाकाहारी', nearMe: 'जवळ',
     allAreas: 'सर्व भाग', place: 'ठिकाण', places: 'ठिकाणे', nearest: ' · सर्वात जवळचे आधी', list: 'यादी', map: 'नकाशा', nothing: 'काहीही सापडले नाही', nothingHint: '“चहा”, “मिसळ” किंवा जवळचा भाग शोधून पहा.', madeWith: 'भुकेल्या जिवांसाठी {h} ने बनवले',
     welcomeBack: 'पुन्हा स्वागत', pickUp: 'मेनू उघडा', dismiss: 'बंद करा',
-    clear: 'फिल्टर काढा', retry: 'पुन्हा प्रयत्न', more: 'आणखी', recent: 'अलीकडील', trending: 'ट्रेंडिंग', clearRecent: 'पुसा', saveHint: 'आवडते ठिकाण इथे ठेवण्यासाठी हृदयावर टॅप करा. तुमची नेहमीची ठिकाणे, एका टॅपवर.',
+    clear: 'फिल्टर काढा', retry: 'पुन्हा प्रयत्न', more: 'आणखी', swipeHint: 'आणखी ठिकाणांसाठी स्वाइप करा', prevPage: 'मागील ठिकाणे', nextPage: 'पुढील ठिकाणे', of: '/', recent: 'अलीकडील', trending: 'ट्रेंडिंग', clearRecent: 'पुसा', saveHint: 'आवडते ठिकाण इथे ठेवण्यासाठी हृदयावर टॅप करा. तुमची नेहमीची ठिकाणे, एका टॅपवर.',
     offlineCached: 'रिफ्रेश झाले नाही — शेवटची जतन केलेली यादी दाखवत आहे', offline: 'तुम्ही ऑफलाइन आहात', directions: 'दिशा', openMenu: 'मेनू उघडा', call: 'कॉल',
     loadFail: 'रेस्टॉरंट लोड करता आले नाहीत.', locDenied: 'अंतरानुसार क्रमवारीसाठी लोकेशनची परवानगी द्या', locTimeout: 'लोकेशन वेळेत मिळाले नाही — पुन्हा प्रयत्न करा',
     locNA: 'या डिव्हाइसवर लोकेशन उपलब्ध नाही', locBusy: 'लोकेशन सध्या उपलब्ध नाही', finding: 'तुमचे लोकेशन शोधत आहे…', inArea: 'येथे',
@@ -834,21 +833,6 @@ html::-webkit-scrollbar,body::-webkit-scrollbar,*::-webkit-scrollbar{width:0;hei
 .pxh-grid.tiles>.pxh-card.tile{border:0;box-shadow:inset 0 0 0 1px rgba(211,191,162,.12),0 22px 36px -26px rgba(0,0,0,.95)}
 .pxh-grid.tiles>.pxh-card.tile:hover{box-shadow:inset 0 0 0 1px rgba(211,191,162,.4),0 26px 44px -24px rgba(0,0,0,.95)}
 .pxh-grid.tiles{gap:14px}
-.pxh-cats{position:sticky;z-index:55;background:#0e0e0e;margin-left:-16px!important;margin-right:-16px!important;padding:10px 16px!important;box-shadow:0 12px 18px -14px #000}
-.pxh-grid.tiles.pxh-deck{grid-template-columns:none;grid-template-rows:repeat(2,auto);grid-auto-flow:column;grid-auto-columns:calc(100% - 22px);overflow-x:auto;scroll-snap-type:x mandatory;scroll-behavior:smooth;overscroll-behavior-x:contain;scrollbar-width:none;padding-bottom:2px}
-.pxh-deck::-webkit-scrollbar{display:none}
-.pxh-deck>.pxh-card{scroll-snap-align:start;min-width:0}
-.pxh-deck .pxh-tcover{aspect-ratio:auto!important;height:clamp(112px,19vh,170px)!important}
-@media(min-width:720px){.pxh-grid.tiles.pxh-deck{grid-auto-columns:calc((100% - 28px)/3)}}
-@media(min-width:1100px){.pxh-grid.tiles.pxh-deck{grid-auto-columns:calc((100% - 42px)/4)}}
-.pxh-deck.hint>.pxh-card{animation:pxhPeek 1.5s ease-in-out .8s 2!important}
-@keyframes pxhPeek{50%{translate:-34px 0}}
-.pxh-arrows{display:flex;justify-content:center;gap:14px;margin-top:12px}
-.pxh-arrows button{width:44px;height:44px;display:grid;place-items:center;border-radius:50%;border:1px solid rgba(211,191,162,.35);background:#17150f;color:#d3bfa2;cursor:pointer;transition:opacity .2s}
-.pxh-arrows button:disabled{opacity:.3;cursor:default}
-.pxh-arrows .next:enabled svg{animation:pxhNudge 1.6s ease-in-out infinite}
-@keyframes pxhNudge{50%{transform:translateX(5px)}}
-@media(prefers-reduced-motion:reduce){.pxh-deck{scroll-behavior:auto!important}.pxh-deck.hint>.pxh-card,.pxh-arrows svg{animation:none!important}}
 @media(prefers-reduced-motion:reduce){.pxh-oc:hover{transform:none}}
 
 /* closing sign-off */
@@ -1290,6 +1274,12 @@ export default function CustomerHome() {
   const [sort, setSort] = useState(() => { try { return localStorage.getItem(SORT_KEY) || 'recommended'; } catch { return 'recommended'; } });
   const [guestName] = useState(readGuestFirstName);
   const [showTop, setShowTop] = useState(false);
+  const [activityOpen, setActivityOpen] = useState(false);
+  const activity = useActivity();
+  const trackRef = useRef(null); const catSentRef = useRef(null);
+  const [catsStuck, setCatsStuck] = useState(false);
+  const [pg, setPg] = useState(0);
+  const [swipeSeen, setSwipeSeen] = useState(() => { try { return localStorage.getItem('px_swipe_seen') === '1'; } catch { return false; } });
   const [, setStuck] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [searches, setSearches] = useState(() => readList(SEARCHES_KEY));
@@ -1803,6 +1793,7 @@ export default function CustomerHome() {
   };
 
   // Any filter change goes back to the first page.
+  useEffect(() => { try { trackRef.current?.scrollTo({ left: 0, behavior: 'auto' }); } catch { /* ignore */ } setPg(0); }, [filter, service, favOnly, offersOnly, vegOnly, openOnly, incompleteOnly, query, area, nearMe, sort]);
   useEffect(() => { setLimit(PAGE); }, [filter, service, favOnly, offersOnly, vegOnly, openOnly, incompleteOnly, query, area, nearMe, sort]);
 
 
@@ -1883,6 +1874,28 @@ export default function CustomerHome() {
         linkTimer.current = setTimeout(() => setLinkMsg(''), 2200);
       }
     } catch { /* cancelled or blocked - nothing to do */ }
+  };
+
+  // Category bar sticks under the search dock; its compact look switches on once it is pinned.
+  useEffect(() => {
+    const dock = document.querySelector('.pxh-searchdock'); const root = document.documentElement;
+    const dh = () => Math.round(dock ? dock.getBoundingClientRect().height : 60);
+    const setH = () => root.style.setProperty('--pxh-dock-h', `${dh()}px`);
+    setH(); let ro; if (dock && typeof ResizeObserver !== 'undefined') { ro = new ResizeObserver(setH); ro.observe(dock); }
+    const sEl = catSentRef.current; let io;
+    if (sEl && typeof IntersectionObserver !== 'undefined') {
+      io = new IntersectionObserver(([e]) => setCatsStuck(!e.isIntersecting && e.boundingClientRect.top < dh()), { rootMargin: `-${dh()}px 0px 0px 0px` });
+      io.observe(sEl);
+    }
+    return () => { ro?.disconnect(); io?.disconnect(); root.style.removeProperty('--pxh-dock-h'); };
+  }, [loading, view]);
+  const trackStep = () => { const el = trackRef.current; const c = el?.querySelector('.pxh-card'); return c ? c.offsetWidth + 12 : (el?.clientWidth || 300); };
+  const goPage = (d) => { const el = trackRef.current; if (el) el.scrollBy({ left: d * trackStep(), behavior: 'smooth' }); };
+  const onTrackScroll = (e) => {
+    const el = e.currentTarget; const st = trackStep();
+    setPg(Math.round(el.scrollLeft / st));
+    if (el.scrollLeft > 10 && !swipeSeen) { setSwipeSeen(true); try { localStorage.setItem('px_swipe_seen', '1'); } catch { /* ignore */ } }
+    if (hasMore && el.scrollLeft + el.clientWidth > el.scrollWidth - st * 1.3) setLimit((n) => n + PAGE);
   };
 
   // Infinite scroll: load the next page when the sentinel nears the viewport (the "+N more" button stays as a fallback).
@@ -2095,7 +2108,8 @@ export default function CustomerHome() {
         )}
 
         {/* ── Categories: square glass tiles, scroll sideways. Other filters live in the Filters sheet. ── */}
-        <div className="pxh-cats" ref={(el) => { const h = document.querySelector('.pxh-sticky'); if (el && h) el.style.top = `${h.offsetHeight - 1}px`; }} role="toolbar" aria-label="Categories">
+        <div ref={catSentRef} aria-hidden="true" style={{ height: 1, marginBottom: -1 }} />
+        <div className={`pxh-cats${catsStuck ? ' stuck' : ''}`} role="toolbar" aria-label="Categories">
           {[
             ['all', LayoutGrid, tr.all, filter === 'all' && !service && !favOnly && !offersOnly && !vegOnly && !openOnly, resetFilters],
             ['cafe', Coffee, tr.cafe, filter === 'cafe', () => setFilter(filter === 'cafe' ? 'all' : 'cafe')],
@@ -2107,8 +2121,6 @@ export default function CustomerHome() {
             </motion.button>
           ))}
         </div>
-
-        <ActivityHistory />
 
         {geoMsg && <div role="status" style={{ marginTop: 6, fontSize: 11, color: 'rgba(211,191,162,.75)' }}>{tr[geoMsg] || ''}</div>}
 
@@ -2188,7 +2200,8 @@ export default function CustomerHome() {
             </div>
           ) : (
             <div hidden={view === 'map'}>
-              <SwipeDeck key={`${filter}|${area}|${qNorm}|${sort}`} onNearEnd={hasMore ? () => setLimit((n) => Math.max(n, visible.length + PAGE)) : undefined}>
+              <div className="pxh-trackwrap">
+              <div className="pxh-grid tiles pxh-track" ref={trackRef} onScroll={onTrackScroll} tabIndex={0} role="region" aria-label={tr.swipeHint}>
                 {visible.map((tenant, i) => {
                   const features = tenant.config?.customerFeatures || {};
                   const isFav = favs.includes(tenant.tenantId);
@@ -2199,7 +2212,7 @@ export default function CustomerHome() {
                   const gaps = init.audit ? listingGaps(tenant) : [];
                   const st = statusLabel(openStatus(tenant.hours), tr);
                   const why = qNorm.length >= 2 ? matchWhy(tenant, qNorm, menuLookup) : null;
-                                    return (
+                  return (
                     <React.Fragment key={tenant.tenantId}>
                     <motion.div className={`pxh-card tile${featured ? ' featured' : ''}`} ref={imprRef} data-tid={tenant.tenantId} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: Math.min(i, 8) * 0.03, duration: 0.25 }} whileTap={{ scale: 0.985 }}>
                       {badge && <span className={`pxh-ribbon ${badge}`}>{badge === 'feat' ? <><Star size={9} fill="currentColor" /> {tr.featured}</> : tr.isNew}</span>}
@@ -2250,8 +2263,26 @@ export default function CustomerHome() {
                     </React.Fragment>
                   );
                 })}
-              </SwipeDeck>
-              <AdSlot slot="home_feed" city={adCity} tone="dark" style={{ marginTop: 16 }} />
+              {hasMore && (
+                <div className="pxh-moreslide">
+                  <button type="button" onClick={() => setLimit((n) => n + PAGE)}>+{Math.min(PAGE, filtered.length - limit)} {tr.more}<ChevronRight size={16} /></button>
+                </div>
+              )}
+              </div>
+              {!swipeSeen && visible.length > 2 && (
+                <div className="pxh-swipehint" aria-hidden="true"><ChevronRight size={22} strokeWidth={2.4} /><ChevronRight size={22} strokeWidth={2.4} /></div>
+              )}
+              </div>
+              {visible.length > 2 && (
+                <div className="pxh-trackbar">
+                  <span className="pxh-rail2" aria-hidden="true"><i style={{ width: `${Math.min(100, ((pg * 2 + 2) / Math.max(filtered.length, 1)) * 100)}%` }} /></span>
+                  <span className="pxh-arrows">
+                    <button type="button" onClick={() => goPage(-1)} disabled={pg <= 0} aria-label={tr.prevPage}><ChevronLeft size={18} /></button>
+                    <button type="button" onClick={() => goPage(1)} disabled={!hasMore && (pg + 1) * 2 >= visible.length} aria-label={tr.nextPage}><ChevronRight size={18} /></button>
+                  </span>
+                </div>
+              )}
+              {!qNorm && visible.length >= 4 && <div style={{ marginTop: 14 }}><AdSlot slot="home_feed" city={adCity} tone="dark" /></div>}
             </div>
           )}
         </section>
@@ -2378,7 +2409,11 @@ export default function CustomerHome() {
           <button type="button" className="pxn-i" onClick={loadAllOffers} aria-label="All offers">
             <span className="pxn-ic"><Tag size={20} strokeWidth={1.8} />{totalOffers > 0 && <b>{totalOffers > 99 ? '99+' : totalOffers}</b>}</span><span>{tr.offers}</span>
           </button>
+          <button type="button" className="pxn-i" onClick={() => setActivityOpen(true)} aria-label={lang === 'mr' ? 'तुमची क्रियाकलाप' : 'Your activity'}>
+            <span className="pxn-ic"><History size={20} strokeWidth={1.8} />{activity.active > 0 && <b>{activity.active}</b>}</span><span>{lang === 'mr' ? 'इतिहास' : 'Activity'}</span>
+          </button>
         </nav>, document.body)}
+      <ActivityHistory open={activityOpen} onClose={() => setActivityOpen(false)} lang={lang} list={activity.list} />
       {showTop && (
         <button type="button" className="pxh-top" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })} aria-label={tr.backToTop}><ArrowUp size={18} /></button>
       )}

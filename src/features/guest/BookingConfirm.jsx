@@ -1,5 +1,4 @@
-import React, { useState, useEffect } from 'react';
-import ActivityHistory, { recordActivity, cancelActivity } from './ActivityHistory.jsx';
+import React, { useState } from 'react';
 import { motion } from 'framer-motion';
 import { Check, Download, Plus, Users, Phone, User, Clock3, CalendarClock, Armchair, ShoppingBag, MessageSquareText, Bell } from 'lucide-react';
 
@@ -9,10 +8,7 @@ import { Check, Download, Plus, Users, Phone, User, Clock3, CalendarClock, Armch
  */
 const ICON = { waitlist: Armchair, reservation: CalendarClock, pickup: ShoppingBag };
 
-export default function BookingConfirm({ kind, language = 'en', restaurantName, title, subtitle, eyebrow, big, bigSub, status, facts = [], items = [], note, onDownload, downloadLabel, onAddOrder, addOrderLabel, onCancel: rawCancel, cancelLabel, recordId, children }) {
-  const itemText = items.map((i) => `${i.quantity}× ${i.name}`).join(', ');
-  useEffect(() => { recordActivity({ id: recordId, kind, place: restaurantName, status: status?.text, when: typeof big === 'string' ? big : '', items: itemText }); }, [recordId, kind, restaurantName, status?.text, big, itemText]);
-  const onCancel = rawCancel && (() => { cancelActivity(recordId); rawCancel(); });
+export default function BookingConfirm({ kind, language = 'en', restaurantName, title, subtitle, eyebrow, big, bigSub, status, facts = [], items = [], note, onDownload, downloadLabel, onAddOrder, addOrderLabel, onCancel, cancelLabel, children }) {
   const mr = language === 'mr';
   const [all, setAll] = useState(false);
   const Ico = ICON[kind] || ShoppingBag;
@@ -61,7 +57,6 @@ export default function BookingConfirm({ kind, language = 'en', restaurantName, 
           {onAddOrder && <button type="button" className="pxb-ghost" onClick={onAddOrder}><Plus size={15} strokeWidth={2.2} />{addOrderLabel}</button>}
         </div>
         {children}
-        <ActivityHistory />
         <button type="button" className="pxb-cancel" onClick={onCancel}>{cancelLabel}</button>
       </div>
     </div>

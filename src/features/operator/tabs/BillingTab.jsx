@@ -241,68 +241,55 @@ export default function BillingTab({
 {tableBill && (
   <motion.div initial={false} animate={{x:0,opacity:1}} style={styles.receipt}>
 
-    {/* ── HEADER ── */}
-    <div style={{textAlign:'center', marginBottom:'16px'}}>
-      <h4 style={{margin:0, fontSize:'0.65rem', letterSpacing:'2px', fontWeight:'800', color:'#888'}}>TAX INVOICE</h4>
-      <h1 style={{margin:'5px 0', fontSize:'1.6rem', fontWeight:'900', textTransform:'uppercase',color:'#555'}}>
+    {/* ── HEADER (same compact layout as the menu-app invoice and the downloaded PDF — shared/lib/billTemplate.js) ── */}
+    <div style={{textAlign:'center', marginBottom:'8px'}}>
+      <div style={{fontSize:'0.5rem', letterSpacing:'2.5px', fontWeight:'800', color:'#888'}}>TAX INVOICE</div>
+      <div style={{margin:'2px 0 3px', fontSize:'1rem', fontWeight:'900', textTransform:'uppercase', lineHeight:1.15}}>
         {tenantConfig?.name || tenantId.split('_').join(' ')}
-      </h1>
-      <p style={{fontSize:'0.65rem', color:'#555', margin:'0 0 3px', fontWeight:'600'}}>
+      </div>
+      <div style={{fontSize:'0.56rem', color:'#555', lineHeight:1.4}}>
         {tableBill.address || 'Address not configured'}
-      </p>
-      <p style={{fontSize:'0.68rem', fontWeight:'800', margin:'2px 0'}}>
+      </div>
+      <div style={{fontSize:'0.56rem', fontWeight:'800', marginTop:'2px'}}>
         GSTIN: {tenantConfig?.gstin || '—'}
-      </p>
-      {tableBill.fssaiNumber && (
-        <p style={{fontSize:'0.65rem', fontWeight:'700', margin:'2px 0', color:'#666'}}>
-          FSSAI: {tableBill.fssaiNumber}
-        </p>
-      )}
+        {tableBill.fssaiNumber && <span style={{color:'#666', fontWeight:700}}> · FSSAI: {tableBill.fssaiNumber}</span>}
+      </div>
     </div>
 
     {/* ── BILL META ── */}
-    <div style={{borderTop:'2px solid #000', borderBottom:'2px solid #000', padding:'8px 0', display:'flex', justifyContent:'space-between', alignItems:'flex-start', marginBottom:'12px'}}>
+    <div style={{borderTop:'1.5px solid #000', borderBottom:'1.5px solid #000', padding:'5px 0', display:'flex', justifyContent:'space-between', alignItems:'flex-start', marginBottom:'6px'}}>
       <div>
-        <div style={{fontSize:'0.55rem', fontWeight:'900', color:'#888', letterSpacing:'1px'}}>BILL NO. (TODAY)</div>
-        <div style={{fontSize:'1.1rem', fontWeight:'900'}}>#{tableBill.billNo}</div>
-        <div style={{fontSize:'0.55rem', color:'#aaa', marginTop:'2px'}}>Total #{tableBill.totalBillCount}</div>
+        <div style={{fontSize:'0.5rem', fontWeight:'800', color:'#888', letterSpacing:'0.8px'}}>BILL NO. (TODAY)</div>
+        <div style={{fontSize:'0.8rem', fontWeight:'900'}}>#{tableBill.billNo} <span style={{fontSize:'0.5rem', color:'#aaa', fontWeight:600}}>of {tableBill.totalBillCount}</span></div>
       </div>
-      <div>
-        <div style={{fontSize:'0.55rem', fontWeight:'900', color:'#888', letterSpacing:'1px'}}>TABLE</div>
-        <div style={{fontSize:'1.1rem', fontWeight:'900'}}>{selectedTable}</div>
+      <div style={{textAlign:'center'}}>
+        <div style={{fontSize:'0.5rem', fontWeight:'800', color:'#888', letterSpacing:'0.8px'}}>TABLE</div>
+        <div style={{fontSize:'0.8rem', fontWeight:'900'}}>{selectedTable}</div>
       </div>
       <div style={{textAlign:'right'}}>
-        <div style={{fontSize:'0.75rem', fontWeight:'800'}}>{tableBill.date}</div>
-        <div style={{fontSize:'0.7rem', color:'#666'}}>{tableBill.time}</div>
+        <div style={{fontSize:'0.65rem', fontWeight:'800'}}>{tableBill.date}</div>
+        <div style={{fontSize:'0.6rem', color:'#666'}}>{tableBill.time}</div>
       </div>
     </div>
 
     {/* ── ITEMS ── */}
-    <div style={{padding:'6px 0'}}>
-      <div style={{display:'flex', justifyContent:'space-between', fontSize:'0.58rem', fontWeight:'900', color:'#888', marginBottom:'8px', letterSpacing:'0.5px'}}>
-        <span>ITEM DESCRIPTION</span><span>TOTAL</span>
-      </div>
+    <div>
       {tableBill.items.map((it, i) => (
-        <div key={i} style={{display:'flex', justifyContent:'space-between', marginBottom:'9px', fontSize:'0.82rem'}}>
-          <span style={{fontWeight:'700'}}>
-            {it.quantity}x {it.name}
-            {it.portion && it.portion !== 'Single' && (
-              <span style={{fontSize:'0.68rem', color:'#999'}}> ({it.portion})</span>
-            )}
-            <br/>
-            <small style={{color:'#999', fontSize:'0.65rem'}}>
-              @ ₹{it.pricePerUnit
-                ? Number(it.pricePerUnit).toFixed(0)
-                : it.quantity > 0 ? (it.subtotal / it.quantity).toFixed(0) : '—'}
-            </small>
+        <div key={i} style={{display:'flex', justifyContent:'space-between', gap:'10px', padding:'3px 0', borderBottom:'1px dotted #ddd', fontSize:'0.69rem', lineHeight:1.3}}>
+          <span style={{minWidth:0}}>
+            <b style={{fontWeight:700}}>{it.quantity} × {it.name}</b>
+            {it.portion && it.portion !== 'Single' && <span style={{color:'#888'}}> ({it.portion})</span>}
+            <span style={{color:'#999', fontSize:'0.56rem'}}> @ ₹{it.pricePerUnit
+              ? Number(it.pricePerUnit).toFixed(0)
+              : it.quantity > 0 ? (it.subtotal / it.quantity).toFixed(0) : '—'}</span>
           </span>
-          <b>₹{Number(it.subtotal).toFixed(2)}</b>
+          <b style={{whiteSpace:'nowrap'}}>₹{Number(it.subtotal).toFixed(2)}</b>
         </div>
       ))}
     </div>
 
     {/* ── TAX BREAKDOWN ── */}
-    <div style={{borderTop:'1px solid #eee', paddingTop:'12px', fontSize:'0.8rem'}}>
+    <div style={{paddingTop:'6px', fontSize:'0.66rem'}} className="px-bill-rows">
       {(() => {
         // Rows follow the same maths as the settle route; with a service charge, GST is on food + service charge, and the cashier can waive it.
         const bb = billBreakdown(tableBill, 'flat', 0);
@@ -336,7 +323,7 @@ export default function BillingTab({
           </div>
         </>);
       })()}
-      <p style={{fontSize:'0.58rem', fontStyle:'italic', marginTop:'8px', fontWeight:'700', color:'#888'}}>
+      <p style={{fontSize:'0.53rem', fontStyle:'italic', margin:'4px 0 0', textAlign:'right', color:'#888'}}>
         {numberToWords((() => {
           const cgstPct = parseFloat(tableBill.cgstPct) / 100;
           const sgstPct = parseFloat(tableBill.sgstPct) / 100;
@@ -494,13 +481,13 @@ export default function BillingTab({
 
     {/* ── GRAND TOTAL ── */}
     <div style={{
-      marginTop:'16px', padding:'18px 20px', borderRadius:'10px',
+      marginTop:'10px', padding:'8px 12px', borderRadius:'6px',
       background:'#f7f5f2',
       border:'1.5px solid #111',
     }}>
       <div style={{display:'flex', justifyContent:'space-between', alignItems:'baseline'}}>
-        <span style={{fontSize:'0.68rem', fontWeight:'900', color:'#333', letterSpacing:'1.5px'}}>GRAND TOTAL</span>
-        <span style={{fontSize:'1.65rem', fontWeight:'900', color:'#000', letterSpacing:'-0.5px', fontFamily:'monospace'}}>₹{(() => {
+        <span style={{fontSize:'0.6rem', fontWeight:'900', color:'#333', letterSpacing:'1.2px'}}>GRAND TOTAL</span>
+        <span style={{fontSize:'1.2rem', fontWeight:'900', color:'#000', fontFamily:'inherit'}}>₹{(() => {
           // Must match the real settlement math in handleFinalSettle: a flat ₹ discount
           // comes straight off the final (post-tax) bill — that's what an operator means
           // by "₹50 off" — not off the pre-tax subtotal with tax then recomputed on the

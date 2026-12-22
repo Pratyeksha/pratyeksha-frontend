@@ -13,6 +13,7 @@ const withMotion = (load) => lazy(() => Promise.all([load(), import('./shared/ui
 const App = withMotion(() => import('./features/guest/App.jsx'))
 const OperatorPortal = lazy(() => import('./features/operator/OperatorPortal.jsx'))
 const KitchenView = withMotion(() => import('./features/kitchen/KitchenView.jsx'))
+const AdvertiserPortal = lazy(() => import('./features/advertiser/AdvertiserPortal.jsx'))
 const PratyekshaMasterAdmin = lazy(() => import('./features/master/PratyekshaMasterAdmin.jsx'))
 // The marketing site (/landing, /landing/features, /privacy, /terms, /thank-you ...) is pre-rendered static HTML generated from /site at build time,
 // and the host serves those files before this app ever loads. This route is only reached by a client-side navigation from inside the app (for example a
@@ -72,7 +73,7 @@ function SplashGate({ children }) {
 }
 
 /* Marks customer surfaces (guest home + restaurant menu) so the gold scrollbar theme leaves their hidden scrollbars alone. */
-const STAFF_PREFIXES = ['landing', 'master-admin', 'kitchen', 'operator', 'owner', 'feedback-suite'];
+const STAFF_PREFIXES = ['landing', 'master-admin', 'advertiser', 'kitchen', 'operator', 'owner', 'feedback-suite'];
 function SurfaceFlag() {
   const { pathname } = useLocation();
   useEffect(() => {
@@ -99,7 +100,7 @@ class AppErrorBoundary extends React.Component {
 const initialPath = window.location.pathname;
 if (initialPath.startsWith('/operator')) configurePwa('operator');
 else if (initialPath.startsWith('/kitchen')) configurePwa('kitchen');
-else if (initialPath === '/' || (!initialPath.startsWith('/landing') && !initialPath.startsWith('/master-admin') && !initialPath.startsWith('/owner'))) configurePwa('customer');
+else if (initialPath === '/' || (!initialPath.startsWith('/landing') && !initialPath.startsWith('/master-admin') && !initialPath.startsWith('/advertiser') && !initialPath.startsWith('/owner'))) configurePwa('customer');
 
 function KitchenLauncher() {
   const [saved] = useState(() => { try { return localStorage.getItem('kitchen_tenant_id') || ''; } catch { return ''; } });
@@ -155,6 +156,7 @@ createRoot(document.getElementById('root')).render(
 
         {/* 2. Master Admin (SaaS Control) */}
         <Route path="/master-admin" element={<PratyekshaMasterAdmin />} />
+        <Route path="/advertiser" element={<AdvertiserPortal />} />
 
         {/* 3. Kitchen Route */}
         <Route path="/kitchen" element={<KitchenLauncher />} />

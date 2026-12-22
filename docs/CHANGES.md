@@ -506,3 +506,21 @@ Tests: 46 backend checks (fake DB) and a browser run on Customer Home against a 
 ## Deploy 80
 - Master sidebar resize fixed: the stylesheet's fixed 256px width was overriding the dragged width. Verified in a browser (272 -> 372 by drag, handle follows, collapse/reopen works).
 - Owner screens that load through the shared loader now show the Retry screen when the server answers with an empty object, instead of crashing on missing fields.
+
+## Deploy 81
+- Customer Home: category bar (All / Cafe / Dine / Saved) is sticky under the search bar and turns into a compact strip once pinned. Places show 2 stacked per page and swipe left/right with snap; an arrows-only cue shows until the first swipe; arrow buttons + progress line below; "+N more" slide loads more.
+- Customer Home: new "Activity" button in the bottom bar opens a 30-day history of reservations, pickups, takeaway orders and queue spots (filters, status, remove one / clear all). Stored only in the guest's browser (`px_guest_history_v1`), pruned after 30 days, no name or phone kept. The menu app records them (`shared/lib/guestHistory.js`).
+- Ads moved into headers as a premium rotating card (image, advertiser, headline, button, dots): owner top-left on every tab, operator top-right on every tab except Billing. The bottom bar is gone, so nothing sits under the sidebars.
+- New Advertiser portal at `/advertiser` (logo, access-code sign-in, views / clicks / click rate, spend, budget remaining, campaign details, daily chart). Master admin > Ads > "Advertiser access" issues or withdraws codes.
+- Master sidebar resize fix, panel boundaries, empty-reply guard (Deploys 79-80).
+
+## Deploy 82 — compact bill + advertiser mobile
+
+- **One compact bill layout** (`src/shared/lib/billTemplate.js`): used by the menu-app tax-invoice PDF and the operator "download all invoices" PDF; the operator Billing-screen bill (`BillingTab.jsx`, `receipt` style) was restyled to match (smaller header, one-line GSTIN/FSSAI, single meta strip, `qty × item @ rate` lines, compact tax rows, small grand-total bar, short footer with logo). Receipt width 450→380px, padding 50→20px. Menu-app PDF is now the operator format (same fields, same order). Batch PDF places receipts at natural width, one per page.
+- **Advertiser portal on phones:** stacked header with full-width 7/30/90d control and 44px tap targets, safe-area padding, tighter hero/cards, 2-column KPIs, login inputs 16px (no iOS zoom), chart now draws at real pixel width (readable axis text) with tap-to-inspect, 320px layout. No horizontal overflow at 320/390/768.
+
+## Deploy 83 — advertiser portal redesign
+
+- Animated logo video (`/pratyeksha-logo.mp4`, paused under reduced-motion) full width at the top of the sidebar, on the sign-in card and as the top banner on phones.
+- Premium sidebar: account card, Overview / Performance / Campaigns nav with scroll-spy, period selector, Refresh / Sign out. On phones the sidebar collapses to a compact top block plus a floating bottom tab bar.
+- KPI tiles with icons and soft glow, richer hero and panels. No horizontal overflow at 390/1440.

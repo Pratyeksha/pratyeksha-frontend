@@ -2,6 +2,7 @@
 // definition used to see them); it returns the same function the inline code created.
 import axios from 'axios';
 import { BASE_URL } from '../operatorShared.jsx';
+import { buildBillHtml, BILL_WIDTH, esc as escInv } from '../../../shared/lib/billTemplate.js';
 
 export function createDownloadAllTodaysInvoices({
   setIsDownloadingAllBills, showNotif, tenantId
@@ -19,118 +20,42 @@ export function createDownloadAllTodaysInvoices({
       return;
     }
 
-    // ── Builds ONE invoice's inner HTML (no page-break styling — each is captured separately) ──
-    const escInv = (v) => String(v ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+    // ── Builds ONE invoice's HTML — the same compact layout the Billing screen and the menu-app PDF use ──
     const buildInvoiceHTML = (bill) => {
-      const itemRows = (bill.items || []).map(it => {
-        const unitPrice = it.pricePerUnit
-          ? Number(it.pricePerUnit).toFixed(0)
-          : (it.quantity > 0 ? (it.subtotal / it.quantity).toFixed(0) : '—');
-        return `
-          <div style="display:flex;justify-content:space-between;margin-bottom:9px;font-size:14px;">
-            <span style="font-weight:700;">
-              ${it.quantity}x ${escInv(it.name)}${it.portion && it.portion !== 'Single' ? ` <span style="font-size:11px;color:#999;">(${escInv(it.portion)})</span>` : ''}
-              <br/><span style="color:#999;font-size:11px;">@ ₹${unitPrice}</span>
-            </span>
-            <b>₹${Number(it.subtotal || 0).toFixed(2)}</b>
-          </div>
-        `;
-      }).join('');
-
-      const paymentMode = bill.paymentDetails?.method === 'split'
-        ? 'SPLIT PAYMENT'
-        : (bill.paymentDetails?.method || '—').toUpperCase();
-
+      const paymentMode = bill.paymentDetails?.method === 'split' ? 'SPLIT PAYMENT' : (bill.paymentDetails?.method || '—').toUpperCase();
       const sourceTag = bill.isAggregator
-        ? `<span style="background:${bill.aggregatorPlatform === 'zomato' ? '#cb202d' : '#fc8019'};color:#fff;padding:2px 8px;border-radius:4px;font-size:10px;font-weight:900;letter-spacing:0.5px;margin-left:8px;">${(bill.aggregatorPlatform || '').toUpperCase()}</span>`
+        ? `<span style="background:${bill.aggregatorPlatform === 'zomato' ? '#cb202d' : '#fc8019'};color:#fff;padding:1px 6px;border-radius:3px;font-size:8px;font-weight:900;margin-left:6px;letter-spacing:.5px;">${escInv((bill.aggregatorPlatform || '').toUpperCase())}</span>`
         : '';
-
       const settledDate = bill.settledAt ? new Date(bill.settledAt) : new Date();
-      const dateStr = isNaN(settledDate.getTime())
-        ? '—'
-        : settledDate.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Kolkata' }).toUpperCase();
-      const timeStr = isNaN(settledDate.getTime())
-        ? '—'
-        : settledDate.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: true, timeZone: 'Asia/Kolkata' });
-
+      const bad = isNaN(settledDate.getTime());
+      const dateStr = bad ? '—' : settledDate.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' });
+      const timeStr = bad ? '—' : settledDate.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: true, timeZone: 'Asia/Kolkata' });
       const exactTotal = Number(bill.grandTotal || 0);
       const grandTotal = Math.round(exactTotal);
       const roundOff = Math.round((grandTotal - exactTotal) * 100) / 100;
-      const tableOrCustomerLabel = bill.isAggregator ? 'CUSTOMER' : 'TABLE';
-      const tableOrCustomerValue = escInv(bill.isAggregator ? (bill.customerName || 'Online') : (bill.tableNumber || '—'));
-
-      return `
-        <div style="width:794px;background:#ffffff;padding:68px;font-family:Arial,sans-serif;color:#000000;box-sizing:border-box;">
-
-          <div style="text-align:center;margin-bottom:16px;">
-            <h4 style="margin:0;font-size:10px;letter-spacing:2px;font-weight:800;color:#888;">TAX INVOICE${sourceTag}</h4>
-            <h1 style="margin:5px 0;color:#555;font-size:26px;font-weight:900;text-transform:uppercase;">${escInv(bill.businessName || '')}</h1>
-            <p style="font-size:10px;color:#555;margin:0 0 3px;font-weight:600;">${escInv(bill.address || 'Address not configured')}</p>
-            <p style="font-size:11px;font-weight:800;margin:2px 0;">GSTIN: ${escInv(bill.gstin || '—')}</p>
-            ${bill.fssaiNumber ? `<p style="font-size:10px;font-weight:700;margin:2px 0;color:#666;">FSSAI: ${escInv(bill.fssaiNumber)}</p>` : ''}
-          </div>
-
-          <div style="border-top:2px solid #000;border-bottom:2px solid #000;padding:8px 0;display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:12px;">
-            <div>
-              <div style="font-size:9px;font-weight:900;color:#888;letter-spacing:1px;">BILL NO. (TODAY)</div>
-              <div style="font-size:18px;font-weight:900;">#${escInv(bill.billNo ?? '—')}</div>
-              <div style="font-size:9px;color:#aaa;margin-top:2px;">Total #${bill.totalBillCount ?? '—'}</div>
-            </div>
-            <div>
-              <div style="font-size:9px;font-weight:900;color:#888;letter-spacing:1px;">${tableOrCustomerLabel}</div>
-              <div style="font-size:18px;font-weight:900;">${tableOrCustomerValue}</div>
-            </div>
-            <div style="text-align:right;">
-              <div style="font-size:12px;font-weight:800;">${dateStr}</div>
-              <div style="font-size:11px;color:#666;">${timeStr}</div>
-            </div>
-          </div>
-
-          <div style="padding:6px 0;">
-            <div style="display:flex;justify-content:space-between;font-size:9px;font-weight:900;color:#888;margin-bottom:8px;letter-spacing:0.5px;">
-              <span>ITEM DESCRIPTION</span><span>TOTAL</span>
-            </div>
-            ${itemRows}
-          </div>
-
-          <div style="border-top:1px solid #eee;padding-top:12px;font-size:13px;">
-            <div style="display:flex;justify-content:space-between;padding:4px 0;">
-              <span>Subtotal (excl. tax)</span><span>₹${Number(bill.subtotal || 0).toFixed(2)}</span>
-            </div>
-            ${Number(bill.serviceCharge) > 0 ? `<div style="display:flex;justify-content:space-between;padding:4px 0;"><span>Service charge @ ${Number(bill.serviceChargePct) || 0}%</span><span>₹${Number(bill.serviceCharge).toFixed(2)}</span></div>` : (bill.serviceChargeWaived ? `<div style="display:flex;justify-content:space-between;padding:4px 0;color:#888;"><span>Service charge</span><span>waived</span></div>` : '')}
-            <div style="display:flex;justify-content:space-between;padding:4px 0;">
-              <span>CGST @ ${bill.cgstPct ?? '—'}%</span><span>₹${Number(bill.cgst || 0).toFixed(2)}</span>
-            </div>
-            <div style="display:flex;justify-content:space-between;padding:4px 0;">
-              <span>SGST @ ${bill.sgstPct ?? '—'}%</span><span>₹${Number(bill.sgst || 0).toFixed(2)}</span>
-            </div>
-            ${bill.discountValue > 0 ? `
-            <div style="display:flex;justify-content:space-between;padding:4px 0;color:#8a704d;">
-              <span>Discount${bill.discountReason ? ` · ${escInv(bill.discountReason)}` : ''}</span>
-              <span>- ${bill.discountType === 'percent' ? `${bill.discountValue}%` : `₹${Number(bill.discountValue).toFixed(2)}`}</span>
-            </div>` : ''}
-            ${Number(bill.paymentDetails?.giftCard) > 0 ? `<div style="display:flex;justify-content:space-between;padding:4px 0;color:#555;"><span>Paid by gift card</span><span>₹${Number(bill.paymentDetails.giftCard).toFixed(2)}</span></div>` : ''}
-            ${Number(bill.paymentDetails?.loyalty) > 0 ? `<div style="display:flex;justify-content:space-between;padding:4px 0;color:#555;"><span>Paid by loyalty reward</span><span>₹${Number(bill.paymentDetails.loyalty).toFixed(2)}</span></div>` : ''}
-            ${Number(bill.creditedTotal) > 0 ? `<div style="display:flex;justify-content:space-between;padding:4px 0;color:#8a704d;"><span>Credit notes issued</span><span>- ₹${Number(bill.creditedTotal).toFixed(2)}</span></div>` : ''}
-            ${roundOff !== 0 ? `<div style="display:flex;justify-content:space-between;padding:4px 0;color:#888;"><span>Round off</span><span>${roundOff > 0 ? '+' : '-'}₹${Math.abs(roundOff).toFixed(2)}</span></div>` : ''}
-            <p style="font-size:9px;font-style:italic;margin-top:8px;font-weight:700;color:#888;">${escInv(bill.totalInWords || '')}</p>
-          </div>
-
-          <div style="border-top:2px solid #000;padding-top:14px;margin-top:14px;">
-            <div style="display:flex;justify-content:space-between;font-size:22px;font-weight:900;">
-              <span>GRAND TOTAL</span>
-              <span>₹${grandTotal}</span>
-            </div>
-            <div style="font-size:9px;font-weight:800;color:#888;text-align:right;margin-top:4px;">
-              MODE: ${escInv(paymentMode)}
-            </div>
-          </div>
-
-          <div style="text-align:center;margin-top:24px;font-size:9px;font-weight:900;color:#ccc;letter-spacing:1px;">
-            <img src="/pratyeksha-logo.png" alt="Pratyeksha" style="width:115px;height:auto;background:#f7f3eb;border-radius:5px;padding:3px 5px;" />
-          </div>
-        </div>
-      `;
+      const m2 = (n) => `₹${Number(n || 0).toFixed(2)}`;
+      const rows = [{ label: 'Subtotal (excl. tax)', value: m2(bill.subtotal) }];
+      if (Number(bill.serviceCharge) > 0) rows.push({ label: `Service charge @ ${Number(bill.serviceChargePct) || 0}%`, value: m2(bill.serviceCharge) });
+      else if (bill.serviceChargeWaived) rows.push({ label: 'Service charge', value: 'waived', muted: true });
+      rows.push({ label: `CGST @ ${bill.cgstPct ?? '—'}%`, value: m2(bill.cgst) });
+      rows.push({ label: `SGST @ ${bill.sgstPct ?? '—'}%`, value: m2(bill.sgst) });
+      if (bill.discountValue > 0) rows.push({ label: `Discount${bill.discountReason ? ` · ${bill.discountReason}` : ''}`, value: bill.discountType === 'percent' ? `${bill.discountValue}%` : m2(bill.discountValue), minus: true });
+      if (Number(bill.paymentDetails?.giftCard) > 0) rows.push({ label: 'Paid by gift card', value: m2(bill.paymentDetails.giftCard), muted: true });
+      if (Number(bill.paymentDetails?.loyalty) > 0) rows.push({ label: 'Paid by loyalty reward', value: m2(bill.paymentDetails.loyalty), muted: true });
+      if (Number(bill.creditedTotal) > 0) rows.push({ label: 'Credit notes issued', value: m2(bill.creditedTotal), minus: true });
+      if (roundOff !== 0) rows.push({ label: 'Round off', value: `${roundOff > 0 ? '+' : '-'}₹${Math.abs(roundOff).toFixed(2)}`, muted: true });
+      return buildBillHtml({
+        businessName: bill.businessName || '', address: bill.address || 'Address not configured', gstin: bill.gstin, fssai: bill.fssaiNumber, sourceTag,
+        billNo: bill.billNo ?? '—', tableLabel: bill.isAggregator ? 'CUSTOMER' : 'TABLE',
+        tableValue: bill.isAggregator ? (bill.customerName || 'Online') : (bill.tableNumber || '—'),
+        date: dateStr, time: timeStr,
+        items: (bill.items || []).map((it) => ({
+          qty: it.quantity, name: it.name, portion: it.portion,
+          rate: it.pricePerUnit ? Number(it.pricePerUnit).toFixed(0) : (it.quantity > 0 ? (it.subtotal / it.quantity).toFixed(0) : '—'),
+          amount: it.subtotal,
+        })),
+        rows, grand: String(grandTotal), words: bill.totalInWords || '', mode: paymentMode, logoSrc: '/pratyeksha-logo.png',
+      });
     };
 
     // ── Dynamically import both libs we need: html2canvas (for the actual capture) + jsPDF (for page assembly) ──
@@ -147,7 +72,7 @@ export function createDownloadAllTodaysInvoices({
       position: fixed;
       top: 0;
       left: -9999px;
-      width: 794px;
+      width: ${BILL_WIDTH}px;
       background: #ffffff;
     `;
     document.body.appendChild(renderHost);
@@ -181,11 +106,12 @@ export function createDownloadAllTodaysInvoices({
       const imgData = canvas.toDataURL('image/jpeg', 1.0);
 
       // Scale the captured image to fit the PDF page width, preserving aspect ratio
-      const imgWidth = pdfPageWidth;
-      const imgHeight = (canvas.height * pdfPageWidth) / canvas.width;
+      const imgWidth = Math.min(pdfPageWidth - 40, BILL_WIDTH * 1.25);
+      const imgHeight = (canvas.height * imgWidth) / canvas.width;
+      const imgX = (pdfPageWidth - imgWidth) / 2;
 
       if (renderedCount > 0) pdf.addPage(); // was `i > 0`: a skipped first bill left a blank first page / mis-paged PDF
-      pdf.addImage(imgData, 'JPEG', 0, 0, imgWidth, imgHeight);
+      pdf.addImage(imgData, 'JPEG', imgX, 24, imgWidth, imgHeight);
       renderedCount += 1;
     }
     } finally {

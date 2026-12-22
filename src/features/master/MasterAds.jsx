@@ -9,7 +9,7 @@ import { COPPER, GREEN, GOLD, TAUPE, CARD, ghost, primaryBtn, dangerBtn, field, 
 import { MaGrouped, MaGrid } from './masterCharts.jsx';
 import { AdCard } from '../../shared/ui/AdSlot.jsx';
 
-const SUB = [['campaigns', 'Campaigns'], ['check', 'Check delivery'], ['report', 'Report'], ['slots', 'Slots and rates']];
+const SUB = [['campaigns', 'Campaigns'], ['advertisers', 'Advertiser access'], ['check', 'Check delivery'], ['report', 'Report'], ['slots', 'Slots and rates']];
 const MODEL_NAME = { cpm: 'CPM (per 1,000 views)', cpc: 'CPC (per click)', flat: 'Flat per month' };
 const STATUS = { live: ['Live', GREEN], scheduled: ['Scheduled', GOLD], paused: ['Paused', COPPER], ended: ['Ended', TAUPE], budget_reached: ['Budget reached', COPPER] };
 const n0 = (v) => Number(v || 0).toLocaleString('en-IN');
@@ -25,6 +25,7 @@ export default function MasterAds() {
     <div style={{ display: 'grid', gap: 14 }}>
       <TabRow tabs={SUB} value={sub} onChange={setSub} />
       {sub === 'campaigns' && <Campaigns slots={slots.data?.slots || []} toast={toast} />}
+      {sub === 'advertisers' && <Advertisers toast={toast} />}
       {sub === 'check' && <Check slots={slots.data?.slots || []} />}
       {sub === 'report' && <Report />}
       {sub === 'slots' && <Slots slots={slots.data?.slots || []} />}
@@ -229,6 +230,50 @@ function Check({ slots }) {
             </div>))}
           <div style={{ fontSize: 11.5, color: 'rgba(255,255,255,.45)' }}>Changes you make here reach every screen within seconds. If a campaign says Shows but you still see nothing in the app: reload the app once, and turn off any ad blocker for the test.</div>
         </div>)}
+    </Section>
+  );
+}
+
+
+// ───────── advertiser access (the advertiser portal at /advertiser) ─────────
+function Advertisers({ toast }) {
+  const r = useLoad('ads/accounts'); const [busy, setBusy] = useState(''); const [shown, setShown] = useState(null);
+  const link = typeof window !== 'undefined' ? `${window.location.origin}/advertiser` : '/advertiser';
+  const act = async (a, action) => {
+    setBusy(a.key);
+    try {
+      const res = await api.post('ads/accounts/access', { advertiser: a.advertiser, action });
+      if (action === 'revoke') toast('Access withdrawn. Their code no longer works.'); else setShown({ advertiser: a.advertiser, code: res.code });
+      r.reload?.();
+    } catch (e) { toast(errMsg(e)); } finally { setBusy(''); }
+  };
+  const copy = async (t) => { try { await navigator.clipboard.writeText(t); toast('Copied'); } catch { toast('Copy failed. Select the text and copy it.'); } };
+  const rows = r.data?.accounts || [];
+  return (
+    <Section title="Advertiser access" hint={`Each advertiser opens ${link} and signs in with a private access code. They see only their own campaigns: views, clicks, spend and what is left of the budget.`}>
+      {shown && (
+        <div style={{ border: `1px solid ${GOLD}`, background: 'rgba(211,191,162,.08)', borderRadius: 14, padding: 16, marginBottom: 14 }}>
+          <div style={{ fontSize: 11, letterSpacing: '.12em', fontWeight: 800, color: GOLD }}>ACCESS CODE FOR {String(shown.advertiser).toUpperCase()}</div>
+          <div style={{ fontFamily: 'ui-monospace,Menlo,monospace', fontSize: 26, fontWeight: 800, letterSpacing: '.08em', margin: '8px 0', color: '#fff' }}>{shown.code}</div>
+          <div style={{ fontSize: 12, color: 'rgba(255,255,255,.6)', marginBottom: 10 }}>Shown only now. Send it to the advertiser privately. Issuing a new code replaces this one.</div>
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+            <button type="button" style={primaryBtn} onClick={() => copy(`Your Pratyeksha advertiser dashboard: ${link}\nAccess code: ${shown.code}`)}>Copy message</button>
+            <button type="button" style={ghost} onClick={() => setShown(null)}>Done</button>
+          </div>
+        </div>
+      )}
+      {r.error ? <ErrorBox message={r.error} onRetry={r.reload} /> : (r.loading && !r.data) ? <Loading /> : (
+        <DataTable rowKey={(a) => a.key} empty="No advertisers yet. They appear here once you create a campaign for them." rows={rows} cols={[
+          { key: 'advertiser', label: 'Advertiser' },
+          { key: 'campaigns', label: 'Campaigns', render: (a) => `${a.running} running of ${a.campaigns}` },
+          { key: 'hasAccess', label: 'Portal access', render: (a) => (a.hasAccess ? <Pill color={GOLD}>Active</Pill> : <Pill color={TAUPE}>Not issued</Pill>) },
+          { key: 'lastLoginAt', label: 'Last sign-in', render: (a) => (a.lastLoginAt ? new Date(a.lastLoginAt).toLocaleString('en-IN') : 'Never') },
+          { key: 'act', label: '', render: (a) => (
+            <span style={{ display: 'inline-flex', gap: 6 }}>
+              <button type="button" disabled={busy === a.key} style={ghost} onClick={() => act(a, 'issue')}>{a.hasAccess ? 'New code' : 'Issue code'}</button>
+              {a.hasAccess && <button type="button" disabled={busy === a.key} style={ghost} onClick={() => act(a, 'revoke')}>Withdraw</button>}
+            </span>) }]} />
+      )}
     </Section>
   );
 }

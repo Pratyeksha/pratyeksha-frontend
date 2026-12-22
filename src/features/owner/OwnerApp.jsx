@@ -1555,6 +1555,7 @@ const TopBar = ({ onMenu }) => {
   const navigate = useNavigate();
   const switchOutlet = () => { try { localStorage.removeItem(LAST_TENANT_KEY); } catch { /* ignore */ } navigate('/owner'); };
   return (
+    <>
     <header style={{
       flexShrink: 0, zIndex: 50, background: 'transparent',
       padding: onMenu ? '12px 14px' : '14px clamp(18px, 3vw, 40px) 0',
@@ -1569,6 +1570,7 @@ const TopBar = ({ onMenu }) => {
           }}><MenuIcon size={18} /></button>
         )}
         {onMenu && <div style={{ fontFamily: "'Playfair Display', Georgia, serif", fontSize: 17, fontWeight: 700, color: '#f7f3eb', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{current?.label || 'Dashboard'}</div>}
+        {!onMenu && <div className="px-hdrad" style={{ flex: '1 1 420px', maxWidth: 470, minWidth: 0 }}><AdStrip slot="owner_dashboard" tenantId={tenantId} variant="header" /></div>}
       </div>
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexShrink: 0 }}>
         <div role="status" title={connected ? 'Receiving live updates' : 'Trying to reconnect to live updates'} style={{
@@ -1619,6 +1621,8 @@ const TopBar = ({ onMenu }) => {
         </div>
       </div>
     </header>
+    {onMenu && <div style={{ padding: '8px 14px 0' }}><AdStrip slot="owner_dashboard" tenantId={tenantId} variant="header" /></div>}
+    </>
   );
 };
 
@@ -4716,7 +4720,6 @@ const OwnerAppInner = () => {
   <OwnerShell>
     <CommandPalette getCommands={paletteCommands} />
     {/* Sponsored: ONE thin rotating line pinned to the bottom on every owner screen (Master Admin → Finance → Ads, slot "Owner dashboard"). */}
-    <AdStrip slot="owner_dashboard" tenantId={paletteTenant} sticky />
     <ProductGuide role="owner" onNavigate={guideNav} launcher={false} currentTab={location.pathname.split('/')[3]} />
     <PageTransition pageKey={location.pathname}>
     <PanelBoundary resetKey={location.pathname}>

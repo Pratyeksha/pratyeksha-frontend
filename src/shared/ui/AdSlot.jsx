@@ -136,13 +136,13 @@ function SupplierItem({ ad, slot, tenantId, tone }) { const r = useRef(null); us
 
 
 /**
- * AdStrip: one rotating line (about 48px) that rotates through every live ad of a slot. Plain by design: a small "Ad" box, the advertiser and
+ * AdStrip: one rotating floating card (about 64px) that rotates through every live ad of a slot. Plain by design: a small "Ad" box, the advertiser and
  * headline on one line, and a text link. `sticky` pins it to the bottom of the screen (Owner and Operator); a guest-facing screen would use it inline.
  * The page makes room for it through the --px-adbar variable (see adSlot.css), and it can be closed for a few hours.
  */
 const HIDE_KEY = 'px_adbar_hidden_until';
 const hiddenNow = () => { try { return Number(localStorage.getItem(HIDE_KEY) || 0) > Date.now(); } catch { return false; } };
-export function AdStrip({ slot, tenantId = '', city = '', sticky = false, label = 'Ad' }) {
+export function AdStrip({ slot, tenantId = '', city = '', sticky = false, label = 'Ad', variant = '' }) {
   const ads = useAds(slot, { tenantId, city });
   const [i, setI] = useState(0); const [paused, setPaused] = useState(false); const [hidden, setHidden] = useState(hiddenNow);
   const n = ads.length; const idx = n ? i % n : 0; const cur = ads[idx]; const holder = useRef(null);
@@ -151,16 +151,20 @@ export function AdStrip({ slot, tenantId = '', city = '', sticky = false, label 
   const show = !!n && !(sticky && hidden);
   useEffect(() => {
     if (!sticky || !show) return undefined;
-    document.documentElement.style.setProperty('--px-adbar', 'calc(96px + env(safe-area-inset-bottom, 0px))'); document.body.classList.add('px-has-adbar');
+    document.documentElement.style.setProperty('--px-adbar', 'calc(86px + env(safe-area-inset-bottom, 0px))'); document.body.classList.add('px-has-adbar');
     return () => { document.documentElement.style.removeProperty('--px-adbar'); document.body.classList.remove('px-has-adbar'); };
   }, [sticky, show]);
   if (!show) return null;
   const close = () => { try { localStorage.setItem(HIDE_KEY, String(Date.now() + 4 * 3600e3)); } catch { /* ignore */ } setHidden(true); };
   const bar = (
-    <section className={`px-strip${sticky ? ' px-strip-sticky' : ''}`} aria-label="Sponsored" onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)} onFocus={() => setPaused(true)} onBlur={() => setPaused(false)}>
-      <span className="px-strip-tag">{label}</span>
+    <section className={`px-strip${sticky ? ' px-strip-sticky' : ''}${variant === 'header' ? ' px-strip-hdr' : ''}`} aria-label="Sponsored" onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)} onFocus={() => setPaused(true)} onBlur={() => setPaused(false)}>
       <a key={cur.id} ref={holder} className="px-strip-msg" href={goUrl(cur, tenantId)} target="_blank" rel="noopener noreferrer sponsored" aria-label={`Sponsored: ${cur.title}${cur.advertiser ? `, by ${cur.advertiser}` : ''}`}>
-        <span className="px-strip-img" aria-hidden="true">{cur.image ? <img src={cur.image} alt="" /> : <Spark />}</span><span className="t"><b>{cur.title}</b><i>{[cur.advertiser, cur.text].filter(Boolean).join(' · ')}</i></span><u>{cur.cta || 'Open'} ›</u>
+        <span className="px-strip-img" aria-hidden="true">{cur.image ? <img src={cur.image} alt="" loading="lazy" onError={(e) => { e.currentTarget.style.display = 'none'; }} /> : null}<em>{String(cur.advertiser || cur.title || 'A').trim().charAt(0).toUpperCase()}</em></span>
+        <span className="px-strip-txt">
+          <span className="k"><span className="px-strip-tag">{label}</span>{cur.advertiser ? <b>{cur.advertiser}</b> : <b>Sponsored</b>}</span>
+          <span className="t">{cur.title}{cur.text ? <i> · {cur.text}</i> : null}</span>
+        </span>
+        <u>{cur.cta || 'Open'} <span aria-hidden="true">›</span></u>
       </a>
       {n > 1 && <span className="px-strip-dots">{ads.map((a, k) => <button key={a.id} type="button" className={k === idx ? 'on' : ''} aria-label={`Show sponsored message ${k + 1} of ${n}`} onClick={() => setI(k)} />)}</span>}
       {sticky && <button type="button" className="px-strip-x" onClick={close} aria-label="Hide sponsored line for now" title="Hide for 4 hours">×</button>}

@@ -315,3 +315,47 @@
 @keyframes pxClaimShine{0%,60%{transform:translateX(-130%)}100%{transform:translateX(130%)}}
 @media(prefers-reduced-motion:reduce){:root .pxg-live i,:root .pxg-claim::after{animation:none}}
 
+
+/* ── Sticky category bar (compact once pinned) ── */
+:root .pxh-cats{position:sticky;top:var(--pxh-dock-h,60px);z-index:55;transition:background .2s,padding .25s,margin .25s,box-shadow .25s}
+:root .pxh-cats.stuck{background:rgba(14,14,14,.9);-webkit-backdrop-filter:blur(14px) saturate(1.2);backdrop-filter:blur(14px) saturate(1.2);padding:7px 16px;margin-top:0;margin-bottom:38px;border-bottom:1px solid rgba(211,191,162,.16);box-shadow:0 12px 22px -16px rgba(0,0,0,.8)}
+:root .pxh-cats.stuck .pxh-cat{width:auto;height:38px;flex-direction:row;gap:7px;padding:0 15px;border-radius:19px;font-size:12px}
+:root .pxh-cats.stuck .pxh-cat svg{width:16px;height:16px}
+
+/* ── Places: two stacked at a time, swipe sideways between pages ── */
+.pxh-trackwrap{position:relative}
+:root .pxh-grid.tiles.pxh-track{display:grid;grid-template-columns:none;grid-template-rows:repeat(2,auto);grid-auto-flow:column;grid-auto-columns:calc(100% - 30px);gap:14px 12px;align-content:start;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scroll-behavior:smooth;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;scrollbar-width:none;margin:0 -16px;padding:8px 16px 20px;scroll-padding-left:16px;outline:none;touch-action:pan-x pan-y}
+.pxh-track::-webkit-scrollbar{display:none}
+:root .pxh-track>.pxh-card.tile{min-width:0;scroll-snap-align:start;container-type:inline-size}
+:root .pxh-track .pxh-tcover{aspect-ratio:16/8.2}
+.pxh-moreslide{grid-row:1/3;scroll-snap-align:start;display:flex;align-items:center;justify-content:center;min-width:120px}
+.pxh-moreslide button{display:inline-flex;align-items:center;gap:6px;border:1px dashed rgba(211,191,162,.4);background:rgba(211,191,162,.07);color:#d3bfa2;border-radius:22px;padding:12px 18px;font-weight:900;font-size:12.5px;cursor:pointer;font-family:inherit}
+.pxh-trackbar{display:flex;align-items:center;gap:14px;margin:2px 0 0}
+.pxh-rail2{flex:1;height:3px;border-radius:3px;background:rgba(255,255,255,.08);overflow:hidden}
+.pxh-rail2 i{display:block;height:100%;border-radius:3px;background:linear-gradient(90deg,#bda88a,#ecdcb9);transition:width .35s cubic-bezier(.4,0,.2,1)}
+.pxh-arrows{flex:none;display:flex;gap:8px}
+.pxh-arrows button{width:38px;height:38px;border-radius:13px;border:1px solid rgba(211,191,162,.28);background:rgba(211,191,162,.08);color:#d3bfa2;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;transition:transform .15s,background .15s,opacity .15s}
+.pxh-arrows button:hover:not(:disabled){background:rgba(211,191,162,.18);transform:translateY(-1px)}
+.pxh-arrows button:disabled{opacity:.3;cursor:default}
+/* swipe cue: arrows only, sliding toward the next page */
+.pxh-swipehint{position:absolute;right:6px;top:34%;z-index:5;display:flex;align-items:center;justify-content:center;width:44px;height:64px;border-radius:22px 0 0 22px;background:linear-gradient(90deg,rgba(14,12,9,0),rgba(14,12,9,.82));color:#ecdcb9;pointer-events:none;animation:pxhHintIn .5s .6s both}
+.pxh-swipehint svg{filter:drop-shadow(0 2px 6px rgba(0,0,0,.6))}
+.pxh-swipehint svg:nth-child(1){animation:pxhArr 1.4s 1.1s ease-in-out infinite;opacity:.45;margin-right:-10px}
+.pxh-swipehint svg:nth-child(2){animation:pxhArr 1.4s 1.25s ease-in-out infinite}
+@keyframes pxhHintIn{from{opacity:0}to{opacity:1}}
+@keyframes pxhArr{0%,100%{transform:translateX(-4px);opacity:.35}50%{transform:translateX(5px);opacity:1}}
+@media(min-width:860px){:root .pxh-grid.tiles.pxh-track{margin:0;padding-left:2px;padding-right:2px;scroll-padding-left:2px;grid-auto-columns:calc(100% - 44px)}}
+@media(prefers-reduced-motion:reduce){.pxh-track{scroll-behavior:auto!important}.pxh-swipehint svg{animation:none!important;opacity:1!important}}
+/* a wide card lays out cover left, details right */
+@container (min-width:560px){
+  :root .pxh-track .pxh-card.tile>button.main{display:grid!important;grid-template-columns:42% 1fr}
+  :root .pxh-track .pxh-tcover{aspect-ratio:auto;min-height:100%;border-radius:22px 0 0 22px}
+}
+/* narrow carousel cards: quick actions go 2 x 2 instead of squeezing into one row */
+:root .pxh-track>.pxh-card.tile{container-type:inline-size}
+@container (max-width:290px){
+  :root .pxh-tact{grid-auto-flow:row!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:6px!important}
+  :root .pxh-tact>span{min-height:44px!important;flex-direction:row!important;gap:6px!important;padding:6px 4px!important}
+  :root .pxh-tact>span svg{width:16px!important;height:16px!important}
+  :root .pxh-tact>span em{font-size:11px!important}
+}

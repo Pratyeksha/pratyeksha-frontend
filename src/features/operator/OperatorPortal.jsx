@@ -2810,7 +2810,9 @@ const renderMonthHeatmap = () => {
           </div>
   )}
  
-  </header>
+  {/* Sponsored card: top right of every tab header except Billing */}
+  {activeTab!=='billing' && <div className="p-header-ad"><AdStrip slot="operator_footer" tenantId={tenantId} variant="header" /></div>}
+</header>
   
 {ingredientAlerts.filter(a => !a.dismissed).length > 0 && (
     <div style={{
@@ -3527,8 +3529,6 @@ const renderMonthHeatmap = () => {
 )}
  
 
-        {/* Sponsored: ONE thin rotating line pinned to the bottom of the screen on every tab (Master Admin → Finance → Ads). Renders nothing when there is no ad. */}
-        <AdStrip slot="operator_footer" tenantId={tenantId} sticky />
         </PanelBoundary></section>{/* end scrollArea */}
       </main>
 
