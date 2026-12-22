@@ -26,7 +26,7 @@ const visible = (el) => {
 const findTarget = (sel) => { if (!sel) return null; try { return Array.from(document.querySelectorAll(sel)).find(visible) || null; } catch { return null; } };
 
 
-const CONTENT = { owner: 'main.pown-scrollpane', operator: '.p-dash main', master: '.p-main', kitchen: '.kx-main' };
+const CONTENT = { owner: 'main.pown-scrollpane', operator: '.p-dash main', master: '.p-main', kitchen: '.kx-main', advertiser: '.adv-main' };
 const navFor = (role, it) => {
   if (role === 'owner') return `nav[aria-label="Main"] a[href$="/${it.tab}"]`;
   if (role === 'operator') return `.p-nav-btn[title="${it.title}"]`;

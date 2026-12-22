@@ -3,6 +3,11 @@
  * from the platform admin and sees only their own campaigns: views, clicks, click rate, spend and what is left of the budget.
  */
 import { LayoutDashboard, LineChart, Megaphone, RefreshCw, LogOut, KeyRound, ArrowRight, Wallet, BarChart3, ShieldCheck, Eye, MousePointerClick, Percent, Layers } from 'lucide-react';
+import AdvertiserLegal, { LegalLinks } from './AdvertiserLegal.jsx';
+import SupportContact from '../auth/SupportContact.jsx';
+import PwaInstallButton from '../../shared/ui/PwaInstallButton.jsx';
+import ProductGuide, { openGuide } from '../../shared/guide/ProductGuide.jsx';
+import { CircleHelp } from 'lucide-react';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { API_BASE_URL } from '../../shared/lib/apiBase.js';
 import './advertiser.css';
@@ -44,6 +49,7 @@ function Logo({ sub }) {
 }
 
 function Login({ onDone }) {
+  const [legal, setLegal] = useState(null);
   const [code, setCode] = useState(''); const [busy, setBusy] = useState(false); const [err, setErr] = useState('');
   const submit = async (e) => {
     e.preventDefault(); if (busy) return; setBusy(true); setErr('');
@@ -77,6 +83,9 @@ function Login({ onDone }) {
           <li><BarChart3 size={17} aria-hidden="true" /><span>Every campaign</span></li>
         </ul>
         <p className="adv-login-foot"><ShieldCheck size={14} aria-hidden="true" /> Private to you. Only your own campaigns are shown.</p>
+        <div className="adv-login-actions"><SupportContact label="Contact Pratyeksha" className="adv-contact-btn" style={{ width: 'auto' }} /><PwaInstallButton kind="advertiser" light /></div>
+        <LegalLinks light onOpen={(t) => setLegal(t)} />
+        <AdvertiserLegal open={!!legal} tab={legal || 'terms'} onClose={() => setLegal(null)} />
       </div>
     </main>
   );
@@ -188,6 +197,7 @@ function Dashboard({ token, onExit }) {
   }, [days, token, onExit]);
   useEffect(() => { load(); }, [load]);
   const [section, setSection] = useState('overview');
+  const [legal, setLegal] = useState(null);
   const go = (id) => { setSection(id); const el = document.getElementById(`adv-${id}`); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
   useEffect(() => {
     if (!data || typeof IntersectionObserver === 'undefined') return undefined;
@@ -204,6 +214,8 @@ function Dashboard({ token, onExit }) {
       <header className="adv-head">
         <div className="adv-eyebrow">Advertiser{data ? <> · <b title={data.advertiser}>{data.advertiser}</b></> : null}</div>
         <div className="adv-head-r">
+          <PwaInstallButton kind="advertiser" compact />
+          <button type="button" className="adv-ic" onClick={() => openGuide()} aria-label="Help and guide"><CircleHelp size={17} aria-hidden="true" /></button>
           <button type="button" className="adv-ic" onClick={load} disabled={loading} aria-label="Refresh"><RefreshCw size={17} className={loading ? 'spin' : ''} aria-hidden="true" /></button>
           <button type="button" className="adv-ic" onClick={() => { store.set(''); onExit(); }} aria-label="Sign out"><LogOut size={17} aria-hidden="true" /></button>
         </div>
@@ -240,11 +252,15 @@ function Dashboard({ token, onExit }) {
               <div className="adv-panel-h solo"><h3>Your campaigns</h3></div>
               {data.campaigns.length ? <div className="adv-camps">{data.campaigns.map((c) => <Campaign key={c.id} c={c} />)}</div> : <div className="adv-empty">No campaigns on this account yet.</div>}
             </section>
-            <footer className="adv-foot">Views count once per visitor per hour. Clicks are counted when someone opens your link from the ad. Questions about billing or changes to a campaign? Contact your Pratyeksha representative.</footer>
+            <footer className="adv-foot">Views count once per visitor per hour. Clicks are counted when someone opens your link from the ad. Questions about billing or changes to a campaign? Contact Pratyeksha.
+              <div className="adv-foot-row"><span data-guide="adv-contact"><SupportContact label="Contact Pratyeksha" className="adv-contact-btn" style={{ width: 'auto' }} /></span><LegalLinks onOpen={(t) => setLegal(t)} /></div>
+            </footer>
           </>
         ) : null}
       </main>
       </div>
+      <ProductGuide role="advertiser" launcher={false} autoOffer={!!data} />
+      <AdvertiserLegal open={!!legal} tab={legal || 'terms'} onClose={() => setLegal(null)} />
       <nav className="adv-float" aria-label="Sections">
         {NAV.map(([id, label, Icon]) => <button key={id} type="button" className={section === id ? 'on' : ''} aria-current={section === id ? 'true' : undefined} onClick={() => go(id)}><Icon size={20} strokeWidth={1.8} aria-hidden="true" /><span>{label}</span></button>)}
         <button type="button" className="pri" onClick={load} disabled={loading} aria-label="Refresh numbers"><RefreshCw size={20} strokeWidth={2} className={loading ? 'spin' : ''} aria-hidden="true" /><span>{loading ? 'Loading' : 'Refresh'}</span></button>

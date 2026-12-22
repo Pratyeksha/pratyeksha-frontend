@@ -4,6 +4,7 @@ const CONFIGS = {
   customer: { manifest: '/customer-manifest.webmanifest', sw: '/sw.js', scope: '/' },
   operator: { manifest: '/operator-manifest.webmanifest', sw: '/operator-sw.js', scope: '/operator' },
   kitchen: { manifest: '/kitchen-manifest.webmanifest', sw: '/kitchen-sw.js', scope: '/kitchen' },
+  advertiser: { manifest: '/advertiser-manifest.webmanifest', sw: '/advertiser-sw.js', scope: '/advertiser' },
 };
 
 let deferredInstallPrompt = null;

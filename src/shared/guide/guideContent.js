@@ -195,7 +195,7 @@ const GUEST = {
     { id: 'home', title: 'Finding places', items: [
       { id: 'search', title: 'Search', summary: 'Search restaurants by name.', steps: ['Type in the search bar at the top; it stays visible as you scroll.'], keywords: ['find', 'search', 'restaurant'] },
       { id: 'filters', title: 'Filters', summary: 'Narrow the list.', steps: ['Tap the filter button beside the search bar.', 'The number on it shows how many filters are on.'], keywords: ['filter', 'sort', 'veg'] },
-      { id: 'categories', title: 'All, Café, Dine, Saved', summary: 'Quick category tiles.', steps: ['Swipe the tiles sideways and tap one.', 'Saved shows places you saved.'], keywords: ['cafe', 'dine', 'saved', 'favourite'] },
+      { id: 'categories', title: 'All, Café, Dine, Saved, Activity', summary: 'Quick category tiles.', steps: ['Tap a tile to filter the list.', 'Saved shows places you saved.', 'Activity opens your reservations, pickups and waitlist history, kept on this device for 30 days.'], keywords: ['cafe', 'dine', 'saved', 'favourite', 'activity', 'history', 'reservation'] },
       { id: 'offers', title: 'Offers', summary: 'Deals from restaurants. A restaurant with several offers shows one card; tap it to see all.', steps: ['Tap Offers in the bottom bar.', 'Tap a card to see every offer.'], keywords: ['deal', 'offer', 'discount'] },
       { id: 'language', title: 'Language', summary: 'Switch between English and Marathi.', steps: ['Tap Language in the bottom bar.'], keywords: ['marathi', 'english', 'translate'] },
       { id: 'scan', title: 'Scan', summary: 'Scan the QR code on your table to open the menu.', steps: ['Tap Scan in the bottom bar.', 'Point the camera at the table QR.'], keywords: ['qr', 'table', 'camera'] },
@@ -215,4 +215,35 @@ const GUEST = {
   ],
 };
 
-export const GUIDES = { owner: OWNER, operator: OPERATOR, kitchen: KITCHEN, manager: MANAGER, master: MASTER, guest: GUEST };
+const ADVERTISER = {
+  label: 'Advertiser portal',
+  intro: 'See how your ads are doing on Pratyeksha: views, clicks and the budget you have left. Only your own campaigns are shown.',
+  sections: [
+    { id: 'numbers', title: 'Your numbers', items: [
+      { id: 'budget', title: 'Budget remaining', summary: 'What is left of your campaign budgets.', steps: ['Look at the large card at the top.', 'It adds up every campaign that has a budget, minus what has been spent so far.'], keywords: ['budget', 'remaining', 'spent', 'money', 'balance'] },
+      { id: 'range', title: 'Choose a period', summary: 'Switch the chart and the recent totals between 7, 30 and 90 days.', steps: ['Tap 7d, 30d or 90d under the logo.'], keywords: ['days', 'period', 'range', 'date'] },
+      { id: 'kpis', title: 'Views, clicks and click rate', summary: 'Views count once per visitor per hour. A click is counted when someone opens your link from the ad.', steps: ['Read the tiles under the budget card.', 'Click rate is clicks per 100 views.'], keywords: ['views', 'clicks', 'ctr', 'rate', 'impressions'] },
+      { id: 'chart', title: 'Daily chart', summary: 'Views and clicks for each day.', steps: ['Open Performance from the bottom bar.', 'Hover (or touch and drag on a phone) to see a day\'s numbers.'], keywords: ['chart', 'graph', 'daily', 'trend'] },
+    ] },
+    { id: 'campaigns', title: 'Campaigns', items: [
+      { id: 'campaign-cards', title: 'Campaign cards', summary: 'Each campaign shows its ad, status, results, budget used and dates.', steps: ['Open Campaigns from the bottom bar.', 'Live means it is showing now; Ended means its dates are over.', 'The bar shows how much of the budget is used.'], keywords: ['campaign', 'ad', 'live', 'ended', 'status', 'dates', 'cities'] },
+      { id: 'sponsored', title: 'The Ad / Sponsored label', summary: 'Every ad is clearly marked so guests know it is paid.', steps: ['Your preview shows the AD tag and "Sponsored" text exactly as guests see it.'], keywords: ['sponsored', 'label', 'ad tag'] },
+    ] },
+    { id: 'account', title: 'Account', items: [
+      { id: 'refresh', title: 'Refresh', summary: 'Load the latest numbers.', steps: ['Tap the gold Refresh button in the bottom bar, or the refresh icon at the top.'], keywords: ['refresh', 'update', 'latest'] },
+      { id: 'install', title: 'Install the app', summary: 'Add the portal to your phone or computer.', steps: ['Tap Install App at the top when it shows.', 'On iPhone use Share, then Add to Home Screen.'], keywords: ['install', 'pwa', 'home screen', 'app'] },
+      { id: 'contact', title: 'Contact Pratyeksha', summary: 'Questions about billing or changes to a campaign.', steps: ['Tap Contact at the bottom of the page.', 'Call, WhatsApp or email the team.'], keywords: ['contact', 'support', 'help', 'billing', 'change'] },
+      { id: 'signout', title: 'Sign out', summary: 'Close your session on this device.', steps: ['Tap the sign-out icon at the top right.'], keywords: ['logout', 'sign out', 'exit'] },
+    ] },
+  ],
+  tour: [
+    { title: 'Welcome, advertiser', body: 'A quick look at your dashboard. Reopen it any time from the Help button.' },
+    { target: '.adv-toolbar', title: 'Pick a period', body: 'Switch between the last 7, 30 and 90 days.' },
+    { target: '.adv-hero-rem', title: 'Budget remaining', body: 'What is left across your campaigns, and what has been spent.' },
+    { target: '.adv-kpis', title: 'Views and clicks', body: 'Views count once per visitor per hour; clicks are counted when your link is opened.' },
+    { target: '.adv-float', title: 'Move around', body: 'Jump to Performance or Campaigns, or refresh the numbers.' },
+    { target: '[data-guide="adv-contact"]', title: 'Need something changed?', body: 'Contact Pratyeksha for billing or campaign changes.' },
+  ],
+};
+
+export const GUIDES = { advertiser: ADVERTISER, owner: OWNER, operator: OPERATOR, kitchen: KITCHEN, manager: MANAGER, master: MASTER, guest: GUEST };

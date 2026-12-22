@@ -530,3 +530,9 @@ Tests: 46 backend checks (fake DB) and a browser run on Customer Home against a 
 - **Advertiser sign-in:** redesigned in a warm-white theme: animated logo card on top, serif "Welcome back", key-icon access-code field, dark primary button, three "what you can see" chips, privacy line.
 - **Advertiser dashboard:** now follows the customer app: centred column, logo video card in-flow under a small eyebrow/icon header, same type scale (serif headings, 12px tracked eyebrows), and the same floating pill navigation (Overview / Performance / Campaigns / Refresh). The sidebar is gone.
 - **Customer Home:** the Activity button left the floating bottom bar and is now the 5th tile in the category row (All, Cafe, Dine, Saved, Activity), with its live-count badge. Bottom bar keeps Map, Scan, Offers.
+
+## Deploy 85 — advertiser contact/help/legal/PWA; category tiles
+
+- **Advertiser portal:** "Contact Pratyeksha" (same support card as the other modules: call, WhatsApp, email) on the sign-in page and the dashboard footer; Help button + Product Guide (`role="advertiser"`: topics and a 6-step tour); in-portal **Terms & Conditions** and **Privacy Policy** sheet (`AdvertiserLegal.jsx`, written to match what the system actually does; commercial terms defer to the campaign agreement); **PWA**: `advertiser-manifest.webmanifest`, `advertiser-sw.js` (scope `/advertiser`), Install App button (iOS hint included) via `configurePwa('advertiser')`.
+- **Loading screen** on `/advertiser` now says "Opening your ad dashboard" instead of "Preparing your menu" (`public/splash.js`).
+- **Customer Home category tiles:** smaller (66×64), five across on phones with proper 16px side margins (the tiles were touching the screen edge and Activity was cut off), compact label-only pills when pinned. Guide text updated for Activity.
