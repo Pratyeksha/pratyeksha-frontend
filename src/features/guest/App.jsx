@@ -5332,6 +5332,7 @@ if (qrCheck === 'unverified') {
 
 {/* SEARCH BAR */}
 
+      <div className="px-stickyhead">
 <div style={styles.searchWrapper}>
   <div style={{ position: 'relative' }}>
     <div style={styles.searchContainer} className="px-search">
@@ -5632,6 +5633,7 @@ if (qrCheck === 'unverified') {
           )}
         </div>
       )}
+      </div>
       {/* RESULTS BAR — count on the left, sort + surprise on the right */}
       {!searchQuery && !isLoading && (
         <div className="qt-bar">
@@ -5873,25 +5875,6 @@ if (qrCheck === 'unverified') {
       {language === 'mr' ? 'यात आहे' : 'Contains'}: {item.allergens.slice(0, 3).map((x) => allergenLabel(x, language)).join(', ')}{item.allergens.length > 3 ? ` +${item.allergens.length - 3}` : ''}
     </span>
   )}
-  {/* ── SPICE BADGE ── */}
-  {item.spicylevel && (
-    <span style={{
-      display: 'inline-flex', alignItems: 'center', gap: '3px',
-      fontSize: '0.58rem', fontWeight: '900', padding: '2px 7px',
-      borderRadius: '4px',
-      background: item.spicylevel.toUpperCase() === 'HIGH'
-        ? 'rgba(232,170,90,0.14)'
-        : 'rgba(211,191,162,0.12)',
-      color: item.spicylevel.toUpperCase() === 'HIGH' ? '#e8aa5a' : '#d3bfa2',
-      border: `1px solid ${item.spicylevel.toUpperCase() === 'HIGH'
-        ? 'rgba(232,170,90,0.35)'
-        : 'rgba(211,191,162,0.3)'}`,
-      letterSpacing: '0.5px'
-    }}>
-      <Flame size={9} strokeWidth={2.5} />
-      {t[language][`spice${item.spicylevel.charAt(0).toUpperCase() + item.spicylevel.slice(1).toLowerCase()}`] || item.spicylevel.toUpperCase()}
-    </span>
-  )}
  
 </div>
   {/* Ingredient chips. Marathi falls back to the English list; a dish with no ingredient data shows no empty "INGREDIENTS – No data provided" block at all. */}
@@ -5912,6 +5895,7 @@ if (qrCheck === 'unverified') {
         <div className="px-pricewrap">
           <span style={{ fontSize: '1.2rem', fontWeight: '800', color: primaryColor }}>₹{item.priceFull || item.price}</span>
           <ServesTag n={item.servingSize} language={language} />
+{item.spicylevel && <span className={`px-heat ${String(item.spicylevel).toLowerCase()}`}><Flame size={11} />{t[language][`spice${{ high: 'High', medium: 'Med', low: 'Low' }[String(item.spicylevel).toLowerCase()]}`] || item.spicylevel}</span>}
         </div>
         {cart[item._id] ? (
           <div className="px-qty-in" role="group" style={styles.counterRowSmall}>
@@ -6102,7 +6086,7 @@ if (qrCheck === 'unverified') {
             }}
             onClick={() => setOrderTrackingPanelOpen(false)}
           >
-            <motion.div
+            <motion.div className="px-track"
               initial={{ y: 100, opacity: 0 }}
               animate={{ y: 0, opacity: 1 }}
               exit={{ y: 100, opacity: 0 }}
@@ -6161,7 +6145,7 @@ if (qrCheck === 'unverified') {
                     const isActive = (i === 0 && activeStatus === 'pending') || (i === 1 && activeStatus === 'pending') || (i === 2 && (activeStatus === 'ready' || activeStatus === 'served'));
                     return (
                       <div key={i} style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '8px', zIndex: 1 }}>
-                        <motion.div
+                        <motion.div className="px-node"
                           animate={isActive && activeStatus === 'pending' && i === 1 ? { scale: [1, 1.1, 1] } : {}}
                           transition={{ repeat: Infinity, duration: 2 }}
                           style={{
@@ -6227,7 +6211,7 @@ if (qrCheck === 'unverified') {
                         <div style={{ flex: 1, display: 'flex', alignItems: 'center', gap: '6px' }}>
                           {statusIcon[status]}
                           <span style={{ fontSize: '0.72rem', fontWeight: '800', color: statusColor[status] || '#555' }}>
-                            {statusLabel[status]}
+                            {status === 'pending' && orderEta && orderEta.stage !== 'preparing' ? (language === 'mr' ? 'रांगेत' : 'In queue') : statusLabel[status]}
                           </span>
                         </div>
                         {/* Mini progress */}
@@ -6267,7 +6251,7 @@ if (qrCheck === 'unverified') {
         </div>
         {etaShift && (
           <div role="status" style={{ marginTop:'6px', fontSize:'0.62rem', fontWeight:700, color: etaShift.later ? '#e6c08f' : '#a9d6b8', animation:'pxQtyN .4s ease both' }}>
-            {language === 'mr' ? `अंदाज बदलला: ${etaShift.from} मि. वरून ${etaShift.to} मि.` : `Estimate updated: ${etaShift.from} min \u2192 ${etaShift.to} min`}
+            {language === 'mr' ? `आधीच्या अंदाजापेक्षा ${Math.abs(etaShift.to - etaShift.from)} मि. ${etaShift.to > etaShift.from ? 'जास्त' : 'कमी'}` : `Running ${Math.abs(etaShift.to - etaShift.from)} min ${etaShift.to > etaShift.from ? 'later' : 'earlier'} than first estimated`}
           </div>
         )}
       </>
@@ -6806,7 +6790,7 @@ if (qrCheck === 'unverified') {
     </div>
 
     {/* ── ACTION CARDS ── */}
-    <div style={{ width: '100%', maxWidth: '400px', padding: '6px 22px 0', display: 'flex', flexDirection: 'column', gap: '14px' }}>
+    <div className="px-rev" style={{ width: '100%', maxWidth: '400px', padding: '6px 22px 0', display: 'flex', flexDirection: 'column', gap: '14px' }}>
 
       {/* Google Review */}
       {restaurantData?.googleReview && (
@@ -7240,7 +7224,7 @@ if (qrCheck === 'unverified') {
         fontFamily: '-apple-system,BlinkMacSystemFont,Inter,system-ui,sans-serif'
       }}
     >
-      <motion.div
+      <motion.div className="px-welcome"
         initial={{ y: 120, opacity: 0 }}
         animate={{ y: 0, opacity: 1 }}
         exit={{ y: 120, opacity: 0 }}
@@ -7469,12 +7453,12 @@ if (qrCheck === 'unverified') {
     borderRadius: '13px', minWidth: 0
   }}>
     <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:'9px' }}>
-      <div style={{ fontSize:'0.44rem', color:'rgba(211,191,162,0.22)', fontWeight:'900', letterSpacing:'2px', textTransform:'uppercase', display:'flex', alignItems:'center', gap:'5px' }}>
-        <ReceiptText size={9} color="rgba(211,191,162,0.3)" strokeWidth={1.5} />
+      <div style={{ fontSize:'0.44rem', color:'rgba(211,191,162,0.65)', fontWeight:'900', letterSpacing:'2px', textTransform:'uppercase', display:'flex', alignItems:'center', gap:'5px' }}>
+        <ReceiptText size={9} color="rgba(211,191,162,0.65)" strokeWidth={1.5} />
         {language === 'mr' ? 'शेवटची ऑर्डर' : 'Last Order'}
       </div>
       {welcomeCard.lastOrderDate && (
-        <div style={{ fontSize:'0.48rem', color:'rgba(255,255,255,0.14)', fontWeight:'600' }}>
+        <div style={{ fontSize:'0.48rem', color:'rgba(255,255,255,0.65)', fontWeight:'600' }}>
           {new Date(welcomeCard.lastOrderDate).toLocaleDateString('en-IN',{ timeZone: 'Asia/Kolkata',day:'numeric',month:'short'})}
         </div>
       )}
@@ -7484,15 +7468,15 @@ if (qrCheck === 'unverified') {
     <div style={{ display:'flex', flexDirection:'column', gap:'5px', marginBottom:'10px' }}>
       {welcomeCard.lastOrderItems.slice(0,3).map((item,i) => (
         <div key={i} style={{ display:'flex', alignItems:'center', gap:'6px' }}>
-          <span style={{ fontSize:'0.56rem', fontWeight:'900', color:'rgba(211,191,162,0.22)', fontFamily:'monospace', minWidth:'16px', flexShrink:0 }}>×{item.quantity}</span>
-          <span style={{ fontSize:'0.64rem', color:'rgba(255,255,255,0.32)', fontWeight:'500', flex:1, overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>{item.name}</span>
+          <span style={{ fontSize:'0.56rem', fontWeight:'900', color:'rgba(211,191,162,0.65)', fontFamily:'monospace', minWidth:'16px', flexShrink:0 }}>×{item.quantity}</span>
+          <span style={{ fontSize:'0.64rem', color:'rgba(255,255,255,0.65)', fontWeight:'500', flex:1, overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>{item.name}</span>
           {item.subtotal > 0 && (
-            <span style={{ fontSize:'0.58rem', color:'rgba(211,191,162,0.28)', fontFamily:'monospace', flexShrink:0 }}>₹{item.subtotal}</span>
+            <span style={{ fontSize:'0.58rem', color:'rgba(211,191,162,0.65)', fontFamily:'monospace', flexShrink:0 }}>₹{item.subtotal}</span>
           )}
         </div>
       ))}
       {welcomeCard.lastOrderItems.length > 3 && (
-        <div style={{ fontSize:'0.52rem', color:'rgba(255,255,255,0.14)', fontWeight:'600' }}>
+        <div style={{ fontSize:'0.52rem', color:'rgba(255,255,255,0.65)', fontWeight:'600' }}>
           +{welcomeCard.lastOrderItems.length - 3} {language==='mr'?'अधिक वस्तू':'more items'}
         </div>
       )}
@@ -7952,7 +7936,7 @@ if (qrCheck === 'unverified') {
           </div>
  
           {/* ── HEADLINE ── */}
-          <motion.div
+          <motion.div className="px-done"
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.4 }}
@@ -8005,7 +7989,7 @@ if (qrCheck === 'unverified') {
                 { icon: <Utensils size={18} color="rgba(255,255,255,0.12)" strokeWidth={1.5} />, label: language === 'mr' ? 'सर्व्ह\nकरणार' : 'Ready to\nServe', done: false },
               ].map((step, i) => (
                 <div key={i} style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '8px' }}>
-                  <div style={{
+                  <div className="px-node" style={{
                     width: '38px', height: '38px', borderRadius: '11px',
                     background: step.done ? 'rgba(201,168,76,0.12)' : step.active ? 'rgba(201,168,76,0.06)' : 'rgba(255,255,255,0.03)',
                     border: `1px solid ${step.done ? 'rgba(201,168,76,0.35)' : step.active ? 'rgba(201,168,76,0.2)' : 'rgba(255,255,255,0.06)'}`,
