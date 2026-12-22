@@ -524,3 +524,9 @@ Tests: 46 backend checks (fake DB) and a browser run on Customer Home against a 
 - Animated logo video (`/pratyeksha-logo.mp4`, paused under reduced-motion) full width at the top of the sidebar, on the sign-in card and as the top banner on phones.
 - Premium sidebar: account card, Overview / Performance / Campaigns nav with scroll-spy, period selector, Refresh / Sign out. On phones the sidebar collapses to a compact top block plus a floating bottom tab bar.
 - KPI tiles with icons and soft glow, richer hero and panels. No horizontal overflow at 390/1440.
+
+## Deploy 84 — advertiser sign-in + customer-style layout; Activity moved
+
+- **Advertiser sign-in:** redesigned in a warm-white theme: animated logo card on top, serif "Welcome back", key-icon access-code field, dark primary button, three "what you can see" chips, privacy line.
+- **Advertiser dashboard:** now follows the customer app: centred column, logo video card in-flow under a small eyebrow/icon header, same type scale (serif headings, 12px tracked eyebrows), and the same floating pill navigation (Overview / Performance / Campaigns / Refresh). The sidebar is gone.
+- **Customer Home:** the Activity button left the floating bottom bar and is now the 5th tile in the category row (All, Cafe, Dine, Saved, Activity), with its live-count badge. Bottom bar keeps Map, Scan, Offers.

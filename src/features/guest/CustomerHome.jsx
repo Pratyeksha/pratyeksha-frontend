@@ -2115,9 +2115,12 @@ export default function CustomerHome() {
             ['cafe', Coffee, tr.cafe, filter === 'cafe', () => setFilter(filter === 'cafe' ? 'all' : 'cafe')],
             ['restaurant', UtensilsCrossed, tr.dine, filter === 'restaurant', () => setFilter(filter === 'restaurant' ? 'all' : 'restaurant')],
             ['saved', Heart, tr.saved, favOnly, () => setFavOnly(!favOnly)],
+            ['activity', History, lang === 'mr' ? 'इतिहास' : 'Activity', activityOpen, () => setActivityOpen(true)],
           ].map(([id, Ico, label, on, fn]) => (
             <motion.button key={id} whileTap={{ scale: 0.94 }} transition={SPRING_SNAPPY} type="button" className={`pxh-cat${on ? ' on' : ''}`} aria-pressed={on} onClick={fn}>
-              <Ico size={20} strokeWidth={1.8} fill={id === 'saved' && favOnly ? 'currentColor' : 'none'} /><span>{label}</span>
+              {id === 'activity'
+                ? <span className="pxn-ic"><Ico size={20} strokeWidth={1.8} />{activity.active > 0 && <b>{activity.active}</b>}</span>
+                : <Ico size={20} strokeWidth={1.8} fill={id === 'saved' && favOnly ? 'currentColor' : 'none'} />}<span>{label}</span>
             </motion.button>
           ))}
         </div>
@@ -2408,9 +2411,6 @@ export default function CustomerHome() {
           </button>
           <button type="button" className="pxn-i" onClick={loadAllOffers} aria-label="All offers">
             <span className="pxn-ic"><Tag size={20} strokeWidth={1.8} />{totalOffers > 0 && <b>{totalOffers > 99 ? '99+' : totalOffers}</b>}</span><span>{tr.offers}</span>
-          </button>
-          <button type="button" className="pxn-i" onClick={() => setActivityOpen(true)} aria-label={lang === 'mr' ? 'तुमची क्रियाकलाप' : 'Your activity'}>
-            <span className="pxn-ic"><History size={20} strokeWidth={1.8} />{activity.active > 0 && <b>{activity.active}</b>}</span><span>{lang === 'mr' ? 'इतिहास' : 'Activity'}</span>
           </button>
         </nav>, document.body)}
       <ActivityHistory open={activityOpen} onClose={() => setActivityOpen(false)} lang={lang} list={activity.list} />

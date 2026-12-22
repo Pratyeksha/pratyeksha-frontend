@@ -2,7 +2,7 @@
  * Advertiser portal (/advertiser): the person or shop whose ad runs on Pratyeksha signs in with an access code
  * from the platform admin and sees only their own campaigns: views, clicks, click rate, spend and what is left of the budget.
  */
-import { LayoutDashboard, LineChart, Megaphone, RefreshCw, LogOut, Eye, MousePointerClick, Percent, Layers } from 'lucide-react';
+import { LayoutDashboard, LineChart, Megaphone, RefreshCw, LogOut, KeyRound, ArrowRight, Wallet, BarChart3, ShieldCheck, Eye, MousePointerClick, Percent, Layers } from 'lucide-react';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { API_BASE_URL } from '../../shared/lib/apiBase.js';
 import './advertiser.css';
@@ -56,16 +56,28 @@ function Login({ onDone }) {
   };
   return (
     <main className="adv-login">
-      <form className="adv-login-card" onSubmit={submit} aria-label="Advertiser sign in">
-        <BrandVideo />
-        <h1>Advertiser dashboard</h1>
-        <p>See how your ads are performing on Pratyeksha: views, clicks and the budget left.</p>
-        <label htmlFor="adv-code">Access code</label>
-        <input id="adv-code" value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} placeholder="PX-XXXX-XXXX-XXXX" autoComplete="off" autoCapitalize="characters" spellCheck={false} maxLength={24} autoFocus />
-        {err ? <div className="adv-err" role="alert">{err}</div> : null}
-        <button type="submit" disabled={busy || code.replace(/[^A-Za-z0-9]/g, '').length < 10}>{busy ? 'Checking…' : 'Open dashboard'}</button>
-        <small>Your access code was sent to you by Pratyeksha. Lost it? Ask your contact to issue a new one.</small>
-      </form>
+      <div className="adv-login-wrap">
+        <form className="adv-login-card" onSubmit={submit} aria-label="Advertiser sign in">
+          <BrandVideo />
+          <div className="adv-login-eyebrow">Advertiser portal</div>
+          <h1>Welcome back</h1>
+          <p>See how your ads are doing on Pratyeksha: views, clicks and the budget you have left.</p>
+          <label htmlFor="adv-code">Access code</label>
+          <div className="adv-field">
+            <KeyRound size={18} aria-hidden="true" />
+            <input id="adv-code" value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} placeholder="PX-XXXX-XXXX-XXXX" autoComplete="off" autoCapitalize="characters" spellCheck="false" inputMode="text" aria-describedby="adv-code-help" />
+          </div>
+          {err ? <div className="adv-err" role="alert">{err}</div> : null}
+          <button type="submit" disabled={busy || code.replace(/[^A-Za-z0-9]/g, '').length < 10}>{busy ? 'Checking…' : <>Open dashboard <ArrowRight size={18} aria-hidden="true" /></>}</button>
+          <small id="adv-code-help">Your access code was sent to you by Pratyeksha. Lost it? Ask your contact to issue a new one.</small>
+        </form>
+        <ul className="adv-perks" aria-label="What you can see">
+          <li><Eye size={17} aria-hidden="true" /><span>Views &amp; clicks</span></li>
+          <li><Wallet size={17} aria-hidden="true" /><span>Budget left</span></li>
+          <li><BarChart3 size={17} aria-hidden="true" /><span>Every campaign</span></li>
+        </ul>
+        <p className="adv-login-foot"><ShieldCheck size={14} aria-hidden="true" /> Private to you. Only your own campaigns are shown.</p>
+      </div>
     </main>
   );
 }
@@ -188,21 +200,19 @@ function Dashboard({ token, onExit }) {
   const rangeClicks = useMemo(() => (data?.daily || []).reduce((a, d) => a + d.clk, 0), [data]);
   return (
     <div className="adv-shell">
-      <aside className="adv-side">
-        <BrandVideo />
-        {data ? <div className="adv-acct"><span className="adv-avatar" aria-hidden="true">{String(data.advertiser || 'A').charAt(0).toUpperCase()}</span><span className="adv-acct-t"><small>Advertiser</small><b title={data.advertiser}>{data.advertiser}</b></span></div> : null}
-        <nav className="adv-nav" aria-label="Sections">
-          {NAV.map(([id, label, Icon]) => <button key={id} type="button" className={section === id ? 'on' : ''} aria-current={section === id ? 'true' : undefined} onClick={() => go(id)}><Icon size={18} strokeWidth={2} aria-hidden="true" /><span>{label}</span></button>)}
-        </nav>
-        <div className="adv-range"><small>Period</small>
-          <div className="adv-seg" role="group" aria-label="Date range">{[7, 30, 90].map((d) => <button key={d} type="button" className={days === d ? 'on' : ''} onClick={() => setDays(d)}>{d}d</button>)}</div>
+      <div className="adv-wrap">
+      <header className="adv-head">
+        <div className="adv-eyebrow">Advertiser{data ? <> · <b title={data.advertiser}>{data.advertiser}</b></> : null}</div>
+        <div className="adv-head-r">
+          <button type="button" className="adv-ic" onClick={load} disabled={loading} aria-label="Refresh"><RefreshCw size={17} className={loading ? 'spin' : ''} aria-hidden="true" /></button>
+          <button type="button" className="adv-ic" onClick={() => { store.set(''); onExit(); }} aria-label="Sign out"><LogOut size={17} aria-hidden="true" /></button>
         </div>
-        <div className="adv-side-foot">
-          <button type="button" className="adv-ghost" onClick={load} disabled={loading}><RefreshCw size={15} className={loading ? 'spin' : ''} aria-hidden="true" />{loading ? 'Refreshing…' : 'Refresh'}</button>
-          <button type="button" className="adv-ghost" onClick={() => { store.set(''); onExit(); }}><LogOut size={15} aria-hidden="true" />Sign out</button>
-        </div>
-      </aside>
-      <div className="adv-content">
+      </header>
+      <BrandVideo />
+      <div className="adv-toolbar">
+        <span>Last {days} days</span>
+        <div className="adv-seg" role="group" aria-label="Date range">{[7, 30, 90].map((d) => <button key={d} type="button" className={days === d ? 'on' : ''} onClick={() => setDays(d)}>{d}d</button>)}</div>
+      </div>
       <main className="adv-main">
         {err ? <div className="adv-err big" role="alert">{err} <button type="button" onClick={load}>Try again</button></div> : null}
         {!data && loading ? <div className="adv-skel" aria-busy="true" /> : null}
@@ -235,8 +245,9 @@ function Dashboard({ token, onExit }) {
         ) : null}
       </main>
       </div>
-      <nav className="adv-tabbar" aria-label="Sections">
-        {NAV.map(([id, label, Icon]) => <button key={id} type="button" className={section === id ? 'on' : ''} onClick={() => go(id)}><Icon size={20} aria-hidden="true" /><span>{label}</span></button>)}
+      <nav className="adv-float" aria-label="Sections">
+        {NAV.map(([id, label, Icon]) => <button key={id} type="button" className={section === id ? 'on' : ''} aria-current={section === id ? 'true' : undefined} onClick={() => go(id)}><Icon size={20} strokeWidth={1.8} aria-hidden="true" /><span>{label}</span></button>)}
+        <button type="button" className="pri" onClick={load} disabled={loading} aria-label="Refresh numbers"><RefreshCw size={20} strokeWidth={2} className={loading ? 'spin' : ''} aria-hidden="true" /><span>{loading ? 'Loading' : 'Refresh'}</span></button>
       </nav>
     </div>
   );
