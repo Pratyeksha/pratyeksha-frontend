@@ -544,3 +544,20 @@ Tests: 46 backend checks (fake DB) and a browser run on Customer Home against a 
 - **Redesigned** (compact, theme colours only, no green): Order confirmed ("Heading to the kitchen"), Welcome / Loyal-guest sheet, Order Tracking sheet (ETA ring card, 3-step rail, round rows), Thank-you review screen (Google review + Instagram follow in one grouped card; Instagram handle shown; brand colours replaced by gold on dark).
 - Carried in from earlier unshipped fixes: "3D" badge only when a model exists, "Info" button without model, compact empty dish-viewer, dish-title gutter fix, labelled sound button, promo input styling.
 - Needs backend deploy-be6 for hours to reach guests who saved hours without ticking "Show on guest directory".
+
+## Deploy 87 — Home delivery ecosystem
+
+**Customer (`/delivery`, linked from the Customer Home "Delivery" tile)**
+- Browse restaurants that deliver to your pinned location (fee, minimum order, open/closed).
+- Restaurant menu with search, categories, Half/Full portions, cart, live quote (distance fee, packaging, tax, ETA).
+- Map pin picker (current location, drag pin, paste a Google Maps link), saved addresses (Home/Work/Other, stored on the device).
+- Checkout with the payment options the restaurant enabled: cash on delivery, UPI on delivery, UPI pay now (direct UPI apps and QR, no gateway).
+- Live tracking with a handover code, rider card and call button, rider position on a map, cancel while still waiting.
+
+**Owner (new "Home Delivery" tab)**: on/accepting switches, kitchen pin and radius, base fee, per-km fee, free-above, minimum order, packaging, payment options, riders (PIN, on/off, collect cash), 7/30-day report.
+
+**Operator (new "Home Delivery" tab)**: incoming alert, accept (prep time) or reject, assign a rider, mark picked up/delivered/failed, confirm UPI, settle the bill through the normal billing flow.
+
+**Rider app (`/rider/<restaurantId>`)**: phone + PIN login, on/off duty, jobs (mine, ready to claim, done today), navigate, call, pickup only after the kitchen marks the order ready, deliver with the guest's 4-digit code, cash tracking.
+
+**Kitchen screen**: delivery fee and packaging lines are no longer shown or counted as dishes.

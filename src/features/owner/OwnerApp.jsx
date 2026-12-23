@@ -41,7 +41,7 @@ import {
   LayoutDashboard, TrendingUp, PieChart as PieIcon, UtensilsCrossed, Package, ChefHat,
   Users, UserCircle2,  ShieldCheck, ClipboardList, Settings as SettingsIcon, LogOut,
   ChevronDown, ChevronRight, ChevronLeft, ArrowUpRight, ArrowDownRight, LayoutGrid, Wallet,
-  Target, AlertTriangle, CheckCircle2, Clock, Flame, Sparkles, Download, Send, Phone, Store, Copy,
+  Target, AlertTriangle, CheckCircle2, Clock, Flame, Sparkles, Download, Send, Phone, Store, Copy, Bike,
   Menu as MenuIcon, X, RefreshCcw, Eye, EyeOff, IndianRupee, Percent, TrendingDown, Boxes,
   Timer, Megaphone, MapPin, Star, Gauge, CalendarClock, FileSpreadsheet, FileText, Mail,
   Search, Filter, MoreVertical, Plus, Minus, Check, ShoppingBag, Truck, CreditCard, Banknote,
@@ -60,6 +60,7 @@ import { OwnerMotion, PageTransition } from './ownerMotion.jsx';
 import AlertsView from './OwnerAlerts.jsx';
 import KitchenView from './OwnerKitchen.jsx';
 import OwnerStorefront from './OwnerStorefront.jsx';
+import OwnerDelivery from './OwnerDelivery.jsx';
 import { AdStrip } from '../../shared/ui/AdSlot.jsx';
 import { motion as Motion, AnimatePresence } from 'motion/react'; // alias keeps this project's lint (which misses <Motion.x> JSX uses) clean
 
@@ -1317,6 +1318,7 @@ const NAV_ITEMS = [
   { key: 'menu', label: 'Menu Intelligence', icon: UtensilsCrossed, group: 'Operations', desc: 'Which dishes earn, which ones to fix or drop' },
   { key: 'inventory', label: 'Inventory & Stock', icon: Package, group: 'Operations', desc: 'Stock health, run-out forecasts and wastage' },
   { key: 'kitchen', label: 'Kitchen Performance', icon: ChefHat, group: 'Operations', desc: 'Prep times, delays and live tickets' },
+  { key: 'delivery', label: 'Home Delivery', icon: Bike, group: 'Operations', desc: 'Delivery area, fees, riders, payments and performance' },
   { key: 'staff', label: 'Staff & Payroll', icon: Users, group: 'Operations', desc: 'Attendance, salaries and top performers' },
   { key: 'customers', label: 'Customers', icon: UserCircle2, group: 'Guests & growth', desc: 'Who comes back, and who is slipping away' },
   { key: 'storefront', label: 'Storefront & Deals', icon: Store, group: 'Guests & growth', desc: 'How your place looks on the guest home page, and the guests it brings in' },
@@ -4105,6 +4107,11 @@ const BusinessInsightsPage = () => {
    GUEST DISCOVERY — customer-home activity + marketing performance for this outlet.
    The screen itself is shared with the Operator portal (DiscoveryAnalytics.jsx).
    ════════════════════════════════════════════════════════════ */
+const DeliveryPage = () => {
+  const { tenantId } = useOwner();
+  return <div className="pown-fade-in"><OwnerDelivery api={api} tenantId={tenantId} ChartCard={ChartCard} StatBlock={StatBlock} /></div>;
+};
+
 const StorefrontPage = () => {
   const { tenantId } = useOwner();
   return <div className="pown-fade-in"><OwnerStorefront api={api} tenantId={tenantId} ChartCard={ChartCard} StatBlock={StatBlock} /></div>;
@@ -4733,6 +4740,7 @@ const OwnerAppInner = () => {
       <Route path="staff" element={<StaffPage />} />
       <Route path="customers" element={<CustomersPage />} />
       <Route path="storefront" element={<StorefrontPage />} />
+      <Route path="delivery" element={<DeliveryPage />} />
       <Route path="listing" element={<ListingInsightsPage />} />
       <Route path="business" element={<BusinessInsightsPage />} />
       <Route path="insights" element={<ExecutiveInsightsPage />} />

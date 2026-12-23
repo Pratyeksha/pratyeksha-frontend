@@ -116,7 +116,7 @@ const getOrderType = order => {
 };
 
 // "Extra items" are packaged goods that never go to the kitchen.
-const isKitchenItem = i => !!i && !i.isExtraItem && i.extraItemId == null;
+const isKitchenItem = i => !!i && !i.isExtraItem && !i.isCharge && i.extraItemId == null;
 
 // Module-level so the (module-level) order card and the board share it: dish checks whose save is still in flight ("orderId-idx" -> {o, i}).
 // A refresh that lands in that window used to un-tick the dish the chef had just ticked.
@@ -182,7 +182,7 @@ const updateClockSkew = (res) => {
 const printTicket = (order) => {
   const esc = (v) => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const avoid = Array.isArray(order?.guestAvoidAllergens) ? order.guestAvoidAllergens : [];
-  const rows = (order?.items || []).filter(i => !i.isExtraItem).map(i => {
+  const rows = (order?.items || []).filter(i => !i.isExtraItem && !i.isCharge).map(i => {
     const hit = (Array.isArray(i.allergens) ? i.allergens : []).filter(a => avoid.map(x => String(x).toLowerCase()).includes(String(a).toLowerCase()));
     return `<div class="it"><b>${esc(i.quantity)} x</b> ${esc(i.name)}${i.portion && i.portion !== 'Single' ? ` <i>(${esc(i.portion)})</i>` : ''}${i.notes ? `<div class="nt">${esc(i.notes)}</div>` : ''}${hit.length ? `<div class="al">!! GUEST AVOIDS ${esc(hit.join(', ').toUpperCase())}</div>` : ''}</div>`;
   }).join('');

@@ -6,7 +6,7 @@ import {
   Coffee, UtensilsCrossed, Languages, Search,  ChevronRight, MapPin, Wifi, Sparkles, X, Tag,
   Heart, ScanLine, Shuffle, ShoppingBag, CalendarCheck, Clock, LayoutGrid, RotateCcw,
   Navigation, Map as MapIcon, List as ListIcon, Copy, Share2, Crosshair, ExternalLink, Check, ArrowUp, ArrowUpDown, History, Phone, WifiOff, Leaf, Star,
-  CalendarClock, Armchair, Mic, Square, TrendingUp, ChevronDown, BookOpenText, Zap, Store, Quote, ListFilter, ChevronLeft }  from 'lucide-react';
+  CalendarClock, Armchair, Mic, Square, TrendingUp, ChevronDown, BookOpenText, Zap, Store, Quote, ListFilter, ChevronLeft, Bike }  from 'lucide-react';
 import ActivityHistory, { useActivity } from './ActivityHistory.jsx';
 import { motion, AnimatePresence } from 'framer-motion';
 const TenantMap = lazy(() => import('./TenantMap.jsx'));
@@ -2114,6 +2114,7 @@ export default function CustomerHome() {
             ['all', LayoutGrid, tr.all, filter === 'all' && !service && !favOnly && !offersOnly && !vegOnly && !openOnly, resetFilters],
             ['cafe', Coffee, tr.cafe, filter === 'cafe', () => setFilter(filter === 'cafe' ? 'all' : 'cafe')],
             ['restaurant', UtensilsCrossed, tr.dine, filter === 'restaurant', () => setFilter(filter === 'restaurant' ? 'all' : 'restaurant')],
+            ['delivery', Bike, lang === 'mr' ? 'डिलिव्हरी' : 'Delivery', false, () => navigate('/delivery')],
             ['saved', Heart, tr.saved, favOnly, () => setFavOnly(!favOnly)],
             ['activity', History, lang === 'mr' ? 'इतिहास' : 'Activity', activityOpen, () => setActivityOpen(true)],
           ].map(([id, Ico, label, on, fn]) => (

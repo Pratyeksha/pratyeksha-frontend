@@ -1,0 +1,107 @@
+// Operator screen "delivery". Home-delivery orders: accept / reject, assign a rider, follow the trip, confirm UPI, settle the bill.
+import { useCallback, useEffect, useRef, useState } from 'react';
+import axios from 'axios';
+import { Bike, Phone, MapPin, RefreshCw, Check, X, Navigation } from 'lucide-react';
+import { BASE_URL } from '../operatorShared.jsx';
+
+const GOLD = '#d3bfa2';
+const card = { background: 'linear-gradient(160deg, rgba(255,255,255,0.05), rgba(255,255,255,0.012)), #090909', border: '1px solid rgba(211,191,162,0.14)', borderRadius: 16, padding: 14, display: 'flex', flexDirection: 'column', gap: 10 };
+const btn = (primary, danger) => ({ minHeight: 38, padding: '0 14px', borderRadius: 11, border: primary ? 'none' : `1px solid ${danger ? 'rgba(224,120,100,.55)' : 'rgba(211,191,162,.3)'}`, background: primary ? 'linear-gradient(135deg,#e2d3ba,#bda88a)' : 'transparent', color: primary ? '#14110c' : danger ? '#f0b0a2' : GOLD, fontWeight: 800, fontSize: '0.72rem', letterSpacing: '.4px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 6 });
+const inr = (n) => `₹${Math.round(Number(n) || 0).toLocaleString('en-IN')}`;
+const LABEL = { placed: 'New', accepted: 'Preparing', assigned: 'Rider assigned', picked_up: 'On the way', delivered: 'Delivered', rejected: 'Rejected', cancelled: 'Cancelled', failed: 'Failed' };
+const PAY = { cod: 'Cash on delivery', upi_delivery: 'UPI on delivery', upi_now: 'UPI (pay now)' };
+
+export default function DeliveryTab({ tenantId, showNotif, onCount }) {
+  const [scope, setScope] = useState('active');
+  const [orders, setOrders] = useState([]); const [riders, setRiders] = useState([]); const [busy, setBusy] = useState('');
+  const [loading, setLoading] = useState(true); const [prep, setPrep] = useState({});
+  const alive = useRef(true);
+  const base = `${BASE_URL}/admin/delivery/${encodeURIComponent(tenantId)}`;
+  const load = useCallback(async () => {
+    try {
+      const [o, r] = await Promise.all([axios.get(`${base}/orders`, { params: { scope } }), axios.get(`${base}/riders`)]);
+      if (!alive.current) return;
+      setOrders(o.data.orders || []); setRiders(r.data.riders || []);
+      onCount?.((o.data.orders || []).filter((x) => x.status === 'placed').length);
+    } catch { if (alive.current) showNotif?.('Could not load delivery orders', 'error'); } finally { if (alive.current) setLoading(false); }
+  }, [base, scope, onCount, showNotif]);
+  useEffect(() => { alive.current = true; load(); const t = setInterval(() => { if (!document.hidden) load(); }, 10000); const h = () => load(); window.addEventListener('px:delivery-changed', h); return () => { alive.current = false; clearInterval(t); window.removeEventListener('px:delivery-changed', h); }; }, [load]);
+
+  const act = async (id, fn, ok) => { setBusy(id); try { await fn(); if (ok) showNotif?.(ok); await load(); } catch (e) { showNotif?.(e?.response?.data?.error || 'Action failed', 'error'); } finally { setBusy(''); } };
+  const decide = (o, decision) => {
+    let reason = '';
+    if (decision === 'reject') { reason = window.prompt('Reason for rejecting (shown to the guest)', 'Sorry, we cannot take this order right now.'); if (reason == null) return; }
+    act(o._id, () => axios.patch(`${base}/orders/${o._id}/decision`, { decision, prepTime: Number(prep[o._id]) || 25, reason }), decision === 'accept' ? 'Order accepted. Sent to the kitchen.' : 'Order rejected');
+  };
+  const assign = (o, riderId) => riderId && act(o._id, () => axios.patch(`${base}/orders/${o._id}/assign`, { riderId }), 'Rider assigned');
+  const setStatus = (o, status) => { if (status === 'failed' && !window.confirm('Mark this delivery as failed?')) return; act(o._id, () => axios.patch(`${base}/orders/${o._id}/status`, { status }), 'Updated'); };
+  const confirmPay = (o) => act(o._id, () => axios.patch(`${base}/orders/${o._id}/payment`, {}), 'Payment confirmed');
+  const settle = (o) => {
+    const m = PAY[o.payment?.method] ? (o.payment.method === 'cod' ? 'cash' : 'upi') : 'cash';
+    const method = window.prompt('Settle bill as (cash / upi / card)', m); if (!method) return;
+    const k = method.trim().toLowerCase(); if (!['cash', 'upi', 'card'].includes(k)) { showNotif?.('Use cash, upi or card', 'error'); return; }
+    act(o._id, () => axios.patch(`${BASE_URL}/admin/settle/${encodeURIComponent(tenantId)}/${encodeURIComponent(o.tableNumber || `DEL-${o.code}`)}`, { finalAmount: o.money.grandTotal, paymentMethods: { method: k } }), 'Bill settled');
+  };
+  const onDuty = riders.filter((r) => r.active && r.onDuty);
+
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 18, paddingBottom: 100, width: '100%' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', gap: 12, flexWrap: 'wrap', paddingBottom: 16, borderBottom: '1px solid rgba(211,191,162,0.12)' }}>
+        <div><div style={{ fontSize: '0.58rem', color: '#b4b4b4', fontWeight: 900, letterSpacing: 2, marginBottom: 6 }}>HOME DELIVERY</div>
+          <h2 style={{ margin: 0, fontSize: '1.2rem', fontWeight: 900, color: '#fff' }}>DELIVERY ORDERS</h2>
+          <p style={{ margin: '5px 0 0', fontSize: '0.7rem', color: '#a6a6a6' }}>{onDuty.length} rider{onDuty.length === 1 ? '' : 's'} on duty · accepted orders go straight to the kitchen screen.</p></div>
+        <div style={{ display: 'flex', gap: 8 }}>
+          {[['active', 'Active'], ['today', 'Today']].map(([k, l]) => <button key={k} style={{ ...btn(scope === k), minHeight: 34 }} onClick={() => setScope(k)}>{l}</button>)}
+          <button style={{ ...btn(false), minHeight: 34 }} aria-label="Refresh" onClick={load}><RefreshCw size={14} /></button>
+        </div>
+      </div>
+      {loading && <div style={{ color: '#a6a6a6', fontSize: '.8rem' }}>Loading…</div>}
+      {!loading && orders.length === 0 && <div style={{ ...card, alignItems: 'center', padding: 36, color: '#a6a6a6', fontSize: '.84rem' }}><Bike size={28} color={GOLD} />No delivery orders {scope === 'active' ? 'right now' : 'today'}.</div>}
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(300px,1fr))', gap: 14 }}>
+        {orders.map((o) => {
+          const dishes = (o.items || []).filter((i) => !i.isCharge);
+          const loadingThis = busy === o._id;
+          const unpaidUpi = o.payment?.method === 'upi_now' && o.payment?.status !== 'paid';
+          return (
+            <article key={o._id} style={{ ...card, borderColor: o.status === 'placed' ? 'rgba(211,191,162,.6)' : undefined }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+                <b style={{ color: '#fff' }}>#{o.code}</b>
+                <span style={{ fontSize: '.6rem', fontWeight: 900, letterSpacing: 1, textTransform: 'uppercase', padding: '4px 10px', borderRadius: 99, background: o.status === 'placed' ? GOLD : 'rgba(211,191,162,.12)', color: o.status === 'placed' ? '#14110c' : GOLD }}>{LABEL[o.status] || o.status}</span>
+              </div>
+              <div style={{ fontSize: '.8rem', color: '#e5e5e5' }}>{dishes.map((i) => `${i.quantity}× ${i.name}`).join(', ')}</div>
+              <div style={{ fontSize: '.74rem', color: '#a6a6a6', display: 'flex', flexDirection: 'column', gap: 4 }}>
+                <span>{o.customer?.name} · <a href={`tel:${o.customer?.phone}`} style={{ color: GOLD }}><Phone size={11} /> {o.customer?.phone}</a></span>
+                <span><MapPin size={11} /> {o.address?.line}{o.address?.landmark ? ` · ${o.address.landmark}` : ''} · {o.distanceKm} km {o.address?.lat != null && <a href={`https://www.google.com/maps/search/?api=1&query=${o.address.lat},${o.address.lng}`} target="_blank" rel="noreferrer" style={{ color: GOLD }}><Navigation size={11} /> map</a>}</span>
+                {o.notes ? <span style={{ color: '#e0a45a' }}>Note: {o.notes}</span> : null}
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '.8rem', borderTop: '1px dashed rgba(211,191,162,.2)', paddingTop: 8 }}>
+                <span style={{ color: '#a6a6a6' }}>{PAY[o.payment?.method]} · {o.payment?.status}{o.payment?.utr ? ` · ${o.payment.utr}` : ''}</span><b style={{ color: '#fff' }}>{inr(o.money?.grandTotal)}</b>
+              </div>
+              {o.riderName && <div style={{ fontSize: '.74rem', color: GOLD }}><Bike size={12} /> {o.riderName} · {o.riderPhone}</div>}
+
+              {o.status === 'placed' && <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+                <label style={{ fontSize: '.66rem', color: '#a6a6a6', display: 'flex', alignItems: 'center', gap: 6 }}>Prep
+                  <input type="number" min="5" max="120" value={prep[o._id] ?? 25} onChange={(e) => setPrep({ ...prep, [o._id]: e.target.value })} style={{ width: 56, minHeight: 36, background: '#070707', border: '1px solid rgba(211,191,162,.25)', color: '#fff', borderRadius: 9, padding: '0 8px' }} /> min</label>
+                <button style={btn(true)} disabled={loadingThis} onClick={() => decide(o, 'accept')}><Check size={14} /> Accept</button>
+                <button style={btn(false, true)} disabled={loadingThis} onClick={() => decide(o, 'reject')}><X size={14} /> Reject</button>
+              </div>}
+              {unpaidUpi && !['rejected', 'cancelled', 'failed'].includes(o.status) && <button style={btn(false)} disabled={loadingThis} onClick={() => confirmPay(o)}>Confirm UPI payment received</button>}
+              {['accepted', 'assigned'].includes(o.status) && <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+                <select aria-label="Assign rider" disabled={loadingThis} value={o.riderId || ''} onChange={(e) => assign(o, e.target.value)} style={{ minHeight: 38, flex: 1, minWidth: 140, background: '#070707', color: '#fff', border: '1px solid rgba(211,191,162,.3)', borderRadius: 11, padding: '0 10px', colorScheme: 'dark' }}>
+                  <option value="">{o.riderId ? 'Change rider…' : 'Assign a rider…'}</option>
+                  {riders.filter((r) => r.active).map((r) => <option key={r._id} value={r._id}>{r.name}{r.onDuty ? '' : ' (off duty)'} · {r.activeJobs || 0} active</option>)}
+                </select>
+                <button style={btn(false)} disabled={loadingThis} onClick={() => setStatus(o, 'picked_up')}>Mark picked up</button>
+              </div>}
+              {o.status === 'picked_up' && <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                <button style={btn(true)} disabled={loadingThis} onClick={() => setStatus(o, 'delivered')}>Mark delivered</button>
+                <button style={btn(false, true)} disabled={loadingThis} onClick={() => setStatus(o, 'failed')}>Failed</button>
+              </div>}
+              {o.status === 'delivered' && o.kitchenStatus !== 'settled' && <button style={btn(true)} disabled={loadingThis} onClick={() => settle(o)}>Settle bill · {inr(o.money?.grandTotal)}</button>}
+            </article>
+          );
+        })}
+      </div>
+    </div>
+  );
+}

@@ -40,7 +40,7 @@ import { motion, AnimatePresence, MotionConfig } from 'motion/react'; // the rea
 // before it is placed in a string that is later assigned to innerHTML, or `<img onerror=...>` in a vendor / staff / address field would run.
 
 
-import { UtensilsCrossed, ReceiptIndianRupee, BarChart3, ClipboardList, FileClock, UserRoundCog, CheckCircle2, MessageSquare, Sparkles, AlertTriangle, CookingPot, Layers, Calendar, ChevronLeft, ChevronRight, User, ShieldCheck, Zap, ShoppingBag, X, ChefHat, Users, UserCheck, Hash, TableProperties, ArrowRightCircle, CircleDot, Droplets, IceCream, Package2, Citrus, Droplet, Wind, Milk, Candy, Box, CalendarClock, Star, Wallet, FileText, AlignJustify, CircleHelp, Package, Tag, Megaphone, Crown, AlertCircle, ShoppingCart, Copy, Wrench, IndianRupee } from 'lucide-react';
+import { UtensilsCrossed, ReceiptIndianRupee, BarChart3, ClipboardList, FileClock, UserRoundCog, CheckCircle2, MessageSquare, Sparkles, AlertTriangle, CookingPot, Layers, Calendar, ChevronLeft, ChevronRight, User, ShieldCheck, Zap, ShoppingBag, X, ChefHat, Users, UserCheck, Hash, TableProperties, ArrowRightCircle, CircleDot, Droplets, IceCream, Package2, Citrus, Droplet, Wind, Milk, Candy, Box, CalendarClock, Star, Wallet, FileText, AlignJustify, CircleHelp, Package, Tag, Megaphone, Crown, AlertCircle, ShoppingCart, Copy, Wrench, IndianRupee, Bike } from 'lucide-react';
 import { BASE_URL, OpBars, OpDonut, OpVisualGrid, asArr, billFinalAmount, rollupByDate, styles } from './operatorShared.jsx';
 import PendingTab from './tabs/PendingTab.jsx';
 import DaycloseTab from './tabs/DaycloseTab.jsx';
@@ -57,6 +57,7 @@ import ManagementTab from './tabs/ManagementTab.jsx';
 import InventoryTab from './tabs/InventoryTab.jsx';
 import RecipesTab from './tabs/RecipesTab.jsx';
 import ReservationsTab from './tabs/ReservationsTab.jsx';
+import DeliveryTab from './tabs/DeliveryTab.jsx';
 import ExtrasTab from './tabs/ExtrasTab.jsx';
 import { createGenerateSalarySlip } from './handlers/createGenerateSalarySlip.js';
 import { createDownloadAllTodaysInvoices } from './handlers/createDownloadAllTodaysInvoices.js';
@@ -160,6 +161,7 @@ const OperatorPortalInner = () => {
   const [loginData, _setLoginData] = useState({ username: '', password: '' });
   const [expiredInfo, setExpiredInfo] = useState(null);
   const [activeTab, setActiveTab] = useState('pending'); 
+  const [deliveryNew, setDeliveryNew] = useState(0);
   const [sideHidden, setSideHidden] = useState(() => { try { return localStorage.getItem('px_side_operator') === '0'; } catch { return false; } });
   const sw = useSideWidth('op', 272, 230, 400);
   const toggleSide = () => setSideHidden((v) => { const n = !v; try { localStorage.setItem('px_side_operator', n ? '0' : '1'); } catch { /* ignore */ } return n; });
@@ -909,6 +911,8 @@ useEffect(() => {
           try { window.dispatchEvent(new CustomEvent('px:data-changed', { detail: d || {} })); } catch { /* ignore */ }
         }, 400);
       });
+      socket.on('delivery_incoming', () => { setDeliveryNew(n => n + 1); playAlertSound('order'); showNotif('New home-delivery order'); window.dispatchEvent(new CustomEvent('px:delivery-changed')); });
+      socket.on('delivery_updated', () => { window.dispatchEvent(new CustomEvent('px:delivery-changed')); });
       socket.on("new_order", (order) => { 
         playAlertSound('order'); 
         showNotif(`Order Update: Table ${order?.tableNumber ?? ''}`); 
@@ -1187,7 +1191,7 @@ socket.on('aggregator_session_restored', (data) => {
         'waitlist_assigned', 'waitlist_updated', 'pickup_ready', 'bill_requested',
         'order_voided', 'order_status_updated', 'order_modification_detected', 'aggregator_order_incoming',
         'aggregator_order_decided', 'aggregator_session_expired', 'aggregator_session_restored',
-        'push_stats_updated', 'campaign_sent', 'tenant_data_changed', 'offer_updated', 'offer_deleted'
+        'push_stats_updated', 'campaign_sent', 'tenant_data_changed', 'offer_updated', 'offer_deleted', 'delivery_incoming', 'delivery_updated'
       ].forEach(event => socket.off(event));
       ingredientAlertTimers.forEach(clearTimeout);
       ingredientAlertTimers.clear();
@@ -2491,6 +2495,7 @@ const renderMonthHeatmap = () => {
         section: 'OPERATIONS',
         items: [
           {id:'pending',      label:'Live Kitchen',    icon:<CookingPot size={16}/>,   badge: orders.filter(o=>o.status==='pending').length},
+          {id:'delivery',     label:'Home Delivery',   icon:<Bike size={16}/>, badge: deliveryNew || null},
           {id:'billing',      label:'Billing Hub',     icon:<ReceiptIndianRupee size={16}/>, badge: null},
           {id:'dayclose',      label:'Daily Close',     icon:<ClipboardList size={16}/>, badge: null},
           {id:'opssuite',       label:'Ops Suite',       icon:<Layers size={16}/>, badge: null},
@@ -2675,6 +2680,7 @@ const renderMonthHeatmap = () => {
          activeTab==='recipes'?'RECIPES':
          activeTab==='customers'?'CUSTOMERS':
          activeTab==='marketing'?'MARKETING':
+         activeTab==='delivery'?'HOME DELIVERY':
          activeTab.replace('_',' ').toUpperCase()}
       </h1>
       <div style={{fontSize:'0.5rem',color:'#969696',fontWeight:'700',marginTop:'3px',letterSpacing:'0.5px'}}>
@@ -2696,6 +2702,7 @@ const renderMonthHeatmap = () => {
          activeTab==='recipes'?'Recipe costing · Ingredient mapping':
          activeTab==='customers'?'CRM · Segments · Visit history':
          activeTab==='marketing'?'Announcements · Offers · Campaigns':
+         activeTab==='delivery'?'Accept · Assign riders · Settle':
          ''}
       </div>
     </div>
@@ -3484,6 +3491,8 @@ const renderMonthHeatmap = () => {
           setRecipeHalfFactor, setRecipeIngredientRows, setRecipeSearchQuery, setRecipes, showNotif, tenantId
         }} />
 )}
+
+{activeTab === 'delivery' && <DeliveryTab tenantId={tenantId} showNotif={showNotif} onCount={setDeliveryNew} />}
 
 {/* ── RESERVATIONS TAB (FULL PAGE) ── */}
 {activeTab === 'reservations' && (

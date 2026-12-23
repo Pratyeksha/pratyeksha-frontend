@@ -31,6 +31,9 @@ const StaticSite = () => {
 const OwnerApp = lazy(() => import('./features/owner/OwnerApp.jsx'))
 const OwnerLauncher = lazy(() => import('./features/owner/OwnerApp.jsx').then((m) => ({ default: m.OwnerLauncher })))
 const CustomerHome = withMotion(() => import('./features/guest/CustomerHome.jsx'))
+const RiderApp = lazy(() => import('./features/rider/RiderApp.jsx'))
+const DeliveryApp = withMotion(() => import('./features/guest/delivery/DeliveryApp.jsx'))
+function RiderRoute() { const { tenantId } = useParams(); return <RiderApp initialTenant={tenantId || ''} />; }
 const FeedbackSuiteFrame = lazy(() => import('./features/feedback/FeedbackSuiteFrame.jsx'))
 import { configurePwa } from './shared/lib/pwa.js'
 import API_BASE_URL from './shared/lib/apiBase.js'
@@ -73,7 +76,7 @@ function SplashGate({ children }) {
 }
 
 /* Marks customer surfaces (guest home + restaurant menu) so the gold scrollbar theme leaves their hidden scrollbars alone. */
-const STAFF_PREFIXES = ['landing', 'master-admin', 'advertiser', 'kitchen', 'operator', 'owner', 'feedback-suite'];
+const STAFF_PREFIXES = ['landing', 'master-admin', 'advertiser', 'kitchen', 'operator', 'owner', 'rider', 'feedback-suite'];
 function SurfaceFlag() {
   const { pathname } = useLocation();
   useEffect(() => {
@@ -159,6 +162,11 @@ createRoot(document.getElementById('root')).render(
         <Route path="/advertiser" element={<AdvertiserPortal />} />
 
         {/* 3. Kitchen Route */}
+        <Route path="/rider" element={<RiderRoute />} />
+        <Route path="/rider/:tenantId" element={<RiderRoute />} />
+        <Route path="/delivery" element={<DeliveryApp />} />
+        <Route path="/delivery/track/:code" element={<DeliveryApp />} />
+        <Route path="/delivery/:tenantId" element={<DeliveryApp />} />
         <Route path="/kitchen" element={<KitchenLauncher />} />
         <Route path="/kitchen/:tenantId" element={<Gated><KitchenView /></Gated>} />
 
