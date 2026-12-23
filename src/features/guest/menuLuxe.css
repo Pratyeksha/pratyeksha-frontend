@@ -38,27 +38,3 @@
 .pxr-day.on{background:linear-gradient(135deg,#f1e3c6,#d3bfa2 55%,#b99a6a);border-color:transparent;color:#1a140a}
 .pxr-day.on b{color:#1a140a}
 .pxr-day.off{opacity:.4;cursor:not-allowed;background:transparent;border-style:dashed}
-
-/* sticky search + categories + filters */
-.px-stickyhead{position:sticky;top:0;z-index:999;background:rgba(8,8,8,.96);backdrop-filter:blur(14px);padding-top:env(safe-area-inset-top,0px);border-bottom:1px solid rgba(211,191,162,.14)}
-.px-stickyhead .cn-wrap{position:static!important;background:transparent!important;border:0!important}
-.cn-wrap nav{gap:8px!important;padding:8px 14px!important}
-.cn-wrap nav button{border:1px solid rgba(211,191,162,.2)!important;border-radius:12px!important;padding:8px 14px!important;min-height:40px}
-.cn-wrap nav button[aria-selected="true"],.cn-wrap nav button:has(i){background:#d3bfa2!important;color:#14110c!important}
-.cn-wrap nav button i{display:none}
-/* spice beside serves */
-.px-heat{display:inline-flex;align-items:center;gap:3px;margin-left:6px;font-size:.74rem;font-weight:700;color:#d3bfa2}
-.px-heat.high{color:#e8aa5a}
-/* compact guest screens */
-.px-welcome,.px-track{zoom:.92;border-radius:22px!important}
-.px-welcome [style*="opacity: 0.3"],.px-welcome [style*="opacity: 0.4"]{opacity:.75!important}
-.px-done{zoom:.9}
-/* Google + Instagram review cards */
-.px-rev{gap:10px!important}
-.px-rev>a{padding:14px!important;gap:12px!important;border-radius:18px!important;border:1px solid rgba(211,191,162,.28)!important;box-shadow:none!important}
-/* stepper nodes sit above the connector line */
-.px-node{position:relative;z-index:1;background:linear-gradient(rgba(211,191,162,.09),rgba(211,191,162,.09)),#121212!important}
-/* loyal guest sheet: consistent left alignment, readable stats */
-.px-welcome div:not([role="button"]){text-align:left}
-.px-welcome button{text-align:center}
-.px-welcome [style*="font-size: 0.4"],.px-welcome [style*="font-size: 0.5"],.px-track [style*="font-size: 0.5"]{font-size:.68rem!important;letter-spacing:.5px!important}

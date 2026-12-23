@@ -156,6 +156,8 @@ const CSS = `
 .pxv-tag+.pxv-tag::before{content:"";width:3px;height:3px;border-radius:50%;background:rgba(243,236,225,.3);margin-right:4px}
 .pxv-stage{display:flex;flex-direction:column;height:min(62vh,540px);min-height:380px;background:radial-gradient(ellipse at 50% 42%,#2a2116 0%,#0d0a07 60%,#070707 100%)}
 .pxv-stage model-viewer{flex:1 1 auto;min-height:0;width:100%;height:auto}
+.pxv-stage.compact{height:150px;min-height:0}
+@media (max-height:640px){.pxv-stage{min-height:220px;height:min(40vh,540px)}.pxv-stage.compact{height:120px;min-height:0}}
 .pxv-dock{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;gap:10px;padding:6px 16px 18px}
 .pxv-cap{margin:0;display:inline-flex;align-items:center;gap:7px;font-size:.74rem;font-weight:500;color:rgba(243,236,225,.5)}
 .pxv-dockrow{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
@@ -389,7 +391,7 @@ export default function DishViewer3D({ item, language = 'en', primaryColor, rest
       </header>
 
       <div className="pxv-scroll">
-        <section className={`pxv-stage${posterUrl ? ' has-poster' : ''}`}>
+        <section className={`pxv-stage${posterUrl ? ' has-poster' : ''}${!hasModel && !posterUrl ? ' compact' : ''}`}>
           {posterUrl && (
             <img className={`pxv-poster${lib === 'ok' && model === 'ready' ? ' gone' : lib === 'ok' && model === 'loading' ? '' : ' dim'}`} src={posterUrl} alt="" aria-hidden="true" decoding="async" onError={() => setPosterOk(false)} />
           )}

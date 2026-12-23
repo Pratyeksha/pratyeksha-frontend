@@ -13,7 +13,7 @@ import { Menu as MenuIcon } from 'lucide-react';
 import { RingGauge } from '../../shared/ui/chartKit.jsx';
 import '../../shared/ui/premium-polish.css';
 import './menuRefresh.css';
-import DishVisual, { CatGlyph, ServesTag } from './DishVisual';
+import DishVisual, { CatGlyph, ServesTag, SpiceTag } from './DishVisual';
 import './appleTheme.css';
 import './menuStudio.css';
 import './refFx.css';
@@ -216,6 +216,51 @@ const bookingWindow = (hours, dateStr) => {
 };
 const fmtMin = (m) => { const h = Math.floor(m / 60) % 24, mi = m % 60; return `${h % 12 === 0 ? 12 : h % 12}:${String(mi).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`; };
 
+/* Today's opening hours as a small status pill ("Open today · 11:00 AM – 11:00 PM"). Renders nothing when the owner has not confirmed hours. */
+const HoursPill = ({ hours, language, dateStr }) => {
+  const d = dateStr || istToday();
+  const w = bookingWindow(hours, d);
+  if (!w) return null;
+  const mr = language === 'mr';
+  const isToday = d === istToday();
+  const nowIst = new Date(Date.now() + 330 * 60000);
+  const nowMin = nowIst.getUTCHours() * 60 + nowIst.getUTCMinutes();
+  const live = !w.closed && isToday && nowMin >= w.o && nowMin <= w.c;
+  return (
+    <div className={`pxs-hours${w.closed ? ' off' : live ? ' live' : ''}`}>
+      <i aria-hidden="true" />
+      {w.closed
+        ? (mr ? (isToday ? 'आज बंद' : 'या दिवशी बंद') : (isToday ? 'Closed today' : 'Closed this day'))
+        : <><span>{isToday ? (live ? (mr ? 'आता खुले' : 'Open now') : (mr ? 'आज' : 'Today')) : (mr ? 'वेळ' : 'Hours')}</span><b>{fmtMin(w.o)} – {fmtMin(w.c % 1440)}</b></>}
+    </div>
+  );
+};
+
+/* Time chips grouped into Morning / Afternoon / Evening. slots: [{ value, min, label }] */
+const SlotGroups = ({ slots, value, onPick, language }) => {
+  const mr = language === 'mr';
+  const groups = [
+    { id: 'morning', label: mr ? 'सकाळ' : 'Morning', test: (m) => m < 720 },
+    { id: 'afternoon', label: mr ? 'दुपार' : 'Afternoon', test: (m) => m >= 720 && m < 1020 },
+    { id: 'evening', label: mr ? 'संध्याकाळ' : 'Evening', test: (m) => m >= 1020 }
+  ].map(g => ({ ...g, items: slots.filter(x => g.test(x.min)) })).filter(g => g.items.length);
+  return (
+    <div className="pxs-groups" role="listbox" aria-label={mr ? 'वेळ' : 'Time slots'}>
+      {groups.map(g => (
+        <div key={g.id} className="pxs-grp">
+          {groups.length > 1 && <div className="pxs-grp-h">{g.label}</div>}
+          <div className="pxs-grid">
+            {g.items.map(x => (
+              <button key={x.value} type="button" role="option" aria-selected={value === x.value}
+                className={`pxs-chip${value === x.value ? ' on' : ''}`} onClick={() => onPick(x.value)}>{x.label}</button>
+            ))}
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+};
+
 const GuestIdentityBlock = ({ language, info, onName, onPhone, locked, onForget }) => {
   const mr = language === 'mr';
   const label = { fontSize: '0.54rem', color: 'rgba(211,191,162,0.72)', fontWeight: 800, letterSpacing: '2px', display: 'block', marginBottom: 10, textTransform: 'uppercase', textAlign: 'left' };
@@ -278,7 +323,7 @@ const WaitTip = ({ language }) => {
   const [i, setI] = useState(0);
   useEffect(() => { const id = window.setInterval(() => { if (!document.hidden) setI((n) => (n + 1) % list.length); }, 6000); return () => window.clearInterval(id); }, [list.length]);
   return (
-    <div role="note" aria-live="polite" style={{ textAlign: 'center', margin: '0 auto 22px', maxWidth: 290, minHeight: 36 }}>
+    <div role="note" aria-live="polite" style={{ textAlign: 'center', margin: '0 auto 14px', maxWidth: 290, minHeight: 30 }}>
       <div key={i} className="fx-rise" style={{ fontSize: '0.7rem', lineHeight: 1.6, color: 'rgba(247,243,235,0.5)' }}>{list[i]}</div>
     </div>
   );
@@ -4027,32 +4072,49 @@ if (registrationStep === 'confirm' && waitlistEntry) {
   // ══════════════════════════════════════════
   if (registrationStep === 'register') {
     const isDineIn = counterMode === 'dine-in';
-    const pickupOptions = [];
-    // The first slot used to be "now" rounded up, i.e. possibly a minute away or already past by the time the guest tapped
-    // Continue — the server then rejected it as "scheduledPickupTime is in the past". Start at least 10 minutes out.
-    const base = new Date(Date.now() + 10 * 60000);
-    base.setMinutes(Math.ceil(base.getMinutes() / 15) * 15, 0, 0);
-    for (let i = 0; i < 12; i++) {
-      const slot = new Date(base.getTime() + i * 15 * 60000);
-      pickupOptions.push({
-        value: slot.toISOString(),
-        label: slot.toLocaleTimeString([], { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit', hour12: true })
-      });
-    }
-    // Keep pickup inside the tenant's confirmed opening hours (and off weekly-off days / temporary closure).
+    let pickupOptions = [];
+    // Start at least 10 minutes out (a slot that is "now" can already be past when the guest taps Continue and the server rejects it).
+    // With the owner's saved hours the chips cover the rest of the open day (up to 15 min before closing); without hours: the next 3 hours.
     const pxHours = restaurantData?.hours || null;
     let pickupNote = '';
-    if (pxHours && counterMode === 'pickup') {
-      const todayIst = istToday();
-      const win = bookingWindow(pxHours, todayIst);
-      const istMin = (iso) => { const d = new Date(new Date(iso).getTime() + 330 * 60000); return d.getUTCHours() * 60 + d.getUTCMinutes(); };
-      if (win) {
-        if (win.closed) { pickupOptions.length = 0; pickupNote = language === 'mr' ? 'आज बंद आहे — पिकअप उपलब्ध नाही.' : 'Closed today — pickup is not available.'; }
-        else {
-          const keep = pickupOptions.filter(o => { const m = istMin(o.value); return m >= win.o && m <= win.c - 15; });
-          pickupOptions.length = 0; pickupOptions.push(...keep);
-          if (!keep.length) pickupNote = language === 'mr' ? `आजचे पिकअप संपले. वेळ: ${fmtMin(win.o)} – ${fmtMin(win.c % 1440)}` : `No more pickup slots today. Open ${fmtMin(win.o)} – ${fmtMin(win.c % 1440)}.`;
+    let pickupDayLabel = '';
+    if (counterMode === 'pickup') {
+      const istMin = (d) => { const x = new Date(d.getTime() + 330 * 60000); return x.getUTCHours() * 60 + x.getUTCMinutes(); };
+      const fmtSlot = (d) => d.toLocaleTimeString('en-IN', { timeZone: 'Asia/Kolkata', hour: 'numeric', minute: '2-digit', hour12: true }).toUpperCase();
+      const build = (dateStr) => {
+        const win = pxHours ? bookingWindow(pxHours, dateStr) : null;
+        if (win?.closed) return { closed: true, out: [] };
+        let from = new Date(Date.now() + 10 * 60000);
+        from.setMinutes(Math.ceil(from.getMinutes() / 15) * 15, 0, 0);
+        if (dateStr !== istToday()) from = new Date(`${dateStr}T00:00:00+05:30`);
+        const out = [];
+        const lastMin = win ? win.c - 15 : null;
+        const limit = win ? 64 : 12;
+        for (let i = 0; i < 96 && out.length < limit; i++) {
+          const slot = new Date(from.getTime() + i * 15 * 60000);
+          if (slot.toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' }) !== dateStr) break;
+          const m = istMin(slot);
+          if (win && (m < win.o || m > lastMin)) continue;
+          out.push({ value: slot.toISOString(), min: m, label: fmtSlot(slot) });
         }
+        return { closed: false, win, out };
+      };
+      const today = build(istToday());
+      pickupOptions = today.out;
+      if (pxHours && !pickupOptions.length) {
+        // Nothing left today → offer the next open day instead of a dead end.
+        for (let k = 1; k <= 7 && !pickupOptions.length; k++) {
+          const dd = new Date(`${istToday()}T12:00:00+05:30`); dd.setUTCDate(dd.getUTCDate() + k);
+          const ds = dd.toISOString().split('T')[0];
+          const nx = build(ds);
+          if (nx.out.length) { pickupOptions = nx.out; pickupDayLabel = k === 1 ? (language === 'mr' ? 'उद्या' : 'Tomorrow') : dd.toLocaleDateString('en-IN', { timeZone: 'Asia/Kolkata', weekday: 'short', day: 'numeric', month: 'short' }); }
+        }
+        const w0 = bookingWindow(pxHours, istToday());
+        pickupNote = today.closed
+          ? (language === 'mr' ? 'आज बंद आहे.' : 'Closed today.')
+          : (language === 'mr' ? `आजचे पिकअप संपले${w0 ? ` (वेळ ${fmtMin(w0.o)} – ${fmtMin(w0.c % 1440)})` : ''}.` : `No more pickup slots today${w0 ? ` (open ${fmtMin(w0.o)} – ${fmtMin(w0.c % 1440)})` : ''}.`);
+        if (!pickupOptions.length) pickupNote += language === 'mr' ? ' पुढील ७ दिवसांत स्लॉट नाहीत.' : ' No slots in the next 7 days.';
+        else pickupNote += language === 'mr' ? ` पुढील स्लॉट: ${pickupDayLabel}.` : ` Next available: ${pickupDayLabel}.`;
       }
     }
 
@@ -4148,38 +4210,14 @@ if (registrationStep === 'confirm' && waitlistEntry) {
     }}>
       {language === 'mr' ? 'पिकअप वेळ' : 'Pickup Time'}
     </label>
-    <div style={{ position: 'relative' }}>
-      <Clock3 size={14} color="rgba(211,191,162,0.3)" strokeWidth={1.5} style={{
-        position: 'absolute', left: '15px', top: '50%',
-        transform: 'translateY(-50%)', pointerEvents: 'none'
-      }} />
-      <select
-        value={scheduledPickupTime}
-        onChange={e => setScheduledPickupTime(e.target.value)}
-        style={{
-          width: '100%', padding: '15px 16px 15px 42px',
-          background: PX.card,
-          border: '1px solid rgba(211,191,162,0.18)',
-          color: scheduledPickupTime ? '#fff' : 'rgba(255,255,255,0.25)',
-          borderRadius: '16px', fontSize: '0.9rem',
-          outline: 'none', cursor: 'pointer',
-          appearance: 'none', boxSizing: 'border-box',
-          fontFamily: '-apple-system,BlinkMacSystemFont,Inter,system-ui,sans-serif'
-        }}
-      >
-        <option value="">
-          {language === 'mr' ? '— वेळ निवडा —' : '— Select a time slot —'}
-        </option>
-        {pickupOptions.map(o => (
-          <option key={o.value} value={o.value}>{o.label}</option>
-        ))}
-      </select>
-      <ChevronRight size={13} color="rgba(211,191,162,0.25)" style={{
-        position: 'absolute', right: '14px', top: '50%',
-        transform: 'translateY(-50%) rotate(90deg)', pointerEvents: 'none'
-      }} />
-    </div>
-  {pickupNote && <p style={{ margin: '8px 2px 0', fontSize: '0.74rem', color: 'rgba(246,236,216,0.62)' }}>{pickupNote}</p>}
+    <HoursPill hours={pxHours} language={language} />
+    {pickupOptions.length > 0 && (
+      <>
+        {pickupDayLabel && <div className="pxs-day-note">{pickupDayLabel}</div>}
+        <SlotGroups slots={pickupOptions} value={scheduledPickupTime} language={language} onPick={(v) => preserveScroll(() => setScheduledPickupTime(scheduledPickupTime === v ? '' : v))} />
+      </>
+    )}
+  {pickupNote && <p className="pxs-note">{pickupNote}</p>}
   </div>
 )}
 
@@ -4334,25 +4372,9 @@ if (registrationStep === 'confirm' && waitlistEntry) {
 
         return (
           <>
-          {hw && !hw.closed && <p style={{ margin: '0 2px 10px', fontSize: '0.74rem', color: 'rgba(246,236,216,0.55)' }}>{language === 'mr' ? 'खुले' : 'Open'} {fmtMin(hw.o)} – {fmtMin(hw.c % 1440)}</p>}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '7px' }}>
-            {slots.map(slot => {
-              const isSelected = reservationTime === slot;
-              return (
-                <button key={slot} type="button" onClick={() => preserveScroll(() => setReservationTime(slot))} style={{
-                  padding: '11px 4px', borderRadius: '13px', border: 'none', cursor: 'pointer',
-                  fontWeight: '900', fontSize: '0.68rem',
-                  background: isSelected ? 'linear-gradient(135deg,#d3bfa2,#bda88a)' : '#121212',
-                  color: isSelected ? '#0c0c0c' : 'rgba(246,236,216,0.7)',
-                  outline: isSelected ? 'none' : '1px solid rgba(211,191,162,0.07)',
-                  transition: 'all 0.15s',
-                  transform: isSelected ? 'scale(1.04)' : 'scale(1)'
-                }}>
-                  {fmt(slot)}
-                </button>
-              );
-            })}
-          </div>
+          {hw && !hw.closed && <HoursPill hours={restaurantData.hours} language={language} dateStr={reservationDate} />}
+          <SlotGroups language={language} value={reservationTime} onPick={(v) => preserveScroll(() => setReservationTime(v))}
+            slots={slots.map(sl => ({ value: sl, min: Number(sl.slice(0, 2)) * 60 + Number(sl.slice(3, 5)), label: fmt(sl) }))} />
           </>
         );
       })()}
@@ -5019,7 +5041,7 @@ if (qrCheck === 'unverified') {
           <button type="button" style={{...styles.langBtn, color: primaryColor, borderColor: borderColor}} onClick={() => setLanguage(language === 'en' ? 'mr' : 'en')}>
             <Globe2 size={12} style={{marginRight: '6px'}} /> {language === 'en' ? 'मराठी' : 'English'}
           </button>
-          <PrefsMenu lang={language} /><AllergenFilter avoid={avoidAllergens} onChange={setAvoidAllergens} lang={language} color={primaryColor} /><PerksButton tenantId={tenantId} lang={language} color={primaryColor} phone={customerPhone} avoid={avoidAllergens} /><CustomerExtras lang={language} banner={false} />
+          <span className="px-prefwrap"><PrefsMenu lang={language} /></span><AllergenFilter avoid={avoidAllergens} onChange={setAvoidAllergens} lang={language} color={primaryColor} /><PerksButton tenantId={tenantId} lang={language} color={primaryColor} phone={customerPhone} avoid={avoidAllergens} /><CustomerExtras lang={language} banner={false} />
                     </div>
                   </section>
                   <section className="sb-sec sb-hr"><PwaInstallButton kind="customer" compact /><SeatedTimer language={language} /><NotifyPrompt lang={language} tenantId={tenantId} phone={customerInfo?.phone} /></section>
@@ -5330,9 +5352,10 @@ if (qrCheck === 'unverified') {
   );
 })()}
 
+{/* SEARCH + CATEGORIES + FILTERS — one sticky block */}
+<div className="px-sticky">
 {/* SEARCH BAR */}
 
-      <div className="px-stickyhead">
 <div style={styles.searchWrapper}>
   <div style={{ position: 'relative' }}>
     <div style={styles.searchContainer} className="px-search">
@@ -5894,8 +5917,7 @@ if (qrCheck === 'unverified') {
       <div style={styles.priceRow}>
         <div className="px-pricewrap">
           <span style={{ fontSize: '1.2rem', fontWeight: '800', color: primaryColor }}>₹{item.priceFull || item.price}</span>
-          <ServesTag n={item.servingSize} language={language} />
-{item.spicylevel && <span className={`px-heat ${String(item.spicylevel).toLowerCase()}`}><Flame size={11} />{t[language][`spice${{ high: 'High', medium: 'Med', low: 'Low' }[String(item.spicylevel).toLowerCase()]}`] || item.spicylevel}</span>}
+          <ServesTag n={item.servingSize} language={language} /><SpiceTag level={item.spicylevel} language={language} />
         </div>
         {cart[item._id] ? (
           <div className="px-qty-in" role="group" style={styles.counterRowSmall}>
@@ -5932,7 +5954,7 @@ if (qrCheck === 'unverified') {
                 ₹{item.priceFull || item.price}
               </span>
             </span>
-            <ServesTag n={item.servingSize} language={language} />
+            <ServesTag n={item.servingSize} language={language} /><SpiceTag level={item.spicylevel} language={language} />
           </span>
           {cart[`${item._id}-Full`] ? (
             <div className="px-qty-in" role="group" style={styles.counterRowSmall}>
@@ -5948,7 +5970,7 @@ if (qrCheck === 'unverified') {
     )}
   </div>
                </div>
-                <button type="button" className="px-3d" style={{...styles.view3dBtn, background: primaryColor}} onClick={() => { ensureModelViewer(); setActiveModel(item); }} onPointerEnter={ensureModelViewer} onFocus={ensureModelViewer} aria-label={`${t[language].view3d} — ${item.name}`}><Box size={19} strokeWidth={2.2} />{t[language].view3d}</button>
+                <button type="button" className="px-3d" style={{...styles.view3dBtn, background: primaryColor}} onClick={() => { ensureModelViewer(); setActiveModel(item); }} onPointerEnter={ensureModelViewer} onFocus={ensureModelViewer} aria-label={`${item.modelUrl ? t[language].view3d : (language === 'mr' ? 'माहिती' : 'Details')} — ${item.name}`}>{item.modelUrl ? <Box size={19} strokeWidth={2.2} /> : <Info size={19} strokeWidth={2.2} />}{item.modelUrl ? t[language].view3d : (language === 'mr' ? 'माहिती' : 'Info')}</button>
               </div>
             ))}
 
@@ -6086,7 +6108,7 @@ if (qrCheck === 'unverified') {
             }}
             onClick={() => setOrderTrackingPanelOpen(false)}
           >
-            <motion.div className="px-track"
+            <motion.div
               initial={{ y: 100, opacity: 0 }}
               animate={{ y: 0, opacity: 1 }}
               exit={{ y: 100, opacity: 0 }}
@@ -6100,197 +6122,95 @@ if (qrCheck === 'unverified') {
                 overflow: 'hidden', margin: '0 14px'
               }}
             >
-              <div style={{ height: '2px', background: 'linear-gradient(90deg,transparent,rgba(211,191,162,0.5),transparent)' }} />
+              <div className="ot-grab" aria-hidden="true" />
 
-              {/* Panel header */}
-              <div style={{ padding: '16px 18px 14px', borderBottom: '1px solid rgba(211,191,162,0.07)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              {/* Header */}
+              <div className="ot-head">
                 <div>
-                  <div style={{ fontSize: '0.5rem', color: 'rgba(211,191,162,0.62)', fontWeight: '900', letterSpacing: '2.5px', textTransform: 'uppercase', marginBottom: '3px' }}>
-                    {language === 'mr' ? 'ऑर्डर स्थिती' : 'Order Tracking'}
-                  </div>
-                  <div style={{ fontSize: '0.9rem', fontWeight: '900', color: '#fff', display: 'flex', alignItems: 'center', gap: '7px' }}>
-                    <MapPin size={12} color="rgba(211,191,162,0.5)" strokeWidth={1.5} />
-                    {language === 'mr' ? `टेबल ${tableNumber}` : `Table ${tableNumber}`}
-                  </div>
+                  <div className="ot-eyebrow">{language === 'mr' ? 'ऑर्डर स्थिती' : 'Order tracking'}</div>
+                  <div className="ot-table"><MapPin size={12} strokeWidth={1.8} />{language === 'mr' ? `टेबल ${tableNumber}` : `Table ${tableNumber}`}</div>
                 </div>
-                <button type="button" onClick={() => setOrderTrackingPanelOpen(false)} style={{
-                  width: '30px', height: '30px', borderRadius: '9px',
-                  background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.08)',
-                  color: '#555', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center'
-                }}>
-                  <X size={14} />
-                </button>
+                <button type="button" className="ot-x" aria-label={language === 'mr' ? 'बंद करा' : 'Close'} onClick={() => setOrderTrackingPanelOpen(false)}><X size={15} /></button>
               </div>
 
-              {/* PIPELINE VISUAL */}
-              <div style={{ padding: '20px 18px' }}>
-                {/* 3-step timeline */}
-                <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: '24px', position: 'relative' }}>
-                  {/* Connecting line behind */}
-                  <div style={{ position: 'absolute', top: '18px', left: '10%', right: '10%', height: '1px', background: 'rgba(255,255,255,0.06)', zIndex: 0 }} />
-                  <motion.div
-                    initial={{ width: '0%' }}
-                    animate={{ width: activeStatus === 'pending' ? '15%' : activeStatus === 'ready' ? '55%' : '80%' }}
-                    transition={{ duration: 0.8, ease: 'easeOut' }}
-                    style={{ position: 'absolute', top: '18px', left: '10%', height: '1px', background: 'linear-gradient(90deg,#c9a84c,rgba(211,191,162,0.4))', zIndex: 0 }}
-                  />
+              <div className="ot-body">
+                {/* Progress: 3 steps on one rail */}
+                {(() => {
+                  const cur = activeStatus === 'served' || activeStatus === 'ready' ? 2 : 1;
+                  const steps = [
+                    { label: language === 'mr' ? 'मिळाली' : 'Received', icon: <ReceiptText size={14} strokeWidth={1.8} /> },
+                    { label: language === 'mr' ? 'किचनमध्ये' : 'In kitchen', icon: <Flame size={14} strokeWidth={1.8} /> },
+                    { label: activeStatus === 'served' ? (language === 'mr' ? 'सर्व्ह केले' : 'Served') : (language === 'mr' ? 'तयार' : 'Ready'), icon: <CheckCircle2 size={14} strokeWidth={1.8} /> }
+                  ];
+                  return (
+                    <ol className="ot-steps" aria-label={language === 'mr' ? 'प्रगती' : 'Progress'}>
+                      {steps.map((st, i) => (
+                        <li key={i} className={i < cur ? 'done' : i === cur ? (activeStatus === 'pending' && i === 1 ? 'now live' : 'now') : ''}>
+                          <span className="ot-dot">{st.icon}</span><span className="ot-sl">{st.label}</span>
+                        </li>
+                      ))}
+                    </ol>
+                  );
+                })()}
 
-                  {[
-                    { key: 'pending', label: language === 'mr' ? 'ऑर्डर\nमिळाली' : 'Order\nReceived',  icon: <ReceiptText size={16} strokeWidth={1.5} /> },
-                    { key: 'pending', label: language === 'mr' ? 'किचनमध्ये\nबनत आहे' : 'In the\nKitchen', icon: <Flame size={16} strokeWidth={1.5} /> },
-                    { key: 'ready',   label: language === 'mr' ? 'तयार /\nसर्व्ह' : 'Ready /\nServed',  icon: <CheckCircle2 size={16} strokeWidth={1.5} /> },
-                  ].map((step, i) => {
-                    const stepIdx = ['pending','ready','served'].indexOf(activeStatus);
-                    const reached = i <= stepIdx || (i === 1 && ['pending','ready','served'].includes(activeStatus));
-                    const isActive = (i === 0 && activeStatus === 'pending') || (i === 1 && activeStatus === 'pending') || (i === 2 && (activeStatus === 'ready' || activeStatus === 'served'));
-                    return (
-                      <div key={i} style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '8px', zIndex: 1 }}>
-                        <motion.div className="px-node"
-                          animate={isActive && activeStatus === 'pending' && i === 1 ? { scale: [1, 1.1, 1] } : {}}
-                          transition={{ repeat: Infinity, duration: 2 }}
-                          style={{
-                            width: '36px', height: '36px', borderRadius: '10px',
-                            background: reached
-                              ? (activeStatus === 'ready' && i === 2 ? 'rgba(211,191,162,0.25)' : 'rgba(211,191,162,0.1)')
-                              : 'rgba(255,255,255,0.04)',
-                            border: `1px solid ${reached
-                              ? (activeStatus === 'ready' && i === 2 ? 'rgba(236,217,176,0.35)' : 'rgba(211,191,162,0.25)')
-                              : 'rgba(255,255,255,0.07)'}`,
-                            display: 'flex', alignItems: 'center', justifyContent: 'center',
-                            color: reached
-                              ? (activeStatus === 'ready' && i === 2 ? '#ecd9b0' : '#d3bfa2')
-                              : 'rgba(255,255,255,0.15)',
-                            transition: 'all 0.4s'
-                          }}
-                        >
-                          {step.icon}
-                        </motion.div>
-                        <div style={{
-                          fontSize: '0.54rem', fontWeight: '700', textAlign: 'center', lineHeight: 1.4,
-                          color: reached ? (activeStatus === 'ready' && i === 2 ? '#ecd9b0' : 'rgba(255,255,255,0.5)') : 'rgba(255,255,255,0.15)',
-                          whiteSpace: 'pre-line', transition: 'all 0.4s'
-                        }}>
-                          {step.label}
+                {/* ETA card: ring + time on one row. Real kitchen data only; with no history it shows the live status instead of a made-up time. */}
+                {orderEta && Object.values(liveOrderStatuses).some(s => s === 'pending') ? (
+                  <div className="ot-eta">
+                    {orderEta.etaSeconds != null ? (
+                      <>
+                        <RingGauge value={prepPct} size={70} stroke={6} ariaLabel={language === 'mr' ? 'तयारीची प्रगती' : 'Preparation progress'}>
+                          <b className="ot-pct">{prepPct}%</b>
+                        </RingGauge>
+                        <div className="ot-eta-t">
+                          <small>{orderEta.stage === 'preparing' ? (language === 'mr' ? 'तयार होत आहे' : 'Being prepared') : (language === 'mr' ? 'ऑर्डर मिळाली' : 'Order received')}</small>
+                          <strong>{orderEta.delayed || etaLeftSeconds(orderEta, etaNow) <= 45 ? etaLabel(orderEta, etaNow, language) : orderEta.etaTime}</strong>
+                          <span>{etaLabel(orderEta, etaNow, language)}{orderEta.aheadCount > 0 ? ` · ${orderEta.aheadCount} ${language === 'mr' ? 'ऑर्डर पुढे' : (orderEta.aheadCount === 1 ? 'order ahead' : 'orders ahead')}` : ''}</span>
+                          {etaShift && <em role="status">{language === 'mr' ? `अंदाज बदलला: ${etaShift.from} → ${etaShift.to} मि.` : `Updated: ${etaShift.from} \u2192 ${etaShift.to} min`}</em>}
                         </div>
-                      </div>
-                    );
-                  })}
-                </div>
+                      </>
+                    ) : (
+                      <div className="ot-eta-t"><small>{orderEta.stage === 'preparing' ? (language === 'mr' ? 'तयार होत आहे' : 'Being prepared') : (language === 'mr' ? 'ऑर्डर मिळाली' : 'Order received')}</small><strong>{etaLabel(orderEta, etaNow, language)}</strong></div>
+                    )}
+                  </div>
+                ) : (
+                  <div className="ot-eta ot-note">
+                    <Timer size={15} strokeWidth={1.6} />
+                    <p>{activeStatus === 'ready'
+                      ? (language === 'mr' ? 'तुमची ऑर्डर टेबलवर येत आहे.' : 'Your order is on its way to your table.')
+                      : activeStatus === 'served'
+                      ? (language === 'mr' ? 'आनंद घ्या!' : 'Enjoy your meal!')
+                      : (language === 'mr' ? 'सामान्यत: १५–२५ मिनिटे लागतात.' : 'Typically ready in 15–25 minutes.')}</p>
+                  </div>
+                )}
 
-                {/* INDIVIDUAL ORDER ROWS */}
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginBottom: '16px' }}>
+                {/* Rounds */}
+                <div className="ot-rounds">
                   {Object.entries(liveOrderStatuses).map(([orderId, status], idx) => {
                     const stepIdx = ['pending','ready','served'].indexOf(status);
-                    const statusColor = { pending: '#8a704d', ready: '#ecd9b0', served: '#555' };
-                    const statusIcon  = {
-                      pending: <Flame size={11} color="#8a704d" strokeWidth={1.5} />,
-                      ready:   <CheckCircle2 size={11} color="#ecd9b0" strokeWidth={2} />,
-                      served:  <Sparkles size={11} color="#555" strokeWidth={1.5} />
-                    };
-                    const statusLabel = {
-                      pending: language === 'mr' ? 'बनत आहे' : 'Preparing',
-                      ready:   language === 'mr' ? 'तयार आहे!' : 'Ready!',
-                      served:  language === 'mr' ? 'सर्व्ह केले' : 'Served'
-                    };
+                    const label = { pending: language === 'mr' ? 'बनत आहे' : 'Preparing', ready: language === 'mr' ? 'तयार आहे!' : 'Ready!', served: language === 'mr' ? 'सर्व्ह केले' : 'Served' }[status] || status;
                     return (
-                      <div key={orderId} style={{
-                        display: 'flex', alignItems: 'center', gap: '10px',
-                        padding: '10px 13px',
-                        background: status === 'ready' ? 'rgba(211,191,162,0.08)' : 'rgba(255,255,255,0.02)',
-                        border: `1px solid ${status === 'ready' ? 'rgba(236,217,176,0.15)' : 'rgba(211,191,162,0.07)'}`,
-                        borderRadius: '11px', transition: 'all 0.3s'
-                      }}>
-                        <div style={{
-                          width: '26px', height: '26px', borderRadius: '7px', flexShrink: 0,
-                          background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.06)',
-                          display: 'flex', alignItems: 'center', justifyContent: 'center',
-                          fontSize: '0.56rem', fontWeight: '900', color: 'rgba(255,255,255,0.52)', fontFamily: 'monospace'
-                        }}>
-                          #{idx + 1}
-                        </div>
-                        <div style={{ flex: 1, display: 'flex', alignItems: 'center', gap: '6px' }}>
-                          {statusIcon[status]}
-                          <span style={{ fontSize: '0.72rem', fontWeight: '800', color: statusColor[status] || '#555' }}>
-                            {status === 'pending' && orderEta && orderEta.stage !== 'preparing' ? (language === 'mr' ? 'रांगेत' : 'In queue') : statusLabel[status]}
-                          </span>
-                        </div>
-                        {/* Mini progress */}
-                        <div style={{ display: 'flex', gap: '3px' }}>
-                          {['pending','ready','served'].map((s, i) => (
-                            <div key={s} style={{
-                              width: i <= stepIdx ? '12px' : '4px', height: '4px', borderRadius: '2px',
-                              background: i <= stepIdx
-                                ? (s === 'ready' ? 'rgba(236,217,176,0.6)' : 'rgba(211,191,162,0.45)')
-                                : 'rgba(255,255,255,0.07)',
-                              transition: 'all 0.4s'
-                            }} />
-                          ))}
-                        </div>
+                      <div key={orderId} className={`ot-round ${status}`}>
+                        <span className="ot-rn">{language === 'mr' ? `फेरी ${idx + 1}` : `Round ${idx + 1}`}</span>
+                        <span className="ot-rs">{status === 'pending' ? <Flame size={12} /> : status === 'ready' ? <CheckCircle2 size={12} /> : <Sparkles size={12} />}{label}</span>
+                        <span className="ot-pips" aria-hidden="true">{[0,1,2].map(i => <i key={i} className={i <= stepIdx ? 'on' : ''} />)}</span>
                       </div>
                     );
                   })}
                 </div>
 
-                {/* EST TIME note */}
-{/* DYNAMIC ETA: real kitchen data (per-dish history, dishes already cooking, queue ahead). With no history it shows the live status instead of a made-up time. */}
-{orderEta && Object.values(liveOrderStatuses).some(s => s === 'pending') ? (
-  <div style={{ padding:'12px 14px', background:'rgba(211,191,162,0.04)', border:'1px solid rgba(211,191,162,0.1)', borderRadius:'11px', textAlign:'center' }}>
-    <div style={{ color:'rgba(211,191,162,0.5)', fontSize:'0.5rem', letterSpacing:'2px', fontWeight:'900', marginBottom:'5px' }}>
-      {orderEta.stage === 'preparing' ? (language === 'mr' ? 'तयार होत आहे' : 'BEING PREPARED') : (language === 'mr' ? 'ऑर्डर मिळाली' : 'ORDER RECEIVED')}
-    </div>
-    {orderEta.etaSeconds != null ? (
-      <>
-        <div style={{ display:'flex', justifyContent:'center', marginBottom:'10px' }}>
-          <RingGauge value={prepPct} size={88} stroke={7} ariaLabel={language === 'mr' ? 'तयारीची प्रगती' : 'Preparation progress'}>
-            <b style={{ color:'#f7f3eb', fontSize:'1.05rem', fontWeight:'900', letterSpacing:'-0.5px' }}>{prepPct}%</b>
-          </RingGauge>
-        </div>
-        <div style={{ color:'#d3bfa2', fontSize:'1.5rem', fontWeight:'900', letterSpacing:'-0.5px' }}>{orderEta.delayed || etaLeftSeconds(orderEta, etaNow) <= 45 ? etaLabel(orderEta, etaNow, language) : orderEta.etaTime}</div>
-        <div style={{ color:'rgba(255,255,255,0.45)', fontSize:'0.66rem', marginTop:'3px' }}>
-          {etaLabel(orderEta, etaNow, language)}{orderEta.aheadCount > 0 ? ` · ${orderEta.aheadCount} ${language === 'mr' ? 'ऑर्डर पुढे' : (orderEta.aheadCount === 1 ? 'order ahead' : 'orders ahead')}` : ''}
-        </div>
-        {etaShift && (
-          <div role="status" style={{ marginTop:'6px', fontSize:'0.62rem', fontWeight:700, color: etaShift.later ? '#e6c08f' : '#a9d6b8', animation:'pxQtyN .4s ease both' }}>
-            {language === 'mr' ? `आधीच्या अंदाजापेक्षा ${Math.abs(etaShift.to - etaShift.from)} मि. ${etaShift.to > etaShift.from ? 'जास्त' : 'कमी'}` : `Running ${Math.abs(etaShift.to - etaShift.from)} min ${etaShift.to > etaShift.from ? 'later' : 'earlier'} than first estimated`}
-          </div>
-        )}
-      </>
-    ) : (
-      <div style={{ color:'#d3bfa2', fontSize:'0.95rem', fontWeight:'800' }}>{etaLabel(orderEta, etaNow, language)}</div>
-    )}
-    {(() => {
-      const mine = (orderEta.orders || []).filter(o => o.stage === 'received' || o.stage === 'preparing').flatMap(o => o.items);
-      if (!mine.length) return null;
-      const label = { waiting: language === 'mr' ? 'प्रतीक्षा' : 'Waiting', cooking: language === 'mr' ? 'शिजत आहे' : 'Cooking', done: language === 'mr' ? 'तयार' : 'Done' };
-      const color = { waiting: 'rgba(255,255,255,0.35)', cooking: '#d3bfa2', done: '#7fc79a' };
-      return (
-        <div style={{ marginTop:'10px', textAlign:'left', borderTop:'1px solid rgba(211,191,162,0.12)', paddingTop:'8px' }}>
-          {mine.slice(0, 12).map((it, k) => (
-            <div key={k} style={{ display:'flex', justifyContent:'space-between', gap:'8px', fontSize:'0.66rem', padding:'2px 0', color:'rgba(255,255,255,0.7)' }}>
-              <span>{it.quantity}× {it.name}</span><span style={{ color: color[it.state], fontWeight:'800' }}>{label[it.state]}</span>
-            </div>
-          ))}
-        </div>
-      );
-    })()}
-  </div>
-) : (
-  <div style={{
-    display:'flex', alignItems:'center', gap:'9px',
-    padding:'10px 13px',
-    background:'rgba(211,191,162,0.03)', border:'1px solid rgba(211,191,162,0.07)',
-    borderRadius:'11px'
-  }}>
-    <Timer size={13} color="rgba(211,191,162,0.35)" strokeWidth={1.5} />
-    <p style={{ margin:0, fontSize:'0.65rem', color:'rgba(255,255,255,0.2)', lineHeight:1.6, fontWeight:'500' }}>
-      {activeStatus === 'ready'
-        ? (language==='mr' ? 'तुमची ऑर्डर टेबलवर येत आहे.' : 'Your order is on its way to your table.')
-        : activeStatus === 'served'
-        ? (language==='mr' ? 'आनंद घ्या!' : 'Enjoy your meal!')
-        : (language==='mr' ? 'सामान्यत: १५–२५ मिनिटे लागतात.' : 'Typically ready in 15–25 minutes.')}
-    </p>
-  </div>
-)}
+                {/* Dish-level state while cooking */}
+                {(() => {
+                  const mine = (orderEta?.orders || []).filter(o => o.stage === 'received' || o.stage === 'preparing').flatMap(o => o.items);
+                  if (!mine.length) return null;
+                  const lbl = { waiting: language === 'mr' ? 'प्रतीक्षा' : 'Waiting', cooking: language === 'mr' ? 'शिजत आहे' : 'Cooking', done: language === 'mr' ? 'तयार' : 'Done' };
+                  return (
+                    <div className="ot-items">
+                      {mine.slice(0, 12).map((it, k) => (
+                        <div key={k} className={`ot-it ${it.state}`}><span>{it.quantity}× {it.name}</span><b>{lbl[it.state]}</b></div>
+                      ))}
+                    </div>
+                  );
+                })()}
               </div>
             </motion.div>
           </motion.div>
@@ -6474,9 +6394,9 @@ if (qrCheck === 'unverified') {
     />
 
     <div style={{ margin: '0 0 14px' }}>
-      <label htmlFor="px-promo" style={{ display: 'block', fontSize: '0.6rem', fontWeight: 800, letterSpacing: 1.2, opacity: 0.6, marginBottom: 6, textTransform: 'uppercase' }}>{language === 'mr' ? 'प्रोमो कोड (असल्यास)' : 'Promo code (if you have one)'}</label>
-      <input id="px-promo" value={billPromo} onChange={e => setBillPromo(e.target.value.replace(/[^A-Za-z0-9_-]/g, '').toUpperCase().slice(0, 24))} autoCapitalize="characters" autoComplete="off"
-        style={{ width: '100%', boxSizing: 'border-box', padding: '12px 14px', borderRadius: 12, border: '1px solid rgba(211,191,162,0.3)', background: 'rgba(255,255,255,0.04)', color: 'inherit', fontSize: '0.85rem', letterSpacing: 1.5 }} />
+      <label htmlFor="px-promo" style={{ display: 'block', textAlign: 'left', fontSize: '0.6rem', fontWeight: 800, letterSpacing: 1.2, color: '#b9a27a', marginBottom: 6, textTransform: 'uppercase' }}>{language === 'mr' ? 'प्रोमो कोड (असल्यास)' : 'Promo code (if you have one)'}</label>
+      <input id="px-promo" value={billPromo} onChange={e => setBillPromo(e.target.value.replace(/[^A-Za-z0-9_-]/g, '').toUpperCase().slice(0, 24))} autoCapitalize="characters" autoComplete="off" spellCheck={false} placeholder={language === 'mr' ? 'उदा. WELCOME10' : 'e.g. WELCOME10'}
+        style={{ width: '100%', boxSizing: 'border-box', height: 54, padding: '0 16px', borderRadius: 16, border: '1px solid rgba(211,191,162,0.3)', background: 'rgba(255,255,255,0.04)', color: 'inherit', fontSize: '1rem', letterSpacing: 1.5, textAlign: 'left' }} />
     </div>
 
     <div style={{ marginBottom: 18 }}>
@@ -6756,114 +6676,63 @@ if (qrCheck === 'unverified') {
     minHeight: '100%'
   }}>
 
-    {/* ── HERO SECTION ── */}
-    <div style={{ width: '100%', padding: '56px 28px 34px', textAlign: 'center', position: 'relative' }}>
-      <motion.div
-        initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}
-        transition={{ type: 'spring', stiffness: 160, damping: 14 }}
-        style={{ position: 'relative', width: '92px', height: '92px', margin: '0 auto 24px' }}
-      >
-        <div style={{ position: 'absolute', inset: '-14px', borderRadius: '50%', border: '1px dashed rgba(211,191,162,0.28)', animation: 'pxOrbit 22s linear infinite' }} />
-        <div style={{ position: 'absolute', inset: 0, borderRadius: '30px', background: PX.gold, boxShadow: '0 18px 44px rgba(211,191,162,0.28), inset 0 1px 0 rgba(255,255,255,0.55)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-          <Sparkles size={38} color="#14110c" strokeWidth={1.6} />
-        </div>
+    {/* ── THANK-YOU HERO (compact) ── */}
+    <div className="rv-hero">
+      <motion.div className="rv-badge" initial={{ scale: 0.7, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: 'spring', stiffness: 170, damping: 15 }}>
+        <Sparkles size={26} color="#14110c" strokeWidth={1.7} />
       </motion.div>
-
-      <div className="px-rise" style={{ fontSize: '0.56rem', fontWeight: 800, letterSpacing: '4px', color: 'rgba(211,191,162,0.7)', textTransform: 'uppercase', marginBottom: '12px' }}>
-        {restaurantData?.name}
-      </div>
-      <h2 className="px-rise" style={{ fontFamily: PX.serif, fontSize: '2.15rem', fontWeight: 700, color: '#f7f3eb', textAlign: 'center', margin: '0 0 12px', letterSpacing: '-0.5px', lineHeight: 1.15, animationDelay: '.08s' }}>
-        {t[language].visitAgain}
-      </h2>
-      <div className="px-rise" style={{ display: 'flex', justifyContent: 'center', gap: '6px', marginBottom: '14px', animationDelay: '.14s' }}>
+      <div className="rv-eyebrow px-rise">{restaurantData?.name}</div>
+      <h2 className="rv-title px-rise" style={{ fontFamily: PX.serif, animationDelay: '.06s' }}>{t[language].visitAgain}</h2>
+      <div className="rv-stars px-rise" style={{ animationDelay: '.1s' }} aria-hidden="true">
         {[0,1,2,3,4].map(i => (
-          <motion.span key={i} initial={{ opacity: 0, y: 6, scale: 0.6 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ delay: 0.25 + i * 0.09, type: 'spring', stiffness: 220, damping: 14 }} style={{ display: 'inline-flex' }}>
-            <Star size={16} color="#d3bfa2" fill="#d3bfa2" strokeWidth={1.4} />
+          <motion.span key={i} initial={{ opacity: 0, y: 5, scale: 0.6 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ delay: 0.2 + i * 0.07, type: 'spring', stiffness: 220, damping: 14 }}>
+            <Star size={14} color="#d3bfa2" fill="#d3bfa2" strokeWidth={1.4} />
           </motion.span>
         ))}
       </div>
-      <p className="px-rise" style={{ color: 'rgba(247,243,235,0.58)', fontSize: '0.8rem', lineHeight: 1.7, maxWidth: '270px', margin: '0 auto', fontWeight: 500, animationDelay: '.2s' }}>
-        {language === 'mr'
-          ? 'तुमच्या भेटीबद्दल आभार! पुन्हा भेटू लवकरच.'
-          : 'Thank you for dining with us. We hope to see you again soon!'}
+      <p className="rv-sub px-rise" style={{ animationDelay: '.14s' }}>
+        {language === 'mr' ? 'तुमच्या भेटीबद्दल आभार! पुन्हा भेटू लवकरच.' : 'Thank you for dining with us. We hope to see you again soon!'}
       </p>
     </div>
 
-    {/* ── ACTION CARDS ── */}
-    <div className="px-rev" style={{ width: '100%', maxWidth: '400px', padding: '6px 22px 0', display: 'flex', flexDirection: 'column', gap: '14px' }}>
+    {/* ── REVIEW + FOLLOW (one grouped card) ── */}
+    {(() => {
+      const g = restaurantData?.googleReview;
+      const ig = restaurantData?.instagram || restaurantData?.instaId;
+      // "https://instagram.com/the_cafe/?hl=en" → "@the_cafe"; a plain handle works too.
+      const handle = ig ? (() => { const m = /instagram\.com\/([^/?#]+)/i.exec(String(ig)); const h = (m ? m[1] : String(ig)).replace(/^@/, ''); return /^[\w.]{1,30}$/.test(h) ? `@${h}` : ''; })() : '';
+      const ico = (children) => <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{children}</svg>;
+      const rows = [
+        g && { key: 'g', href: g, delay: 0.25,
+          icon: <span className="rv-gmark" aria-hidden="true">G</span>,
+          title: t[language].rateGoogle,
+          sub: language === 'mr' ? 'तुमचा अनुभव शेअर करा' : 'Share your experience',
+          cta: <span className="rv-rate" aria-hidden="true">{[0,1,2,3,4].map(i => <Star key={i} size={11} fill="currentColor" strokeWidth={0} />)}</span> },
+        ig && { key: 'ig', href: ig, delay: 0.32,
+          icon: ico(<><rect x="3" y="3" width="18" height="18" rx="5" /><circle cx="12" cy="12" r="4" /><circle cx="17.3" cy="6.7" r="0.6" fill="currentColor" /></>),
+          title: language === 'mr' ? 'इन्स्टाग्रामवर फॉलो करा' : 'Follow on Instagram',
+          sub: handle || (language === 'mr' ? 'नवीन पदार्थ व ऑफर्स मिळवा' : 'Latest dishes & offers'),
+          cta: <span className="rv-go">{language === 'mr' ? 'फॉलो' : 'Follow'}</span> }
+      ].filter(Boolean);
+      if (!rows.length) return null;
+      return (
+        <div className="rv-card">
+          {rows.map(r => (
+            <motion.a key={r.key} className="rv-row" href={r.href} target="_blank" rel="noreferrer"
+              initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: r.delay, type: 'spring', stiffness: 160, damping: 18 }} whileTap={{ scale: 0.98 }}>
+              <span className="rv-ico">{r.icon}</span>
+              <span className="rv-txt"><b>{r.title}</b><small>{r.sub}</small></span>
+              {r.cta}
+              <ChevronRight size={15} color="rgba(211,191,162,.6)" aria-hidden="true" />
+            </motion.a>
+          ))}
+        </div>
+      );
+    })()}
 
-      {/* Google Review */}
-      {restaurantData?.googleReview && (
-        <motion.a href={restaurantData.googleReview} target="_blank" rel="noreferrer"
-          initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.3, type: 'spring', stiffness: 150, damping: 18 }}
-          whileTap={{ scale: 0.97 }} whileHover={{ y: -3 }}
-          style={{ textDecoration: 'none', display: 'flex', alignItems: 'center', gap: '16px', padding: '16px 18px', background: PX.card, border: `1px solid ${PX.line}`, borderRadius: '22px', boxShadow: PX.shadow, position: 'relative', overflow: 'hidden' }}>
-          <div style={{ width: '50px', height: '50px', borderRadius: '16px', background: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, boxShadow: '0 8px 20px rgba(0,0,0,0.35)' }}>
-            <svg width="24" height="24" viewBox="0 0 24 24">
-              <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
-              <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
-              <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l3.66-2.84z"/>
-              <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.66l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
-            </svg>
-          </div>
-          <div style={{ flex: 1, minWidth: 0 }}>
-            <div style={{ fontSize: '0.92rem', fontWeight: 800, color: '#f7f3eb', marginBottom: '3px' }}>{t[language].rateGoogle}</div>
-            <div style={{ fontSize: '0.64rem', color: 'rgba(247,243,235,0.5)', fontWeight: 600 }}>
-              {language === 'mr' ? 'तुमचा अनुभव शेअर करा' : 'Share your experience'}
-            </div>
-          </div>
-          <div style={{ width: '32px', height: '32px', borderRadius: '50%', background: 'rgba(211,191,162,0.12)', border: `1px solid ${PX.line}`, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-            <ChevronRight size={16} color="#d3bfa2" />
-          </div>
-        </motion.a>
-      )}
-
-      {/* Instagram */}
-      {(restaurantData?.instagram || restaurantData?.instaId) && (
-        <motion.a href={restaurantData.instagram || restaurantData.instaId} target="_blank" rel="noreferrer"
-          initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.4, type: 'spring', stiffness: 150, damping: 18 }}
-          whileTap={{ scale: 0.97 }} whileHover={{ y: -3 }}
-          style={{ textDecoration: 'none', display: 'flex', alignItems: 'center', gap: '16px', padding: '16px 18px', background: PX.card, border: `1px solid ${PX.line}`, borderRadius: '22px', boxShadow: PX.shadow, position: 'relative', overflow: 'hidden' }}>
-          <div style={{ width: '50px', height: '50px', borderRadius: '16px', background: 'linear-gradient(135deg, #833ab4, #fd1d1d, #fcb045)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, boxShadow: '0 8px 20px rgba(131,58,180,0.35)' }}>
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-              <rect x="2" y="2" width="20" height="20" rx="5" ry="5"/>
-              <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/>
-              <line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/>
-            </svg>
-          </div>
-          <div style={{ flex: 1, minWidth: 0 }}>
-            <div style={{ fontSize: '0.92rem', fontWeight: 800, color: '#f7f3eb', marginBottom: '3px' }}>
-              {language === 'mr' ? 'इन्स्टाग्रामवर फॉलो करा' : 'Follow us on Instagram'}
-            </div>
-            <div style={{ fontSize: '0.64rem', color: 'rgba(247,243,235,0.5)', fontWeight: 600 }}>
-              {language === 'mr' ? 'नवीन पदार्थ व ऑफर्स मिळवा' : 'Stay updated with our latest dishes'}
-            </div>
-          </div>
-          <div style={{ width: '32px', height: '32px', borderRadius: '50%', background: 'rgba(211,191,162,0.12)', border: `1px solid ${PX.line}`, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-            <ChevronRight size={16} color="#d3bfa2" />
-          </div>
-        </motion.a>
-      )}
-
-      {/* Divider */}
-      <div style={{ height: '1px', background: 'rgba(211,191,162,0.08)', margin: '4px 0' }} />
-{/* Close billing */}
-      <button type="button"
-        style={{
-          width: '100%', padding: '17px',
-          background: 'rgba(211,191,162,0.07)',
-          border: '1px solid rgba(211,191,162,0.22)',
-          color: '#d3bfa2', borderRadius: '18px',
-          fontWeight: '800', fontSize: '0.8rem', cursor: 'pointer',
-          letterSpacing: '0.5px', textTransform: 'uppercase',
-          display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '9px',
-          transition: 'all 0.15s'
-        }}
-        onMouseEnter={e => { e.currentTarget.style.background = 'rgba(211,191,162,0.12)'; }}
-        onMouseLeave={e => { e.currentTarget.style.background = 'rgba(211,191,162,0.07)'; }}
-        onClick={() => { setIsBillOpen(false); }}
-      >
-        <X size={15} strokeWidth={2.5} />
+    <div className="rv-actions">
+      <button type="button" className="rv-done" onClick={() => { setIsBillOpen(false); }}>
+        <X size={14} strokeWidth={2.5} />
         {language === 'mr' ? 'बंद करा' : 'Close'}
       </button>
 
@@ -7224,379 +7093,116 @@ if (qrCheck === 'unverified') {
         fontFamily: '-apple-system,BlinkMacSystemFont,Inter,system-ui,sans-serif'
       }}
     >
-      <motion.div className="px-welcome"
+      <motion.div
         initial={{ y: 120, opacity: 0 }}
         animate={{ y: 0, opacity: 1 }}
         exit={{ y: 120, opacity: 0 }}
         transition={{ type: 'spring', damping: 26, stiffness: 280 }}
         style={{
-          width: '100%', maxWidth: '480px',
-          background: 'linear-gradient(180deg, #17140f 0%, #0b0b0c 45%)',
-          border: '1px solid rgba(211,191,162,0.2)',
+          width: '100%', maxWidth: '440px',
           boxShadow: '0 -24px 60px rgba(0,0,0,0.6)',
-          borderRadius: '28px 28px 20px 20px',
-          overflow: 'hidden', margin: '0 12px',
+          margin: '0 12px',
           maxHeight: '88vh', overflowY: 'auto'
         }}
-        className="no-scrollbar"
+        className="no-scrollbar wc-sheet"
       >
-        {/* Gold shimmer top line */}
-        <div style={{ height: '2px', background: 'linear-gradient(90deg, transparent, rgba(211,191,162,0.7), transparent)', flexShrink: 0 }} />
+        <div className="wc-grab" aria-hidden="true" />
+        <button type="button" className="wc-x" aria-label={language === 'mr' ? 'बंद करा' : 'Close'} onClick={() => setWelcomeDismissed(true)}><X size={14} /></button>
 
-        <button type="button" onClick={() => setWelcomeDismissed(true)} style={{
-          position: 'absolute', top: '14px', right: '14px', zIndex: 2,
-          width: '26px', height: '26px', borderRadius: '8px',
-          background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.08)',
-          color: '#555', cursor: 'pointer',
-          display: 'flex', alignItems: 'center', justifyContent: 'center'
-        }}>
-          <X size={13} />
-        </button>
-
-        {/* ══════════ TOP STRIP — avatar + greeting + visit badge, horizontal ══════════ */}
-        <div style={{
-          padding: '18px 50px 16px 18px',
-          background: 'linear-gradient(180deg, rgba(211,191,162,0.06) 0%, transparent 100%)',
-          borderBottom: '1px solid rgba(211,191,162,0.07)',
-          display: 'flex', alignItems: 'center', gap: '13px'
-        }}>
-          {/* Avatar */}
-          <div style={{
-            width: '46px', height: '46px', borderRadius: '14px', flexShrink: 0,
-            background: 'rgba(211,191,162,0.07)',
-            border: '1px solid rgba(211,191,162,0.18)',
-            display: 'flex', alignItems: 'center', justifyContent: 'center'
-          }}>
-            {welcomeCard.isLoyal
-              ? <Sparkles size={21} color="#d3bfa2" strokeWidth={1.5} />
-              : welcomeCard.visitCount >= 2
-              ? <UserCheck size={21} color="#d3bfa2" strokeWidth={1.5} />
-              : <Users size={21} color="#d3bfa2" strokeWidth={1.5} />}
-          </div>
-
-          {/* Greeting */}
-          <div style={{ flex: 1, minWidth: 0 }}>
-            <div style={{ fontSize: '0.46rem', color: 'rgba(211,191,162,0.62)', fontWeight: '900', letterSpacing: '2.5px', textTransform: 'uppercase', marginBottom: '3px' }}>
-              {welcomeCard.isLoyal ? 'LOYAL GUEST' : welcomeCard.visitCount >= 2 ? 'WELCOME BACK' : 'WELCOME'}
-            </div>
-            <div style={{ fontFamily: PX.serif, fontSize: '1.05rem', fontWeight: 700, color: '#f7f3eb', letterSpacing: '-0.2px', lineHeight: 1.25 }}>
-              {language === 'en'
-                ? `Good ${new Date().getHours() < 12 ? 'morning' : new Date().getHours() < 17 ? 'afternoon' : 'evening'}, ${welcomeCard.name?.split(' ')[0]}!`
-                : `नमस्कार, ${welcomeCard.name?.split(' ')[0]}!`}
-            </div>
-            <div style={{ fontSize: '0.6rem', color: 'rgba(255,255,255,0.52)', marginTop: '2px', fontWeight: '500', display: 'flex', alignItems: 'center', gap: '5px' }}>
-              <MapPin size={9} color="rgba(211,191,162,0.3)" strokeWidth={1.5} />
-              {restaurantData?.name}
-            </div>
-          </div>
-
-          {/* Visit count badge */}
-          {welcomeCard.visitCount > 1 && (
-            <div style={{
-              flexShrink: 0, textAlign: 'center',
-              background: 'rgba(211,191,162,0.07)', border: '1px solid rgba(211,191,162,0.18)',
-              borderRadius: '11px', padding: '8px 12px'
-            }}>
-              <div style={{ fontSize: '1rem', fontWeight: '900', color: '#d3bfa2', fontFamily: 'monospace', lineHeight: 1 }}>
-                {welcomeCard.visitCount}×
-              </div>
-              <div style={{ fontSize: '0.42rem', color: 'rgba(211,191,162,0.62)', fontWeight: '900', letterSpacing: '1.5px', textTransform: 'uppercase', marginTop: '3px' }}>
-                {language === 'mr' ? 'भेटी' : 'Visits'}
-              </div>
-            </div>
-          )}
-        </div>
-
-        {/* ══════════ BODY ══════════ */}
-        <div style={{ padding: '14px 16px 16px' }}>
-
-          {/* ── HORIZONTAL HIGHLIGHT ROW: Top Dish + Last Visit side by side ── */}
-          <div style={{ display: 'grid', gridTemplateColumns: '1.3fr 1fr', gap: '8px', marginBottom: '10px' }}>
-
-            {/* Top Dish — wide cell */}
-            <div style={{
-              display: 'flex', alignItems: 'center', gap: '11px',
-              padding: '11px 13px',
-              background: 'rgba(211,191,162,0.04)',
-              border: '1px solid rgba(211,191,162,0.11)',
-              borderRadius: '13px', position: 'relative', overflow: 'hidden', minWidth: 0
-            }}>
-              <div style={{ position: 'absolute', top: 0, right: 0, width: '50px', height: '50px', background: 'radial-gradient(circle, rgba(211,191,162,0.06) 0%, transparent 70%)', borderRadius: '0 13px 0 50px' }} />
-              <div style={{
-                width: '32px', height: '32px', borderRadius: '9px', flexShrink: 0,
-                background: 'rgba(211,191,162,0.07)', border: '1px solid rgba(211,191,162,0.15)',
-                display: 'flex', alignItems: 'center', justifyContent: 'center'
-              }}>
-                <Flame size={15} color="#d3bfa2" strokeWidth={1.5} />
-              </div>
-              <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={{ fontSize: '0.44rem', color: 'rgba(211,191,162,0.62)', fontWeight: '900', letterSpacing: '2px', textTransform: 'uppercase', marginBottom: '3px' }}>
-                  {language === 'mr' ? 'सर्वात आवडते' : 'Top Dish'}
-                </div>
-                {welcomeCard.allDishes?.[0] ? (
-                  <>
-                    <div style={{ fontSize: '0.8rem', fontWeight: '900', color: '#d3bfa2', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                      {welcomeCard.allDishes[0].name}
-                    </div>
-                    <div style={{ fontSize: '0.54rem', color: 'rgba(211,191,162,0.62)', marginTop: '2px', display: 'flex', alignItems: 'center', gap: '4px' }}>
-                      <Hash size={8} color="rgba(211,191,162,0.28)" strokeWidth={1.5} />
-                      {language === 'mr' ? `${welcomeCard.allDishes[0].count} वेळा` : `Ordered ${welcomeCard.allDishes[0].count}×`}
-                    </div>
-                  </>
-                ) : (
-                  <div style={{ fontSize: '0.8rem', fontWeight: '700', color: 'rgba(255,255,255,0.52)' }}>—</div>
-                )}
-              </div>
-            </div>
-
-            {/* Last Visit — narrow cell */}
-            <div style={{
-              display: 'flex', alignItems: 'center', gap: '9px',
-              padding: '11px 12px',
-              background: '#111', border: '1px solid rgba(211,191,162,0.07)',
-              borderRadius: '13px', minWidth: 0
-            }}>
-              <div style={{
-                width: '32px', height: '32px', borderRadius: '9px', flexShrink: 0,
-                background: 'rgba(211,191,162,0.05)', border: '1px solid rgba(211,191,162,0.1)',
-                display: 'flex', alignItems: 'center', justifyContent: 'center'
-              }}>
-                <Timer size={15} color="rgba(211,191,162,0.5)" strokeWidth={1.5} />
-              </div>
-              <div style={{ minWidth: 0 }}>
-                <div style={{ fontSize: '0.44rem', color: 'rgba(255,255,255,0.52)', fontWeight: '900', letterSpacing: '2px', textTransform: 'uppercase', marginBottom: '3px' }}>
-                  {language === 'mr' ? 'शेवटची भेट' : 'Last Visit'}
-                </div>
-                <div style={{ fontSize: '0.78rem', fontWeight: '900', color: '#fff', fontFamily: 'monospace' }}>
-                  {welcomeCard.lastVisit
-                    ? new Date(welcomeCard.lastVisit).toLocaleDateString('en-IN', { timeZone: 'Asia/Kolkata', day: 'numeric', month: 'short' })
-                    : '—'}
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* ── HORIZONTAL SPLIT: Most Ordered (left) + Last Order (right) ── */}
-          {(welcomeCard.allDishes?.length > 1 || welcomeCard.lastOrderItems?.length > 0) && (
-            <div style={{
-              display: 'grid',
-              gridTemplateColumns: (welcomeCard.allDishes?.length > 1 && welcomeCard.lastOrderItems?.length > 0) ? '1fr 1fr' : '1fr',
-              gap: '8px', marginBottom: '10px'
-            }}>
-
-              {/* Most Ordered ranked list */}
-              {welcomeCard.allDishes?.length > 1 && (
-                <div style={{
-                  padding: '11px 12px',
-                  background: '#0d0d0d', border: '1px solid rgba(211,191,162,0.07)',
-                  borderRadius: '13px', minWidth: 0
-                }}>
-                  <div style={{ fontSize: '0.44rem', color: 'rgba(211,191,162,0.62)', fontWeight: '900', letterSpacing: '2px', textTransform: 'uppercase', marginBottom: '9px', display: 'flex', alignItems: 'center', gap: '5px' }}>
-                    <Flame size={9} color="rgba(211,191,162,0.3)" strokeWidth={1.5} />
-                    {language === 'mr' ? 'जास्त ऑर्डर' : 'Most Ordered'}
-                  </div>
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '7px' }}>
-                    {welcomeCard.allDishes.slice(0, 3).map((dish, i) => {
-                      const maxCount = welcomeCard.allDishes[0]?.count || 1;
-                      const pct = Math.round((dish.count / maxCount) * 100);
-                      const rankColors = ['#d3bfa2', '#a89070', '#8a7060'];
-                      return (
-                        <div key={i} style={{ display: 'flex', alignItems: 'center', gap: '7px' }}>
-                          <div style={{
-                            width: '15px', height: '15px', borderRadius: '4px', flexShrink: 0,
-                            background: i === 0 ? 'rgba(211,191,162,0.1)' : 'rgba(255,255,255,0.03)',
-                            border: `1px solid ${i === 0 ? 'rgba(211,191,162,0.25)' : 'rgba(255,255,255,0.05)'}`,
-                            display: 'flex', alignItems: 'center', justifyContent: 'center',
-                            fontSize: '0.46rem', fontWeight: '900', fontFamily: 'monospace',
-                            color: rankColors[i] || '#555'
-                          }}>
-                            {i + 1}
-                          </div>
-                          <div style={{ flex: 1, minWidth: 0 }}>
-                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '2px' }}>
-                              <span style={{
-                                fontSize: '0.64rem', fontWeight: i === 0 ? '800' : '500',
-                                color: i === 0 ? '#d3bfa2' : 'rgba(255,255,255,0.35)',
-                                overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: '90px'
-                              }}>
-                                {dish.name}
-                              </span>
-                              <span style={{ fontSize: '0.5rem', color: 'rgba(211,191,162,0.62)', fontFamily: 'monospace', flexShrink: 0, marginLeft: '4px' }}>
-                                {dish.count}×
-                              </span>
-                            </div>
-                            <div style={{ height: '2px', background: 'rgba(255,255,255,0.04)', borderRadius: '1px', overflow: 'hidden' }}>
-                              <motion.div
-                                initial={{ width: 0 }}
-                                animate={{ width: `${pct}%` }}
-                                transition={{ delay: i * 0.1 + 0.3, duration: 0.7, ease: 'easeOut' }}
-                                style={{
-                                  height: '100%',
-                                  background: i === 0 ? 'linear-gradient(90deg,#c9a84c,#d3bfa2)' : `rgba(211,191,162,${0.15 + (0.1 * (3 - i))})`,
-                                  borderRadius: '1px'
-                                }}
-                              />
-                            </div>
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
-              )}
-
-              {/* Last Order list */}
-{welcomeCard.lastOrderItems?.length > 0 && (
-  <div style={{
-    padding: '11px 12px', background: '#0d0d0d',
-    border: '1px solid rgba(211,191,162,0.07)',
-    borderRadius: '13px', minWidth: 0
-  }}>
-    <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:'9px' }}>
-      <div style={{ fontSize:'0.44rem', color:'rgba(211,191,162,0.65)', fontWeight:'900', letterSpacing:'2px', textTransform:'uppercase', display:'flex', alignItems:'center', gap:'5px' }}>
-        <ReceiptText size={9} color="rgba(211,191,162,0.65)" strokeWidth={1.5} />
-        {language === 'mr' ? 'शेवटची ऑर्डर' : 'Last Order'}
-      </div>
-      {welcomeCard.lastOrderDate && (
-        <div style={{ fontSize:'0.48rem', color:'rgba(255,255,255,0.65)', fontWeight:'600' }}>
-          {new Date(welcomeCard.lastOrderDate).toLocaleDateString('en-IN',{ timeZone: 'Asia/Kolkata',day:'numeric',month:'short'})}
-        </div>
-      )}
-    </div>
-
-    {/* Item list */}
-    <div style={{ display:'flex', flexDirection:'column', gap:'5px', marginBottom:'10px' }}>
-      {welcomeCard.lastOrderItems.slice(0,3).map((item,i) => (
-        <div key={i} style={{ display:'flex', alignItems:'center', gap:'6px' }}>
-          <span style={{ fontSize:'0.56rem', fontWeight:'900', color:'rgba(211,191,162,0.65)', fontFamily:'monospace', minWidth:'16px', flexShrink:0 }}>×{item.quantity}</span>
-          <span style={{ fontSize:'0.64rem', color:'rgba(255,255,255,0.65)', fontWeight:'500', flex:1, overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>{item.name}</span>
-          {item.subtotal > 0 && (
-            <span style={{ fontSize:'0.58rem', color:'rgba(211,191,162,0.65)', fontFamily:'monospace', flexShrink:0 }}>₹{item.subtotal}</span>
-          )}
-        </div>
-      ))}
-      {welcomeCard.lastOrderItems.length > 3 && (
-        <div style={{ fontSize:'0.52rem', color:'rgba(255,255,255,0.65)', fontWeight:'600' }}>
-          +{welcomeCard.lastOrderItems.length - 3} {language==='mr'?'अधिक वस्तू':'more items'}
-        </div>
-      )}
-    </div>
-
-    {/* Order Again button */}
-    {(() => {
-      // Check how many items from last order are still available
-      const available = (welcomeCard.lastOrderItems || []).filter(lastItem => {
-        const found = allMenuItems.find(m =>
-          m.name?.toLowerCase() === lastItem.name?.toLowerCase() && m.isAvailable
-        );
-        return !!found;
-      });
-      if (available.length === 0) return null;
-
-      return (
-        <motion.button
-          whileTap={{ scale: 0.96 }}
-          onClick={() => {
+        {(() => {
+          const first = welcomeCard.name?.split(' ')[0];
+          const hr = Number(new Date().toLocaleString('en-GB', { timeZone: 'Asia/Kolkata', hour: '2-digit', hour12: false }));
+          const part = hr < 12 ? 'morning' : hr < 17 ? 'afternoon' : 'evening';
+          const kicker = welcomeCard.isLoyal ? (language === 'mr' ? 'लॉयल गेस्ट' : 'Loyal guest') : welcomeCard.visitCount >= 2 ? (language === 'mr' ? 'पुन्हा स्वागत' : 'Welcome back') : (language === 'mr' ? 'स्वागत' : 'Welcome');
+          const fmtD = (d) => new Date(d).toLocaleDateString('en-IN', { timeZone: 'Asia/Kolkata', day: 'numeric', month: 'short' });
+          const top = welcomeCard.allDishes || [];
+          const last = welcomeCard.lastOrderItems || [];
+          const available = last.filter(li => allMenuItems.find(m => m.name?.toLowerCase() === li.name?.toLowerCase() && m.isAvailable));
+          const reorder = () => {
             if (reorderConfirmPending) {
-              // Confirmed — add to cart
               let addedCount = 0;
-              available.forEach(lastItem => {
-                const menuItem = allMenuItems.find(m =>
-                  m.name?.toLowerCase() === lastItem.name?.toLowerCase() && m.isAvailable
-                );
-                if (!menuItem) return;
-                const portion = lastItem.portion || 'Single';
-                const key = `${menuItem._id}-${portion}`;
-                setCart(prev => ({ ...prev, [key]: (prev[key] || 0) + (Number(lastItem.quantity) || 1) }));
+              available.forEach(li => {
+                const mi = allMenuItems.find(m => m.name?.toLowerCase() === li.name?.toLowerCase() && m.isAvailable);
+                if (!mi) return;
+                const key = `${mi._id}-${li.portion || 'Single'}`;
+                setCart(prev => ({ ...prev, [key]: (prev[key] || 0) + (Number(li.quantity) || 1) }));
                 addedCount++;
               });
               setReorderConfirmPending(false);
-              triggerAlert(
-                language === 'mr'
-                  ? `${addedCount} वस्तू कार्टमध्ये जोडल्या`
-                  : `${addedCount} item${addedCount>1?'s':''} added to cart`,
-                'success'
-              );
+              triggerAlert(language === 'mr' ? `${addedCount} वस्तू कार्टमध्ये जोडल्या` : `${addedCount} item${addedCount > 1 ? 's' : ''} added to cart`, 'success');
             } else {
               setReorderConfirmPending(true);
-              // Auto-reset after 3 seconds if not confirmed
               setTimeout(() => setReorderConfirmPending(false), 3000);
             }
-          }}
-          style={{
-            width:'100%', padding:'9px 12px', borderRadius:'10px',
-            background: reorderConfirmPending
-              ? 'linear-gradient(135deg,rgba(201,168,76,0.25),rgba(201,168,76,0.15))'
-              : 'rgba(211,191,162,0.06)',
-            border: `1px solid ${reorderConfirmPending ? 'rgba(201,168,76,0.45)' : 'rgba(211,191,162,0.1)'}`,
-            color: reorderConfirmPending ? '#c9a84c' : 'rgba(211,191,162,0.45)',
-            fontSize:'0.62rem', fontWeight:'900', cursor:'pointer',
-            display:'flex', alignItems:'center', justifyContent:'center', gap:'6px',
-            transition:'all 0.2s', letterSpacing:'0.5px',
-            fontFamily:'-apple-system,BlinkMacSystemFont,Inter,system-ui,sans-serif'
-          }}
-        >
-          <RefreshCw size={11} strokeWidth={2.2}/>
-          {reorderConfirmPending
-            ? (language === 'mr' ? 'खात्री करा — पुन्हा टॅप करा' : 'Tap again to confirm')
-            : (language === 'mr' ? 'हे सर्व पुन्हा मागवा' : `Order Again (${available.length} item${available.length>1?'s':''})`)}
-        </motion.button>
-      );
-    })()}
-  </div>
-)}
-            </div>
-          )}
-
-          {/* ── LOYALTY BADGE — compact horizontal ── */}
-          {welcomeCard.isLoyal && (
-            <div style={{
-              padding: '9px 13px', marginBottom: '10px',
-              background: 'rgba(211,191,162,0.04)',
-              border: '1px solid rgba(211,191,162,0.12)',
-              borderRadius: '11px',
-              display: 'flex', alignItems: 'center', gap: '9px'
-            }}>
-              <Sparkles size={15} color="#d3bfa2" strokeWidth={1.5} style={{ flexShrink: 0 }} />
-              <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
-                <span style={{ fontSize: '0.68rem', fontWeight: '800', color: '#d3bfa2' }}>
-                  {language === 'mr' ? "तुम्ही लॉयल गेस्ट आहात!" : "You're a Loyal Guest"}
-                </span>
-                <span style={{ fontSize: '0.56rem', color: 'rgba(255,255,255,0.52)' }}>
-                  {language === 'mr'
-                    ? `· ${welcomeCard.visitCount} भेटींसाठी आभार`
-                    : `· thanks for ${welcomeCard.visitCount} visits`}
-                </span>
+          };
+          return (
+            <>
+              {/* Greeting + stats */}
+              <div className="wc-head">
+                <span className="wc-av">{welcomeCard.isLoyal ? <Sparkles size={20} strokeWidth={1.6} /> : <Utensils size={19} strokeWidth={1.6} />}</span>
+                <div className="wc-hi">
+                  <small>{kicker}</small>
+                  <h3>{language === 'en' ? `Good ${part}, ${first}!` : `नमस्कार, ${first}!`}</h3>
+                </div>
               </div>
-            </div>
-          )}
 
-          {!guestConsent && (
-            <div style={{ marginBottom: 12 }}>
-              <ConsentCheck compact checked={guestConsent} onChange={toggleGuestConsent} onOpen={openLegal} language={language} tenantName={restaurantData?.name || 'the restaurant'} />
-            </div>
-          )}
-          {/* ── CTA ── */}
-          {!guestConsent && <p id="why-welcome" className="px-why" role="status">{language === 'mr' ? 'पुढे जाण्यासाठी सहमती बॉक्सवर टिक करा.' : 'Tick the consent box to continue.'}</p>}
-          <button type="button"
-            disabled={!guestConsent}
-            aria-describedby={!guestConsent ? 'why-welcome' : undefined}
-            onClick={() => { if (!guestConsent) return; try { localStorage.setItem(`pratyeksha_phone_${tenantId}`, welcomePhone); } catch { /* storage unavailable */ } setWelcomeDismissed(true); }}
-            style={{
-              width: '100%', padding: '14px',
-              opacity: guestConsent ? 1 : 0.45,
-              background: PX.gold,
-              border: 'none', borderRadius: '13px',
-              color: '#0c0c0c', fontWeight: '900', fontSize: '0.84rem',
-              cursor: 'pointer', letterSpacing: '0.5px', textTransform: 'uppercase',
-              display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '9px',
-              boxShadow: '0 8px 24px rgba(211,191,162,0.18)'
-            }}
-          >
-            <Utensils size={14} strokeWidth={2.5} />
-            {language === 'mr' ? 'चला ऑर्डर देऊया!' : "LET'S ORDER →"}
-          </button>
-        </div>
+              {(welcomeCard.visitCount > 1 || top[0] || welcomeCard.lastVisit) && (
+                <div className="wc-stats">
+                  {welcomeCard.visitCount > 1 && <div><b>{welcomeCard.visitCount}×</b><small>{language === 'mr' ? 'भेटी' : 'Visits'}</small></div>}
+                  {top[0] && <div className="wide"><b>{top[0].name}</b><small>{language === 'mr' ? `सर्वात आवडते · ${top[0].count} वेळा` : `Top dish · ${top[0].count}×`}</small></div>}
+                  {welcomeCard.lastVisit && <div><b>{fmtD(welcomeCard.lastVisit)}</b><small>{language === 'mr' ? 'शेवटची भेट' : 'Last visit'}</small></div>}
+                </div>
+              )}
+
+              {(top.length > 1 || last.length > 0) && (
+                <div className="wc-lists">
+                  {top.length > 1 && (
+                    <section className="wc-box">
+                      <h4>{language === 'mr' ? 'जास्त ऑर्डर' : 'Most ordered'}</h4>
+                      {top.slice(0, 3).map((d, i) => (
+                        <div className="wc-bar" key={i}>
+                          <span>{d.name}</span><b>{d.count}×</b>
+                          <i style={{ width: `${Math.max(8, Math.round((d.count / (top[0]?.count || 1)) * 100))}%` }} />
+                        </div>
+                      ))}
+                    </section>
+                  )}
+                  {last.length > 0 && (
+                    <section className="wc-box">
+                      <h4>{language === 'mr' ? 'शेवटची ऑर्डर' : 'Last order'}{welcomeCard.lastOrderDate && <em>{fmtD(welcomeCard.lastOrderDate)}</em>}</h4>
+                      {last.slice(0, 3).map((it, i) => (
+                        <div className="wc-li" key={i}><b>×{it.quantity}</b><span>{it.name}</span>{it.subtotal > 0 && <em>₹{it.subtotal}</em>}</div>
+                      ))}
+                      {last.length > 3 && <div className="wc-more">+{last.length - 3} {language === 'mr' ? 'अधिक वस्तू' : 'more'}</div>}
+                      {available.length > 0 && (
+                        <motion.button type="button" whileTap={{ scale: 0.97 }} className={`wc-again${reorderConfirmPending ? ' on' : ''}`} onClick={reorder}>
+                          <RefreshCw size={12} strokeWidth={2.2} />
+                          {reorderConfirmPending
+                            ? (language === 'mr' ? 'खात्री करा — पुन्हा टॅप करा' : 'Tap again to confirm')
+                            : (language === 'mr' ? 'हे सर्व पुन्हा मागवा' : `Order again (${available.length} item${available.length > 1 ? 's' : ''})`)}
+                        </motion.button>
+                      )}
+                    </section>
+                  )}
+                </div>
+              )}
+
+              {!guestConsent && (
+                <div style={{ marginBottom: 10 }}>
+                  <ConsentCheck compact checked={guestConsent} onChange={toggleGuestConsent} onOpen={openLegal} language={language} tenantName={restaurantData?.name || 'the restaurant'} />
+                </div>
+              )}
+              {!guestConsent && <p id="why-welcome" className="px-why" role="status">{language === 'mr' ? 'पुढे जाण्यासाठी सहमती बॉक्सवर टिक करा.' : 'Tick the consent box to continue.'}</p>}
+              <button type="button" className="wc-go"
+                disabled={!guestConsent}
+                aria-describedby={!guestConsent ? 'why-welcome' : undefined}
+                onClick={() => { if (!guestConsent) return; try { localStorage.setItem(`pratyeksha_phone_${tenantId}`, welcomePhone); } catch { /* storage unavailable */ } setWelcomeDismissed(true); }}>
+                <Utensils size={14} strokeWidth={2.4} />
+                {language === 'mr' ? 'चला ऑर्डर देऊया' : "Let's order"}
+              </button>
+            </>
+          );
+        })()}
       </motion.div>
     </motion.div>
   )}
@@ -7822,242 +7428,58 @@ if (qrCheck === 'unverified') {
         ))}
       </div>
  
-      {/* ── CONTENT ── */}
-      <div style={{ width: '100%', maxWidth: '420px', padding: '60px 24px 40px', position: 'relative', zIndex: 1 }}>
- 
-        {/* ── 3D KITCHEN ANIMATION ── */}
-        <div style={{ textAlign: 'center', marginBottom: '32px' }}>
- 
-          {/* SVG Kitchen Scene */}
-          <div style={{ position: 'relative', width: '200px', height: '200px', margin: '0 auto 20px' }}>
- 
-            {/* Outer glow ring */}
-            <motion.div
-              animate={{ scale: [1, 1.05, 1], opacity: [0.4, 0.8, 0.4] }}
-              transition={{ repeat: Infinity, duration: 3, ease: 'easeInOut' }}
-              style={{
-                position: 'absolute', inset: '-10px', borderRadius: '50%',
-                border: '1px solid rgba(201,168,76,0.25)',
-                background: 'radial-gradient(circle, rgba(201,168,76,0.05) 0%, transparent 70%)',
-              }}
-            />
- 
-            {/* Main circle bg */}
-            <div style={{
-              position: 'absolute', inset: 0, borderRadius: '50%',
-              background: 'linear-gradient(145deg, #141414, #0c0c0c)',
-              border: '1px solid rgba(201,168,76,0.15)',
-              display: 'flex', alignItems: 'center', justifyContent: 'center',
-              overflow: 'hidden'
-            }}>
-              {/* Gold shimmer top */}
-              <div style={{ position: 'absolute', top: 0, left: '20%', right: '20%', height: '1px', background: 'linear-gradient(90deg,transparent,#c9a84c,transparent)' }} />
- 
-              {/* Animated SVG — cooking pot with steam */}
-              <svg width="110" height="110" viewBox="0 0 110 110" fill="none" xmlns="http://www.w3.org/2000/svg">
- 
-                {/* Steam lines — animated */}
-                <line x1="38" y1="28" x2="38" y2="12" stroke="#c9a84c" strokeWidth="1.5" strokeLinecap="round" strokeOpacity="0.6">
-                  <animate attributeName="y1" values="28;22;28" dur="2s" repeatCount="indefinite" />
-                  <animate attributeName="y2" values="12;6;12" dur="2s" repeatCount="indefinite" />
-                  <animate attributeName="opacity" values="0.6;0.1;0.6" dur="2s" repeatCount="indefinite" />
-                </line>
-                <line x1="55" y1="22" x2="55" y2="6" stroke="#c9a84c" strokeWidth="1.5" strokeLinecap="round" strokeOpacity="0.8">
-                  <animate attributeName="y1" values="22;15;22" dur="2.3s" begin="0.4s" repeatCount="indefinite" />
-                  <animate attributeName="y2" values="6;-1;6" dur="2.3s" begin="0.4s" repeatCount="indefinite" />
-                  <animate attributeName="opacity" values="0.8;0.1;0.8" dur="2.3s" begin="0.4s" repeatCount="indefinite" />
-                </line>
-                <line x1="72" y1="28" x2="72" y2="12" stroke="#c9a84c" strokeWidth="1.5" strokeLinecap="round" strokeOpacity="0.6">
-                  <animate attributeName="y1" values="28;22;28" dur="1.8s" begin="0.8s" repeatCount="indefinite" />
-                  <animate attributeName="y2" values="12;6;12" dur="1.8s" begin="0.8s" repeatCount="indefinite" />
-                  <animate attributeName="opacity" values="0.6;0.1;0.6" dur="1.8s" begin="0.8s" repeatCount="indefinite" />
-                </line>
- 
-                {/* Pot lid */}
-                <ellipse cx="55" cy="38" rx="28" ry="8" fill="#1a1a1a" stroke="#c9a84c" strokeWidth="1.2">
-                  <animate attributeName="cy" values="38;36;38" dur="1.6s" repeatCount="indefinite" />
-                </ellipse>
-                {/* Lid handle */}
-                <rect x="49" y="31" width="12" height="6" rx="3" fill="#1a1a1a" stroke="#c9a84c" strokeWidth="1">
-                  <animate attributeName="y" values="31;29;31" dur="1.6s" repeatCount="indefinite" />
-                </rect>
- 
-                {/* Pot body */}
-                <rect x="24" y="44" width="62" height="38" rx="8"
-                  fill="#141414" stroke="rgba(201,168,76,0.5)" strokeWidth="1.2"
-                />
- 
-                {/* Pot liquid — bubbling fill */}
-                <rect x="26" y="52" width="58" height="28" rx="5" fill="rgba(201,168,76,0.08)">
-                  <animate attributeName="height" values="28;30;28" dur="1.6s" repeatCount="indefinite" />
-                  <animate attributeName="y" values="52;50;52" dur="1.6s" repeatCount="indefinite" />
-                </rect>
- 
-                {/* Bubble dots inside pot */}
-                {[[40,64],[55,60],[68,66],[48,70]].map(([cx,cy],i) => (
-                  <circle key={i} cx={cx} cy={cy} r="2" fill="rgba(201,168,76,0.4)">
-                    <animate attributeName="cy" values={`${cy};${cy - 6};${cy}`} dur="1.4s" begin={`${i * 0.35}s`} repeatCount="indefinite" />
-                    <animate attributeName="opacity" values="0.4;0.1;0.4" dur="1.4s" begin={`${i * 0.35}s`} repeatCount="indefinite" />
-                    <animate attributeName="r" values="2;1;2" dur="1.4s" begin={`${i * 0.35}s`} repeatCount="indefinite" />
-                  </circle>
-                ))}
- 
-                {/* Pot handles */}
-                <path d="M24 52 Q14 52 14 60 Q14 68 24 68" stroke="rgba(201,168,76,0.4)" strokeWidth="1.5" fill="none" strokeLinecap="round"/>
-                <path d="M86 52 Q96 52 96 60 Q96 68 86 68" stroke="rgba(201,168,76,0.4)" strokeWidth="1.5" fill="none" strokeLinecap="round"/>
- 
-                {/* Stove grate */}
-                <rect x="18" y="82" width="74" height="6" rx="3"
-                  fill="#111" stroke="rgba(255,255,255,0.06)" strokeWidth="1"
-                />
-                {/* Grate lines */}
-                {[30,42,55,68,80].map((x,i) => (
-                  <line key={i} x1={x} y1="82" x2={x} y2="88"
-                    stroke="rgba(255,255,255,0.08)" strokeWidth="1"
-                  />
-                ))}
-                {/* Flame glow under pot */}
-                <ellipse cx="55" cy="85" rx="20" ry="4" fill="rgba(201,168,76,0.08)">
-                  <animate attributeName="rx" values="20;24;20" dur="1.2s" repeatCount="indefinite" />
-                  <animate attributeName="opacity" values="0.08;0.18;0.08" dur="1.2s" repeatCount="indefinite" />
-                </ellipse>
- 
-              </svg>
-            </div>
- 
-            {/* Status dot pulse top-right */}
-            <div style={{ position: 'absolute', top: '8px', right: '8px' }}>
-              <motion.div
-                animate={{ scale: [1, 1.5, 1], opacity: [1, 0.3, 1] }}
-                transition={{ repeat: Infinity, duration: 1.6 }}
-                style={{ width: '10px', height: '10px', borderRadius: '50%', background: '#c9a84c', boxShadow: '0 0 8px rgba(201,168,76,0.6)' }}
-              />
-            </div>
-          </div>
- 
-          {/* ── HEADLINE ── */}
-          <motion.div className="px-done"
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.4 }}
-          >
-            <div style={{ fontSize: '0.52rem', color: 'rgba(201,168,76,0.45)', fontWeight: '900', letterSpacing: '4px', textTransform: 'uppercase', marginBottom: '10px' }}>
-              {language === 'mr' ? 'ऑर्डर पाठवली गेली!' : 'Order Confirmed!'}
-            </div>
-            <h1 style={{ fontSize: '1.7rem', fontWeight: '900', color: '#fff', letterSpacing: '-0.6px', lineHeight: 1.15, marginBottom: '8px' }}>
-              {language === 'mr' ? 'किचनमध्ये जात आहे' : 'Heading to the Kitchen'}
-            </h1>
-            <p style={{ fontSize: '0.72rem', color: 'rgba(255,255,255,0.52)', lineHeight: 1.7, fontWeight: '500', maxWidth: '280px', margin: '0 auto' }}>
-              {language === 'mr'
-                ? 'तुमची ऑर्डर आमच्या शेफकडे गेली आहे. थोड्याच वेळात तयार होईल!'
-                : "Your order is with our chef. We'll keep you updated every step of the way."}
-            </p>
-          </motion.div>
+      {/* ── CONTENT (compact) ── */}
+      <div className="oc-wrap" style={{ position: 'relative', zIndex: 1 }}>
+
+        {/* Animated kitchen badge */}
+        <div className="oc-badge" aria-hidden="true">
+          <motion.i className="oc-halo" animate={{ scale: [1, 1.12, 1], opacity: [0.5, 0.9, 0.5] }} transition={{ repeat: Infinity, duration: 2.8, ease: 'easeInOut' }} />
+          <svg width="64" height="64" viewBox="0 0 110 110" fill="none">
+            {[38, 55, 72].map((x, i) => (
+              <line key={x} x1={x} y1="26" x2={x} y2="10" stroke="#d3bfa2" strokeWidth="2.4" strokeLinecap="round">
+                <animate attributeName="opacity" values="0.7;0.1;0.7" dur={`${1.8 + i * 0.3}s`} begin={`${i * 0.35}s`} repeatCount="indefinite" />
+                <animate attributeName="y2" values="10;2;10" dur={`${1.8 + i * 0.3}s`} begin={`${i * 0.35}s`} repeatCount="indefinite" />
+              </line>
+            ))}
+            <ellipse cx="55" cy="38" rx="28" ry="8" fill="#1a1a1a" stroke="#d3bfa2" strokeWidth="2" />
+            <rect x="24" y="44" width="62" height="38" rx="9" fill="#141414" stroke="rgba(211,191,162,.6)" strokeWidth="2" />
+            <path d="M24 52 Q12 52 12 61 Q12 70 24 70 M86 52 Q98 52 98 61 Q98 70 86 70" stroke="rgba(211,191,162,.45)" strokeWidth="2.4" fill="none" strokeLinecap="round" />
+            <rect x="18" y="84" width="74" height="6" rx="3" fill="#111" stroke="rgba(255,255,255,.1)" />
+          </svg>
+          <b className="oc-check"><CheckCircle2 size={16} strokeWidth={2.4} /></b>
         </div>
- 
-        {/* ── LIVE PIPELINE — 3 steps ── */}
-        <motion.div
-          initial={{ opacity: 0, y: 24 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.6 }}
-          style={{
-            background: '#0f0f0f',
-            border: '1px solid rgba(211,191,162,0.1)',
-            borderRadius: '20px', overflow: 'hidden',
-            marginBottom: '16px', position: 'relative'
-          }}
-        >
-          <div style={{ position: 'absolute', top: 0, left: '15%', right: '15%', height: '1px', background: 'linear-gradient(90deg,transparent,rgba(201,168,76,0.4),transparent)' }} />
- 
-          {/* Steps row */}
-          <div style={{ padding: '22px 20px 16px', position: 'relative' }}>
- 
-            {/* Connecting track */}
-            <div style={{ position: 'absolute', top: '40px', left: '15%', right: '15%', height: '1px', background: 'rgba(255,255,255,0.05)' }} />
-            {/* Animated fill */}
-            <motion.div
-              initial={{ width: '5%' }}
-              animate={{ width: '25%' }}
-              transition={{ delay: 0.8, duration: 1.4, ease: 'easeOut' }}
-              style={{ position: 'absolute', top: '40px', left: '15%', height: '1px', background: 'linear-gradient(90deg,#c9a84c,rgba(201,168,76,0.3))' }}
-            />
- 
-            <div style={{ display: 'flex', justifyContent: 'space-between', position: 'relative', zIndex: 1 }}>
-              {[
-                { icon: <CheckCircle2 size={18} color="#c9a84c" strokeWidth={2} />, label: language === 'mr' ? 'ऑर्डर\nमिळाली' : 'Order\nReceived', done: true },
-                { icon: <motion.div animate={{ scale: [1, 1.15, 1] }} transition={{ repeat: Infinity, duration: 1.6 }}><Flame size={18} color="rgba(201,168,76,0.5)" strokeWidth={1.5} /></motion.div>, label: language === 'mr' ? 'किचनमध्ये\nबनत आहे' : 'In the\nKitchen', active: true },
-                { icon: <Utensils size={18} color="rgba(255,255,255,0.12)" strokeWidth={1.5} />, label: language === 'mr' ? 'सर्व्ह\nकरणार' : 'Ready to\nServe', done: false },
-              ].map((step, i) => (
-                <div key={i} style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '8px' }}>
-                  <div className="px-node" style={{
-                    width: '38px', height: '38px', borderRadius: '11px',
-                    background: step.done ? 'rgba(201,168,76,0.12)' : step.active ? 'rgba(201,168,76,0.06)' : 'rgba(255,255,255,0.03)',
-                    border: `1px solid ${step.done ? 'rgba(201,168,76,0.35)' : step.active ? 'rgba(201,168,76,0.2)' : 'rgba(255,255,255,0.06)'}`,
-                    display: 'flex', alignItems: 'center', justifyContent: 'center'
-                  }}>
-                    {step.icon}
-                  </div>
-                  <div style={{
-                    fontSize: '0.54rem', fontWeight: '700', textAlign: 'center', lineHeight: 1.4,
-                    color: step.done ? '#d3bfa2' : step.active ? 'rgba(201,168,76,0.6)' : 'rgba(255,255,255,0.15)',
-                    whiteSpace: 'pre-line'
-                  }}>
-                    {step.label}
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
- 
-          {/* Est time strip */}
-          <div style={{
-            padding: '12px 20px',
-            background: 'rgba(201,168,76,0.04)',
-            borderTop: '1px solid rgba(201,168,76,0.08)',
-            display: 'flex', alignItems: 'center', justifyContent: 'space-between'
-          }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <Timer size={13} color="rgba(201,168,76,0.45)" strokeWidth={1.5} />
-              <span style={{ fontSize: '0.65rem', color: 'rgba(255,255,255,0.52)', fontWeight: '600' }}>
-                {language === 'mr' ? 'अंदाजे तयारीची वेळ' : 'Estimated prep time'}
-              </span>
-            </div>
-            <span style={{ fontSize: '0.78rem', fontWeight: '900', color: '#d3bfa2', fontFamily: 'monospace' }}>
-              15–25 min
-            </span>
+
+        <motion.div className="oc-head" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.25 }}>
+          <small>{language === 'mr' ? 'ऑर्डर पाठवली गेली' : 'Order confirmed'}</small>
+          <h1>{language === 'mr' ? 'किचनमध्ये जात आहे' : 'Heading to the kitchen'}</h1>
+          <p>{language === 'mr' ? 'तुमची ऑर्डर आमच्या शेफकडे गेली आहे. थोड्याच वेळात तयार होईल!' : "Your order is with our chef. We'll keep you updated at every step."}</p>
+        </motion.div>
+
+        {/* Progress + prep time in one card */}
+        <motion.div className="oc-card" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.4 }}>
+          <ol className="ot-steps">
+            {[
+              { icon: <CheckCircle2 size={14} strokeWidth={2} />, label: language === 'mr' ? 'ऑर्डर मिळाली' : 'Order received', cls: 'done' },
+              { icon: <Flame size={14} strokeWidth={1.8} />, label: language === 'mr' ? 'किचनमध्ये' : 'In the kitchen', cls: 'now live' },
+              { icon: <Utensils size={14} strokeWidth={1.8} />, label: language === 'mr' ? 'सर्व्ह करणार' : 'Ready to serve', cls: '' }
+            ].map((st, i) => (
+              <li key={i} className={st.cls}><span className="ot-dot">{st.icon}</span><span className="ot-sl">{st.label}</span></li>
+            ))}
+          </ol>
+          <div className="oc-prep">
+            <span><Timer size={13} strokeWidth={1.7} />{language === 'mr' ? 'अंदाजे तयारीची वेळ' : 'Estimated prep time'}</span>
+            <b>{orderEta?.etaSeconds != null ? etaLabel(orderEta, etaNow, language) : (language === 'mr' ? 'साधारण १५–२५ मि.' : 'Typically 15–25 min')}</b>
           </div>
         </motion.div>
- 
+
         <WaitTip language={language} />
-        {/* ── TABLE + ORDER COUNT ── */}
-        <motion.div
-          initial={{ opacity: 0, y: 16 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.8 }}
-          style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px', marginBottom: '24px' }}
-        >
-          {[
-            { icon: <MapPin size={14} color="rgba(201,168,76,0.5)" strokeWidth={1.5} />, label: language === 'mr' ? 'टेबल' : 'Your Table', val: tableNumber },
-            { icon: <ReceiptText size={14} color="rgba(201,168,76,0.5)" strokeWidth={1.5} />, label: language === 'mr' ? 'ऑर्डर' : 'Round', val: `#${Object.keys(liveOrderStatuses).length}` },
-          ].map((s, i) => (
-            <div key={i} style={{
-              background: '#0c0c0c', border: '1px solid rgba(211,191,162,0.07)',
-              borderRadius: '13px', padding: '14px 16px',
-              display: 'flex', alignItems: 'center', gap: '10px'
-            }}>
-              {s.icon}
-              <div>
-                <div style={{ fontSize: '0.48rem', color: 'rgba(211,191,162,0.62)', fontWeight: '900', letterSpacing: '1.5px', textTransform: 'uppercase', marginBottom: '3px' }}>
-                  {s.label}
-                </div>
-                <div style={{ fontSize: '0.92rem', fontWeight: '900', color: '#d3bfa2', fontFamily: 'monospace' }}>
-                  {s.val}
-                </div>
-              </div>
-            </div>
-          ))}
+
+        {/* Table + round */}
+        <motion.div className="oc-meta" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.55 }}>
+          <div><MapPin size={14} strokeWidth={1.7} /><span><small>{language === 'mr' ? 'टेबल' : 'Your table'}</small><b>{tableNumber}</b></span></div>
+          <div><ReceiptText size={14} strokeWidth={1.7} /><span><small>{language === 'mr' ? 'फेरी' : 'Round'}</small><b>#{Object.keys(liveOrderStatuses).length}</b></span></div>
         </motion.div>
- 
+
         {/* ── DISMISS BUTTON ── */}
         <motion.div
           initial={{ opacity: 0 }}
@@ -8066,20 +7488,20 @@ if (qrCheck === 'unverified') {
         >
           {canModifyOrder && (
             <button type="button" onClick={startModifyOrder}
-              style={{ width: '100%', padding: '14px', marginBottom: '10px', background: 'transparent', border: '1px solid rgba(211,191,162,0.4)', borderRadius: '13px', color: '#d3bfa2', fontWeight: '900', fontSize: '0.78rem', cursor: 'pointer', letterSpacing: '0.4px', textTransform: 'uppercase' }}>
+              style={{ width: '100%', padding: '12px', marginBottom: '8px', background: 'transparent', border: '1px solid rgba(211,191,162,0.4)', borderRadius: '14px', color: '#d3bfa2', fontWeight: '900', fontSize: '0.78rem', cursor: 'pointer', letterSpacing: '0.4px', textTransform: 'uppercase' }}>
               {language === 'mr' ? 'ऑर्डर बदला' : 'Modify order'} · {modifyClock}
             </button>
           )}
           <button type="button"
             onClick={() => setOrderPlacedScreen(false)}
             style={{
-              width: '100%', padding: '16px',
+              width: '100%', padding: '14px',
               background: 'linear-gradient(135deg,#d3bfa2,#bda88a)',
-              border: 'none', borderRadius: '13px',
-              color: '#0c0c0c', fontWeight: '900', fontSize: '0.86rem',
+              border: 'none', borderRadius: '14px',
+              color: '#0c0c0c', fontWeight: '900', fontSize: '0.84rem',
               cursor: 'pointer', letterSpacing: '0.5px', textTransform: 'uppercase',
               display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '9px',
-              boxShadow: '0 8px 28px rgba(211,191,162,0.15)', marginBottom: '12px'
+              boxShadow: '0 8px 28px rgba(211,191,162,0.15)', marginBottom: '8px'
             }}
           >
             <Utensils size={15} strokeWidth={2.5} />

@@ -74,7 +74,7 @@ export default function DishVisual({ item, catName, chefLabel, children, eager =
       <i className="dv-shade" />
       {chefLabel && <span className="dv-chef"><Sparkles size={10} aria-hidden="true" />{chefLabel}</span>}
       {item.spicylevel === 'high' && <span className="dv-heat" aria-hidden="true"><Flame size={12} /></span>}
-      <span className="dv-3d" aria-hidden="true"><Box size={11} strokeWidth={2.2} />3D</span>
+      {item.modelUrl ? <span className="dv-3d" aria-hidden="true"><Box size={11} strokeWidth={2.2} />3D</span> : null}
       {children}
     </div>
   );
@@ -119,6 +119,20 @@ export function ServesTag({ n, language }) {
     <span className="px-serves">
       <Users size={12} strokeWidth={2} aria-hidden="true" />
       {language === 'mr' ? `${n} जण` : `Serves ${n}`}
+    </span>
+  );
+}
+
+/** Spice level next to the "serves" count: 1–3 flames, filled up to the level. Renders nothing when the dish has no spice level. */
+export function SpiceTag({ level, language }) {
+  const lv = String(level || '').toLowerCase();
+  const n = lv === 'low' ? 1 : lv === 'medium' ? 2 : lv === 'high' ? 3 : 0;
+  if (!n) return null;
+  const names = language === 'mr' ? { 1: 'कमी तिखट', 2: 'मध्यम तिखट', 3: 'जास्त तिखट' } : { 1: 'Mild', 2: 'Medium', 3: 'Hot' };
+  return (
+    <span className={`px-spice s${n}`} title={names[n]} aria-label={names[n]}>
+      <span className="px-spice-f" aria-hidden="true">{[1, 2, 3].map(i => <Flame key={i} size={11} strokeWidth={2.2} className={i <= n ? 'on' : ''} />)}</span>
+      <span className="px-spice-l">{names[n]}</span>
     </span>
   );
 }
