@@ -10,7 +10,9 @@ import { API_BASE_URL, SOCKET_BASE_URL } from '../../../shared/lib/apiBase.js';
 import { buildUpiLink, appsFor, formatUpiAmount } from '../upi.js';
 import { recordActivity, updateActivityStatus } from '../../../shared/lib/guestHistory.js';
 import { getLoc, setLoc, getAddrs, saveAddr, removeAddr, getCust, setCust, getHistory, addHistory, getCart, setCart, money, newId } from './deliveryStore.js';
+import DeliveryReceipt from './DeliveryReceipt.jsx';
 import './delivery.css';
+import { fmtMin } from '../../../shared/lib/ist.js';
 
 const http = axios.create({ baseURL: `${API_BASE_URL}/delivery`, timeout: 15000 });
 export const errText = (e) => e?.response?.data?.error || (e?.code === 'ERR_NETWORK' ? 'No internet. Check your connection.' : 'Something went wrong. Try again.');
@@ -104,7 +106,7 @@ function Browse() {
       <section className="dl-hero0">
         <small>Delivered to your door</small>
         <h1>What are you craving today?</h1>
-        <button type="button" className="dl-locpill" onClick={() => setSheet(true)}><MapPin size={17} /><span>{loc ? (loc.label || 'Pinned location') : 'Set your delivery location'}</span><em>{loc ? 'Change' : 'Set'}</em></button>
+        <button type="button" className="dl-locpill" onClick={() => setSheet(true)}><MapPin size={17} /><span>{loc ? (loc.label || 'Pinned location') : 'Set delivery location'}</span><em>{loc ? 'Change' : 'Set'}</em></button>
       </section>
       {hist.length > 0 && <section className="dl-sec"><h3>Your recent orders</h3>{hist.map((h) => (
         <button key={h.code + h.tenantId} className="dl-hist" onClick={() => nav(`/delivery/track/${h.code}?tenantId=${encodeURIComponent(h.tenantId)}&token=${encodeURIComponent(h.token)}`)}><Package size={16} /><span><b>{h.name}</b><small>#{h.code} · {money(h.total)}</small></span><ChevronRight size={16} /></button>))}</section>}
@@ -281,7 +283,7 @@ export function Bill({ quote, err, needLoc }) {
       {quote.packaging > 0 && <div><span>Packaging</span><b>{money(quote.packaging)}</b></div>}
       <div><span>Taxes</span><b>{money(quote.tax)}</b></div>
       <div className="tot"><span>To pay</span><b>{money(quote.grandTotal)}</b></div>
-      {quote.etaMin != null && <p className="dl-eta"><Clock size={13} /> Estimated {quote.etaMin} min</p>}
+      {quote.etaMin != null && <p className="dl-eta"><Clock size={13} /> Estimated {fmtMin(quote.etaMin)}</p>}
       {!quote.deliverable && <p className="dl-warn"><AlertTriangle size={14} /> {needLoc ? 'Set your delivery location to see the fee.' : quote.reason}</p>}
     </div>
   );
@@ -331,7 +333,7 @@ function Track({ code }) {
     <>
       <Top title={`Order #${o.code}`} sub={o.restaurant} onBack={() => nav('/delivery')} />
       <section className={`dl-hero${closed ? ' bad' : ''}`}><b>{headline}</b>
-        {['placed', 'accepted', 'assigned'].includes(o.status) && o.etaMin != null && <small><Clock size={13} /> Usually about {o.etaMin} min from when it is accepted</small>}
+        {['placed', 'accepted', 'assigned'].includes(o.status) && o.etaMin != null && <small><Clock size={13} /> Usually about {fmtMin(o.etaMin)} from when it is accepted</small>}
         {closed && o.reason ? <small>{o.reason}</small> : null}</section>
       {!closed && <ol className="dl-steps">{STEPS.map(([k, l, I], i) => <li key={k} className={i < idx ? 'done' : i === idx ? 'now' : ''}><span><I size={15} /></span><em>{l}</em></li>)}</ol>}
       {o.status === 'picked_up' && o.otp && <section className="dl-otp"><small>Handover code</small><b>{o.otp}</b><p>Tell this code to the rider only when they reach your door.</p></section>}
@@ -340,13 +342,7 @@ function Track({ code }) {
       {needUpi && <UpiNow o={o} utr={utr} setUtr={setUtr} onClaim={claim} busy={busy} />}
       {o.payment.status === 'claimed' && !closed && <div className="dl-banner soft"><CheckCircle2 size={15} /> You told us you paid. The restaurant will confirm it.</div>}
       {err && <div className="dl-err" role="alert">{err}</div>}
-      <section className="dl-sec"><h3>Order details</h3>
-        {o.items.map((i, k) => <div key={k} className="dl-li"><span>{i.quantity}× {i.name}</span><b>{money(i.subtotal)}</b></div>)}
-        <div className="dl-li"><span>Delivery + packaging</span><b>{money((o.money.deliveryFee || 0) + (o.money.packaging || 0))}</b></div>
-        <div className="dl-li"><span>Taxes</span><b>{money(o.money.tax)}</b></div>
-        <div className="dl-li tot"><span>Total · {o.payment.method === 'cod' ? 'Cash on delivery' : o.payment.method === 'upi_delivery' ? 'UPI on delivery' : 'UPI'} {o.payment.status === 'paid' ? '(paid)' : ''}</span><b>{money(o.money.grandTotal)}</b></div>
-        <p className="dl-hint"><MapPin size={12} /> {o.address.line}{o.address.landmark ? ` · ${o.address.landmark}` : ''}</p>
-      </section>
+      <DeliveryReceipt o={o} />
       <div className="dl-foot">
         {o.status === 'placed' && <button className="dl-ghost" disabled={busy} onClick={cancel}>Cancel order</button>}
         {o.restaurantPhone && !['delivered'].includes(o.status) && <a className="dl-ghost" href={`tel:${o.restaurantPhone}`}><Phone size={15} /> Call restaurant</a>}
@@ -417,7 +413,7 @@ function LiveMap({ origin, dest, rider, riderName, online }) {
       <div className="dl-rmeta">
         {rider ? <>
           <span className={`dl-live${stale ? ' stale' : ''}`}><Radio size={12} /> {stale ? 'Signal weak' : 'Live'}</span>
-          <b>{info ? `Arriving in about ${Math.max(1, Math.round(info.min))} min` : `${riderName || 'Your rider'} is on the way`}</b>
+          <b>{info ? `Arriving in about ${fmtMin(Math.max(1, Math.round(info.min)))}` : `${riderName || 'Your rider'} is on the way`}</b>
           <small>{info ? `${info.km < 1 ? `${Math.round(info.km * 1000)} m` : `${info.km.toFixed(1)} km`} away` : ''}{ago != null ? `${info ? ' · ' : ''}updated ${ago < 10 ? 'just now' : ago < 90 ? `${ago}s ago` : `${Math.round(ago / 60)} min ago`}` : ''}</small>
         </> : <>
           <span className={`dl-live${online ? '' : ' stale'}`}><Radio size={12} /> {online ? 'Live updates on' : 'Reconnecting…'}</span>

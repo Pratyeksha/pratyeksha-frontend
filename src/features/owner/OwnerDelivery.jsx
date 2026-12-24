@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { RiderPayroll } from './RiderPayroll.jsx';
+import { fmtMin } from '../../shared/lib/ist.js';
 
 const GOLD = '#d3bfa2';
 const inp = { padding: '10px 12px', borderRadius: 10, border: '1px solid rgba(255,255,255,0.18)', background: 'rgba(0,0,0,0.25)', color: 'inherit', fontSize: 13, minWidth: 0, width: '100%', boxSizing: 'border-box' };
@@ -198,7 +199,7 @@ export default function OwnerDelivery({ api, tenantId, ChartCard, StatBlock }) {
               <StatBlock label="Delivered" value={String(rep.totals.delivered)} />
               <StatBlock label="Revenue" value={money(rep.totals.revenue)} />
               <StatBlock label="Delivery fees" value={money(rep.totals.deliveryFees)} />
-              <StatBlock label="Avg time" value={rep.totals.avgMinutes == null ? '—' : `${rep.totals.avgMinutes} min`} />
+              <StatBlock label="Avg time" value={rep.totals.avgMinutes == null ? '—' : fmtMin(rep.totals.avgMinutes)} />
               <StatBlock label="Avg distance" value={rep.totals.avgKm == null ? '—' : `${rep.totals.avgKm} km`} />
               <StatBlock label="Cancelled / failed" value={`${rep.totals.cancelled} / ${rep.totals.failed}`} tone={rep.totals.failed ? 'warning' : undefined} />
               <StatBlock label="Cash collected" value={money(rep.totals.codCollected)} />

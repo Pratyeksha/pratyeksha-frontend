@@ -8,6 +8,7 @@ import React, { useMemo, useState, useEffect, useCallback } from 'react';
 import { motion as Motion, AnimatePresence, LayoutGroup, useReducedMotion } from 'motion/react';
 import { AlertTriangle, Bell, Info, CheckCheck, Megaphone, BellOff, Inbox, ChevronDown, SlidersHorizontal } from 'lucide-react';
 import { BkDonut, BkColumns, BkHBars } from './ownerCharts.jsx';
+import { fmtMin } from '../../shared/lib/ist.js';
 
 const GOLD = '#d3bfa2';
 const SEV = {
@@ -28,9 +29,8 @@ const dayLabel = (ms, now) => {
 const ago = (ms, now) => {
   const m = Math.max(0, Math.round((now - ms) / 60000));
   if (m < 1) return 'just now';
-  if (m < 60) return `${m} min ago`;
-  const h = Math.round(m / 60);
-  if (h < 24) return `${h} h ago`;
+  if (m <= 60) return `${m} min ago`;
+  if (m < 1440) return `${fmtMin(m)} ago`;
   return new Date(ms).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit', timeZone: IST });
 };
 const clock = (ms) => new Date(ms).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short', timeZone: IST });

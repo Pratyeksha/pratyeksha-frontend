@@ -1,6 +1,7 @@
 import NotifyPrompt from './NotifyPrompt.jsx';
 import ProductGuide from '../../shared/guide/ProductGuide.jsx';
 import React, { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { istHour } from '../../shared/lib/ist.js';
 import axios from 'axios';
 import {
   Coffee, UtensilsCrossed, Languages, Search,  ChevronRight, MapPin, Wifi, Sparkles, X, Tag,
@@ -1837,7 +1838,7 @@ export default function CustomerHome() {
     openTenant(filtered[Math.floor(Math.random() * filtered.length)], 'surprise');
   };
 
-  const hour = new Date().getHours();
+  const hour = istHour();
   const greeting = hour < 12 ? tr.morning : hour < 17 ? tr.afternoon : tr.evening;
   const greetingLine = guestName ? `${greeting}, ${guestName}` : greeting;
   const visible = filtered.slice(0, limit);

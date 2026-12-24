@@ -41,6 +41,8 @@ import { BrandLoader } from './shared/ui/PremiumUI.jsx'
 import { loaderMessageFor } from './shared/lib/loaderMessages.js'
 import { SubscriptionGate, installSubscriptionInterceptor } from './features/auth/SubscriptionGate.jsx'
 import { installRequestOptimizer } from './shared/lib/requestOptimizer.js'
+import { installIST } from './shared/lib/ist.js'
+installIST()
 import PlatformNotice from './features/auth/PlatformNotice.jsx'
 import './shared/ui/premium-polish.css'
 import { installErrorReporter } from './shared/lib/errorReporter.js'

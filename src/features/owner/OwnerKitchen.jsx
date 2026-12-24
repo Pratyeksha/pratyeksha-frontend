@@ -8,6 +8,7 @@ import React, { useMemo, useState } from 'react';
 import { motion as Motion, AnimatePresence, LayoutGroup, useReducedMotion } from 'motion/react';
 import { Timer, ChefHat, PackageX, CheckCircle2, ArrowDownRight, ArrowUpRight, Flame, ChevronDown } from 'lucide-react';
 import { BkGauge, BkColumns } from './ownerCharts.jsx';
+import { fmtMin } from '../../shared/lib/ist.js';
 
 const GOLD = '#d3bfa2';
 const AMBER = 'rgba(226,154,88,0.95)';
@@ -91,12 +92,12 @@ const CSS = `
 const AgeRing = ({ minutes, color, reduce }) => {
   const r = 15; const pct = Math.min(1, Math.max(0.04, minutes / SLA_MAX));
   return (
-    <div className="pxk-ring" role="img" aria-label={`${minutes} minutes open`}>
+    <div className="pxk-ring" role="img" aria-label={`${fmtMin(minutes)} open`}>
       <svg width="38" height="38" viewBox="0 0 38 38" aria-hidden="true">
         <circle cx="19" cy="19" r={r} fill="none" stroke="rgba(255,255,255,.1)" strokeWidth="4" />
         <Motion.circle cx="19" cy="19" r={r} fill="none" stroke={color} strokeWidth="4" strokeLinecap="round" initial={{ pathLength: reduce ? pct : 0 }} animate={{ pathLength: pct }} transition={{ duration: reduce ? 0 : 0.9, ease: [0.85, 0, 0.15, 1] }} />
       </svg>
-      <b>{minutes}</b>
+      <b>{minutes > 60 ? `${Math.floor(minutes / 60)}h${minutes % 60 ? ` ${minutes % 60}` : ''}` : minutes}</b>
     </div>
   );
 };

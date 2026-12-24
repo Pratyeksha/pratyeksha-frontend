@@ -33,6 +33,7 @@ import {
   Volume2, VolumeX, Bike, Check, ArrowUpDown, ChevronDown, Settings, Maximize, Minimize, Siren,
 } from 'lucide-react';
 import SpoonForkIcon from '../../shared/ui/SpoonForkIcon.jsx';
+import { fmtMin } from '../../shared/lib/ist.js';
 const BellRing = SpoonForkIcon; // crossed spoon & fork instead of the bell
 
 const BASE_URL = API_BASE_URL;
@@ -365,7 +366,7 @@ const buildModSpeech = (who, m, fallbackNote) => {
 };
 
 // "just now" / "3 min ago" / "1h 05m ago" (computed once when a list opens, never ticking)
-const fmtAgo = ms => { const m = Math.max(0, Math.round((Date.now() - (ms || Date.now())) / 60000)); return m < 1 ? 'just now' : m < 60 ? `${m} min ago` : `${Math.floor(m / 60)}h ${pad2(m % 60)}m ago`; };
+const fmtAgo = ms => { const m = Math.max(0, Math.round((Date.now() - (ms || Date.now())) / 60000)); return m < 1 ? 'just now' : `${fmtMin(m)} ago`; };
 // Numbers shown to cooks: 1000 -> "1000", 0.5 -> "0.5", 1093.5 -> "1093.5" would break a narrow badge, so counts are capped and rounded.
 const fmtQty = q => {
   const n = Number(q);
@@ -1701,9 +1702,9 @@ const KitchenViewInner = () => {
     const mins = Math.round(lateSec / 60);
     const names = list.slice(0, 4);
     const more = list.length - names.length;
-    pushToast({ kind: 'late', title: `OVERDUE · ${names.map(shortLabel).join(', ')}${more > 0 ? ` +${more}` : ''}`, body: `Waiting over ${mins} minutes. Please check.` });
+    pushToast({ kind: 'late', title: `OVERDUE · ${names.map(shortLabel).join(', ')}${more > 0 ? ` +${more}` : ''}`, body: `Waiting over ${fmtMin(mins)}. Please check.` });
     if (p.chime) playAlertSound('expiry');
-    later(() => announce(`Overdue. ${names.map(spokenWho).join(', ')}${more > 0 ? ` and ${more} more` : ''}. Waiting over ${mins} minutes.`), p.chime ? 1300 : 0);
+    later(() => announce(`Overdue. ${names.map(spokenWho).join(', ')}${more > 0 ? ` and ${more} more` : ''}. Waiting over ${fmtMin(mins)}.`), p.chime ? 1300 : 0);
   };
   useEffect(() => {
     lateSeededRef.current = false;
@@ -2215,7 +2216,7 @@ const KitchenViewInner = () => {
               )}
               {lateIds.size > 0 && (
                 <button type="button" className={`kx-latebtn${showLateOnly ? ' on' : ''}`} aria-pressed={showLateOnly} onClick={() => setShowLateOnly(v => !v)}
-                  title={showLateOnly ? 'Show all tickets' : `Show only tickets older than ${Math.round(display.lateSec / 60)} minutes`}>
+                  title={showLateOnly ? 'Show all tickets' : `Show only tickets older than ${fmtMin(Math.round(display.lateSec / 60))}`}>
                   <Siren size={13} /> <span className="lbl">{showLateOnly ? 'Showing late' : 'Late'}</span> <b>{lateIds.size}</b>
                 </button>
               )}
@@ -2707,7 +2708,7 @@ const ItemTimer = React.memo(function ItemTimer({ startMs, expectedSec }) {
     return kxClock.subscribe(paint);
   }, [startMs, slowAt]);
   return (
-    <span className="kx-tm" ref={root} title={expectedSec > 0 ? `Usually about ${Math.max(1, Math.round(expectedSec / 60))} min` : undefined}>
+    <span className="kx-tm" ref={root} title={expectedSec > 0 ? `Usually about ${fmtMin(Math.max(1, Math.round(expectedSec / 60)))}` : undefined}>
       <Timer size={10} /><span ref={txt} />
     </span>
   );

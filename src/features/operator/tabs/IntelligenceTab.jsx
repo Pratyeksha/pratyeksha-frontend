@@ -2,6 +2,7 @@
 import { motion } from 'motion/react';
 import { Puzzle, Repeat, XCircle, Package, ShoppingBag, Trash2, AlertTriangle, Users, Clock, UserCheck, ClipboardCheck, Hourglass, User, Award, Smartphone, ReceiptText, Activity, Zap, Globe, TrendingDown, ChefHat, Percent, Layers, Calendar, Truck, TrendingUp, Sparkles, CalendarClock, AlertOctagon, Flame, TableProperties, Wallet, Star, PackageCheck, CreditCard, Lightbulb } from 'lucide-react';
 import { BellRing, OpBars, OpDonut, OpGauge, OpVisualGrid, styles } from '../operatorShared.jsx';
+import { fmtMin } from '../../../shared/lib/ist.js';
 
 export default function IntelligenceTab({
   RecommendationCard, SectionHeader, advancedStats, aggregatorAnalytics, aggregatorConfig, analytics,
@@ -206,7 +207,7 @@ export default function IntelligenceTab({
             id: 'noshow-high', priority: 2, category: 'CUSTOMER EXPERIENCE',
             icon: <UserCheck size={16} />, color: tone.urgent,
             title: `${walked} waitlisted guests never came back`,
-            stat: { value: `${noShowPct}%`, label: `walk-away rate · avg wait ${m.avgWaitMin} min`, bar: noShowPct },
+            stat: { value: `${noShowPct}%`, label: `walk-away rate · avg wait ${fmtMin(m.avgWaitMin)}`, bar: noShowPct },
             tag: m.avgWaitMin > 20 ? `Reduce wait — add small tables for 2-tops` : `Check push notification delivery (${m.notifDeliveredPct}%)`,
           });
         }

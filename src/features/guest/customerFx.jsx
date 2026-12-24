@@ -11,6 +11,7 @@
 // is limited to customer screens (the <html data-customer> flag set in main.jsx), and respects
 // prefers-reduced-motion for every animation. Staff screens (kitchen / operator / owner) are untouched.
 // ─────────────────────────────────────────────────────────────────────────────
+import { istHour } from '../../shared/lib/ist.js';
 import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Bug, Sunrise, Sun, Sunset, MoonStar, ArrowUp, WifiOff, Wifi, Moon, Rows3, RotateCcw, Volume2, VolumeX, Type, SlidersHorizontal, Vibrate, Wind, Minus, Plus, MonitorSmartphone, Trash2 } from 'lucide-react';
@@ -594,8 +595,8 @@ export function CustomerExtras({ lang = 'en', banner = true, topButton = true, t
 
 /** "Good evening" by the guest's clock, one quiet line for the header. */
 export function TimeGreeting({ lang = 'en', style, name = '' }) {
-  const [h, setH] = useState(() => new Date().getHours());
-  useEffect(() => { const id = window.setInterval(() => setH(new Date().getHours()), 300000); return () => window.clearInterval(id); }, []);
+  const [h, setH] = useState(() => istHour());
+  useEffect(() => { const id = window.setInterval(() => setH(istHour()), 300000); return () => window.clearInterval(id); }, []);
   const k = h < 5 ? 'n' : h < 12 ? 'm' : h < 17 ? 'a' : h < 21 ? 'e' : 'n';
   const T = { en: { m: 'Good morning', a: 'Good afternoon', e: 'Good evening', n: 'Late-night cravings?' }, mr: { m: 'शुभ प्रभात', a: 'शुभ दुपार', e: 'शुभ संध्याकाळ', n: 'रात्रीची भूक?' } };
   const Ico = k === 'm' ? Sunrise : k === 'a' ? Sun : k === 'e' ? Sunset : MoonStar;

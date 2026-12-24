@@ -134,3 +134,19 @@ body:has(.rd-app) #root{width:100%;max-width:none;margin:0;padding:0;border:0;te
 .rd-bottom button{border-radius:20px}
 .rd-bottom button.on{color:#14110c;background:linear-gradient(135deg,#e6d6b8,#d3bfa2 45%,#b99f78)}
 .rd-app{padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))}
+
+.rd-brand{gap:8px}
+.rd-brand .rd-logo{display:inline-flex;align-items:center;padding:4px 10px;border-radius:12px;background:#f7f3eb;box-shadow:0 6px 16px rgba(0,0,0,.35)}
+.rd-brand .rd-logo img{display:block;height:26px;width:auto}
+.rd-brand>em{font-style:normal;font-size:.56rem;font-weight:900;letter-spacing:2.4px;text-transform:uppercase;color:#d3bfa2}
+.rd-app .rd-brand .rd-logo{width:auto;height:auto}
+.rd-app .rd-brand .rd-logo img{height:28px!important;width:auto!important;max-width:none!important;object-fit:contain}
+
+/* ── Bug fixes: sign-in heading was dark on dark, button squashed by flex ── */
+.rd-app h1,.rd-app h2,.rd-app h3{color:#f6ecd8}
+.rd-login>*{flex:none}
+.rd-login label{display:flex;flex-direction:column;gap:6px;font-size:.62rem;font-weight:800;letter-spacing:1.6px;text-transform:uppercase;color:rgba(211,191,162,.8)}
+.rd-primary{flex:none;min-height:52px}
+.rd-primary:disabled{opacity:.5;filter:saturate(.6)}
+.rd-app button,.rd-app a.rd-ghost{min-height:44px}
+.rd-bottom button{min-height:48px}

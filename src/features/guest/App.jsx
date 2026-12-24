@@ -5,7 +5,7 @@ import AllergenFilter from './AllergenFilter.jsx';
 import { PerksButton, ReviewPrompt } from './GuestPerks.jsx';
 import { allergenLabel } from '../../shared/lib/allergens.js';
 import React, { useEffect, useState, useRef, useMemo, useCallback } from 'react';
-import DeliveryCheckout from './delivery/DeliveryCheckout.jsx';
+import DeliveryCheckout, { DeliveryClosedCard } from './delivery/DeliveryCheckout.jsx';
 import { recordActivity, updateActivityStatus } from '../../shared/lib/guestHistory.js';
 import axios from 'axios';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -57,6 +57,7 @@ import DietToggle, { SeatedTimer } from './DietToggle.jsx';
 import InvalidQrScreen from './InvalidQrScreen.jsx';
 import StatusPage from '../../shared/ui/StatusPage.jsx';
 import { useBillStatus, BillWaitingScreen, ApprovedBillCard } from './billFlow.jsx';
+import { fmtMin as fmtDur, istHour } from '../../shared/lib/ist.js';
 const BASE_URL = API_BASE_URL;
 const PRATYEKSHAA_LOGO = '/pratyeksha-logo.png';
 
@@ -161,7 +162,7 @@ const etaLabel = (eta, nowMs, lang) => {
   const left = etaLeftSeconds(eta, nowMs);
   if (left === null) return lang === 'mr' ? 'स्वयंपाकघर तयारी करत आहे' : 'Kitchen is preparing';
   if (eta.delayed || left <= 45) return lang === 'mr' ? 'लवकरच तयार' : 'Any moment now';
-  return lang === 'mr' ? `सुमारे ${Math.ceil(left / 60)} मि.` : `About ${Math.ceil(left / 60)} min`;
+  return lang === 'mr' ? `सुमारे ${fmtDur(Math.ceil(left / 60), 'mr')}` : `About ${fmtDur(Math.ceil(left / 60))}`;
 };
 const COMBO_CATEGORY = { categoryId: 'combos', name: 'Combos', name_mr: 'कॉम्बो', displayOrder: -1, isCombos: true };
 const comboToMenuItem = (c) => ({
@@ -561,7 +562,7 @@ useEffect(() => {
   const projected = etaLeftSeconds(prev, Date.now());
   if (projected == null || Math.abs(cur - projected) < 90) return undefined;
   const shift = { from: Math.max(1, Math.round(projected / 60)), to: Math.max(1, Math.round(cur / 60)), later: cur > projected };
-  const t1 = setTimeout(() => { setEtaShift(shift); announce(language === 'mr' ? `अंदाजित वेळ ${shift.to} मिनिटे` : `Estimated time is now ${shift.to} minutes`); }, 0);
+  const t1 = setTimeout(() => { setEtaShift(shift); announce(language === 'mr' ? `अंदाजित वेळ ${fmtDur(shift.to, 'mr')}` : `Estimated time is now ${fmtDur(shift.to)}`); }, 0);
   const t2 = setTimeout(() => setEtaShift(null), 9000);
   return () => { clearTimeout(t1); clearTimeout(t2); };
 }, [orderEta, language]);
@@ -648,6 +649,7 @@ const [reorderConfirmPending, setReorderConfirmPending] = useState(false);
 const [waitlistEntry, setWaitlistEntry] = useState(null);
 // Home delivery offered by this restaurant? (public info; the mode screen shows a Delivery tile only when it is on)
 const [deliveryInfo, setDeliveryInfo] = useState(null);
+const [dlClosedSeen, setDlClosedSeen] = useState(false);
 useEffect(() => {
   if (!tenantId) return undefined; let off = false;
   axios.get(`${API_BASE_URL}/delivery/${encodeURIComponent(tenantId)}/info`).then(r => { if (!off) setDeliveryInfo(r.data?.enabled ? r.data : null); }).catch(() => { if (!off) setDeliveryInfo(null); });
@@ -2458,7 +2460,7 @@ const downloadWaitlistToken = () => {
   <div class="hero">
     <div class="hero-eyebrow">Queue Position</div>
     <div class="hero-main"><span class="hero-hash">#</span>${pos}</div>
-    <div class="hero-sub">Estimated wait &nbsp;~${estWait} minutes</div>
+    <div class="hero-sub">Estimated wait &nbsp;~${fmtDur(estWait)}</div>
     <div class="hero-divider"></div>
     <div class="hero-row">
       <div class="token-pill">
@@ -2856,7 +2858,7 @@ const notifyWaiter = async (serviceType = "Custom") => {
     let seen = false;
     try { seen = sessionStorage.getItem(`px_welcomed_${tenantId}`) === '1'; if (!seen) sessionStorage.setItem(`px_welcomed_${tenantId}`, '1'); } catch { /* blocked */ }
     if (seen) return undefined;
-    const id = window.setTimeout(() => { const h = new Date().getHours(); const part = h < 5 ? 'n' : h < 12 ? 'm' : h < 17 ? 'a' : h < 21 ? 'e' : 'n'; const hi = { en: { m: 'Good morning', a: 'Good afternoon', e: 'Good evening', n: 'Hello' }, mr: { m: 'शुभ प्रभात', a: 'शुभ दुपार', e: 'शुभ संध्याकाळ', n: 'नमस्कार' } }[language === 'mr' ? 'mr' : 'en'][part]; quietToast(language === 'mr' ? `${hi}! ${restaurantData.name} मध्ये स्वागत आहे` : `${hi}! Welcome to ${restaurantData.name}`); }, 1200);
+    const id = window.setTimeout(() => { const h = istHour(); const part = h < 5 ? 'n' : h < 12 ? 'm' : h < 17 ? 'a' : h < 21 ? 'e' : 'n'; const hi = { en: { m: 'Good morning', a: 'Good afternoon', e: 'Good evening', n: 'Hello' }, mr: { m: 'शुभ प्रभात', a: 'शुभ दुपार', e: 'शुभ संध्याकाळ', n: 'नमस्कार' } }[language === 'mr' ? 'mr' : 'en'][part]; quietToast(language === 'mr' ? `${hi}! ${restaurantData.name} मध्ये स्वागत आहे` : `${hi}! Welcome to ${restaurantData.name}`); }, 1200);
     return () => window.clearTimeout(id);
   }, [restaurantData?.name, tenantId, tableNumber]); // eslint-disable-line react-hooks/exhaustive-deps
   // Two gentle, once-only nudges: the 3D button (per device) and a forgotten tray (per visit).
@@ -2893,7 +2895,7 @@ const notifyWaiter = async (serviceType = "Custom") => {
   }, [tableNumber, language]);
   // "Chai time?" style suggestion that follows the clock and only points at something on this menu.
   const craving = useMemo(() => {
-    const h = new Date().getHours();
+    const h = istHour();
     const band = (h >= 6 && h < 11) ? { re: /chai|tea|coffee|poha|upma|idli|dosa|misal|sandwich/i, en: 'Breakfast time?', mr: 'नाश्त्याची वेळ?' }
       : (h >= 15 && h < 18) ? { re: /chai|tea|coffee|bhaji|vada|samosa|sandwich/i, en: 'Chai time?', mr: 'चहाची वेळ?' }
       : (h >= 20 || h < 1) ? { re: /gulab|kulfi|ice ?cream|dessert|brownie|sweet|halwa|jamun/i, en: 'Something sweet to finish?', mr: 'शेवट गोड करायचा?' } : null;
@@ -4012,7 +4014,7 @@ if (registrationStep === 'confirm' && waitlistEntry) {
   } else if (isDineIn) {
     eyebrow = mr ? 'रांगेतील स्थान' : 'Queue position';
     big = `#${w.waitlistPosition || 1}`;
-    bigSub = mr ? `अंदाजे ~${estWait} मिनिटे` : `~${estWait} min wait`;
+    bigSub = mr ? `अंदाजे ~${fmtDur(estWait, 'mr')}` : `~${fmtDur(estWait)} wait`;
     title = mr ? 'तुम्ही रांगेत आहात' : "You're on the list";
     subtitle = mr ? 'टेबल तयार होताच कळवू.' : "We'll let you know when your table is ready.";
   } else {
@@ -4129,6 +4131,9 @@ if (registrationStep === 'confirm' && waitlistEntry) {
 
     return (
       <CustomerShell centered={false} scrollRef={scrollRef}>
+        {counterMode === 'delivery' && deliveryInfo && deliveryInfo.open === false && !dlClosedSeen && (
+          <DeliveryClosedCard info={deliveryInfo} language={language} onBrowse={() => setDlClosedSeen(true)} onOther={() => { setCounterMode(null); setRegistrationStep('mode'); }} />
+        )}
         {/* Sticky top bar */}
         <div className="pxf-bar">
           <button type="button" className="pxf-back" onClick={() => setRegistrationStep('mode')} aria-label={language === 'mr' ? 'मागे' : 'Back'}>
@@ -4521,7 +4526,7 @@ if (registrationStep === 'confirm' && waitlistEntry) {
                 {
                   icon: <Hourglass size={13} color="rgba(211,191,162,0.3)" strokeWidth={1.5} />,
                   label: language === 'mr' ? 'अंदाजे वेळ' : 'Est. Wait',
-                  val: `~${(avgWaitData.queueLength || 0) * (avgWaitData.avgWait || 20)} min`
+                  val: `~${fmtDur((avgWaitData.queueLength || 0) * (avgWaitData.avgWait || 20))}`
                 },
               ].map(s => (
                 <div key={s.label} style={{
@@ -4800,7 +4805,7 @@ if (phone.length === 10) {
       title: language === 'mr' ? 'रांगेत नाव नोंदवा' : 'Join Waitlist',
       sub: language === 'mr'
         ? `प्रतीक्षा करताना आधीच ऑर्डर द्या${queueLen > 0 ? ` · ~${estWait} मिनिट` : ''}`
-        : `Pre-order while you wait${queueLen > 0 ? ` · ~${estWait} min` : ' · No queue now'}`,
+        : `Pre-order while you wait${queueLen > 0 ? ` · ~${fmtDur(estWait)}` : ' · No queue now'}`,
       chip: queueLen > 0 ? `${queueLen} group${queueLen !== 1 ? 's' : ''} ahead` : null,
     },
     featureEnabled('pickup') && {
@@ -4851,7 +4856,7 @@ if (phone.length === 10) {
           </div>
           {isFull && queueLen > 0 && (
             <div style={{ fontSize: '0.62rem', color: 'rgba(255,255,255,0.52)', marginTop: 3 }}>
-              {queueLen} group{queueLen !== 1 ? 's' : ''} waiting · ~{estWait} min
+              {queueLen} group{queueLen !== 1 ? 's' : ''} waiting · ~{fmtDur(estWait)}
             </div>
           )}
         </div>
@@ -4997,13 +5002,17 @@ if (qrCheck === 'unverified') {
   const detail = counterMode === 'delivery'
     ? (mr ? 'तुमच्या दारापर्यंत' : 'To your door')
     : counterMode === 'dine-in'
-    ? (avgWaitData?.queueLength ? `${avgWaitData.queueLength + 1} ${mr ? 'रांगेत' : 'in queue'} · ~${avgWaitData.estimatedWait || 20} min` : (mr ? 'टेबल लवकरच' : 'Table ready soon'))
+    ? (avgWaitData?.queueLength ? `${avgWaitData.queueLength + 1} ${mr ? 'रांगेत' : 'in queue'} · ~${fmtDur(avgWaitData.estimatedWait || 20)}` : (mr ? 'टेबल लवकरच' : 'Table ready soon'))
     : counterMode === 'reservation'
     ? (resWhen || (mr ? 'वेळ निवडा' : 'Pick a slot'))
     : (scheduledPickupTime ? new Date(scheduledPickupTime).toLocaleTimeString([], { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit', hour12: true }) : (mr ? 'पिकअप ऑर्डर' : 'Pickup order'));
   const Ico = counterMode === 'delivery' ? Bike : counterMode === 'dine-in' ? Armchair : counterMode === 'reservation' ? CalendarClock : ShoppingBag;
   const first = String(customerInfo?.name || '').trim().split(/\s+/)[0];
   return (
+    <>
+    {counterMode === 'delivery' && deliveryInfo && deliveryInfo.open === false && !dlClosedSeen && (
+    <DeliveryClosedCard info={deliveryInfo} language={language} onBrowse={() => setDlClosedSeen(true)} onOther={() => { setCounterMode(null); setRegistrationStep('mode'); }} />
+        )}
     <div className="px-floor px-topbar pxf-ctx">
       <button type="button" className="pxf-back" onClick={() => setRegistrationStep('register')} aria-label={mr ? 'मागे' : 'Back'}><ArrowLeft size={18} strokeWidth={1.9} /></button>
       <span className="pxf-ctx-ico"><Ico size={18} strokeWidth={1.8} /></span>
@@ -5013,6 +5022,7 @@ if (qrCheck === 'unverified') {
       </div>
       {first && <span className="pxf-ctx-who"><Users size={13} strokeWidth={1.9} /> {first}</span>}
     </div>
+    </>
   );
 })()}
 
@@ -6186,7 +6196,7 @@ if (qrCheck === 'unverified') {
                           <small>{orderEta.stage === 'preparing' ? (language === 'mr' ? 'तयार होत आहे' : 'Being prepared') : (language === 'mr' ? 'ऑर्डर मिळाली' : 'Order received')}</small>
                           <strong>{orderEta.delayed || etaLeftSeconds(orderEta, etaNow) <= 45 ? etaLabel(orderEta, etaNow, language) : orderEta.etaTime}</strong>
                           <span>{etaLabel(orderEta, etaNow, language)}{orderEta.aheadCount > 0 ? ` · ${orderEta.aheadCount} ${language === 'mr' ? 'ऑर्डर पुढे' : (orderEta.aheadCount === 1 ? 'order ahead' : 'orders ahead')}` : ''}</span>
-                          {etaShift && <em role="status">{language === 'mr' ? `अंदाज बदलला: ${etaShift.from} → ${etaShift.to} मि.` : `Updated: ${etaShift.from} \u2192 ${etaShift.to} min`}</em>}
+                          {etaShift && <em role="status">{language === 'mr' ? `अंदाज बदलला: ${fmtDur(etaShift.from, 'mr')} → ${fmtDur(etaShift.to, 'mr')}` : `Updated: ${fmtDur(etaShift.from)} \u2192 ${fmtDur(etaShift.to)}`}</em>}
                         </div>
                       </>
                     ) : (

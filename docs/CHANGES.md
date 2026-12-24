@@ -590,3 +590,17 @@ Tests: 46 backend checks (fake DB) and a browser run on Customer Home against a 
 - The tray shows a delivery block (saved addresses or map pin, payment choice per the restaurant's settings, note, live fee quote) and places the order through the delivery API, then opens live tracking. Combo offers are left out of delivery orders with a notice.
 - Delivery browse, tracking and rider screens: removed the 1px/centred `#root` column so they run edge to edge on phones; dark page colour behind them on wide screens.
 - Premium pass on the delivery browse hero and the rider app (glass header, ring cards, floating pill nav).
+
+## Deploy 90 — Delivery closed notice
+- When a restaurant is not taking delivery orders (outside hours, paused, or closed), the menu app's Home Delivery mode shows a centred card with the reason and delivery hours. Guests can pick another option or just browse; placing a delivery order stays blocked while closed (the server also refuses).
+
+## Deploy 91 — IST everywhere, hours after 60 minutes, delivery receipt, rider logo
+- All dates and times shown in the app now default to India Standard Time whatever the device clock says (patched once at startup in `shared/lib/ist.js`; explicit time zones are respected). Greetings use the IST hour.
+- Durations above 60 minutes show as hours ("75 min" becomes "1 h 15 min") in the menu app waits and ETAs, delivery ETA and arrival, kitchen (KDS) ages and overdue alerts, owner dwell, prep and alerts, operator insights and intelligence. Marathi uses "तास".
+- After a delivery order is placed, the order screen shows Delivery details (name, phone, address, landmark, payment, ETA, note) and the full till-style tax bill used by the menu app, with amount in words, GST split and a PDF download.
+- Rider app header uses the Pratyeksha logo instead of text.
+
+## Deploy 92 — UI/UX bug fixes (Customer Home, delivery, rider)
+- Customer Home: the category row was still laid out for five tiles after Delivery was added, so labels were cut ("Deli…", "Acti…") and the sixth tile wrapped alone. Now six across, and 3 x 2 on phones 380px and narrower. The greeting no longer wraps or clips next to the weekday on small phones.
+- Rider app sign-in: the "Rider sign in" heading was dark on a dark background and the Sign in button was squashed to a sliver; both fixed. Buttons have a 44px minimum height; headings use the theme text colour.
+- Delivery: long restaurant names wrap to two lines instead of being cut; the location pill no longer clips on 320px phones; keyboard focus outlines added; the address edit button uses a pencil icon (was a chevron); the order note placeholder fits small screens.

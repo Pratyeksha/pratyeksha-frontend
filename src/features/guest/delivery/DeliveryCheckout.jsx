@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import axios from 'axios';
-import { MapPin, Plus, Trash2, Wallet, Smartphone, Loader2, ChevronRight, Bike } from 'lucide-react';
+import { MapPin, Plus, Trash2, Wallet, Smartphone, Loader2, Pencil, Bike, Clock } from 'lucide-react';
 import { API_BASE_URL } from '../../../shared/lib/apiBase.js';
 import { recordActivity } from '../../../shared/lib/guestHistory.js';
 import { getAddrs, saveAddr, removeAddr, addHistory, money } from './deliveryStore.js';
@@ -46,7 +46,8 @@ export default function DeliveryCheckout({ tenantId, info, items, customer, cons
   }, [key, addr?.lat, addr?.lng, tenantId]);
 
   const phoneOk = /^\d{10}$/.test(String(customer.phone || '').replace(/\D/g, ''));
-  const ready = !!(quote?.deliverable && addr && consent && phoneOk && customer.name?.trim() && pay && !busy);
+  const closed = info.open === false;
+  const ready = !!(!closed && quote?.deliverable && addr && consent && phoneOk && customer.name?.trim() && pay && !busy);
 
   const place = async () => {
     if (!ready) return;
@@ -75,7 +76,7 @@ export default function DeliveryCheckout({ tenantId, info, items, customer, cons
         {addrs.map((a) => (
           <div key={a.id} className={`dl-addr${sel === a.id ? ' on' : ''}`}>
             <button type="button" className="dl-addr-b" onClick={() => setSel(a.id)}><span className="dl-radio" /><span><b>{a.label}</b><small>{a.line}</small></span></button>
-            <button type="button" className="dl-ic" aria-label={`Edit ${a.label}`} onClick={() => setSheet(a)}><ChevronRight size={14} /></button>
+            <button type="button" className="dl-ic" aria-label={`Edit ${a.label}`} onClick={() => setSheet(a)}><Pencil size={14} /></button>
             <button type="button" className="dl-ic" aria-label={`Delete ${a.label}`} onClick={() => { const l = removeAddr(a.id); setAddrs(l); if (sel === a.id) setSel(l[0]?.id || ''); }}><Trash2 size={14} /></button>
           </div>
         ))}
@@ -86,10 +87,11 @@ export default function DeliveryCheckout({ tenantId, info, items, customer, cons
         {payOpts.map(([id, t, s, I]) => (
           <button type="button" key={id} className={`dl-pay${pay === id ? ' on' : ''}`} onClick={() => setPay(id)}><I size={17} /><span><b>{t}</b><small>{s}</small></span><span className="dl-radio" /></button>
         ))}
-        <input className="dl-input" placeholder={mr ? 'रेस्टॉरंट/रायडरसाठी सूचना (ऐच्छिक)' : 'Note for the restaurant or rider (optional)'} maxLength={200} value={notes} onChange={(e) => setNotes(e.target.value)} />
+        <input className="dl-input" placeholder={mr ? 'रायडरसाठी सूचना (ऐच्छिक)' : 'Note for rider (optional)'} maxLength={200} value={notes} onChange={(e) => setNotes(e.target.value)} />
       </section>
       <Bill quote={quote} err={qerr} needLoc={!addr} />
       {err && <div className="dl-err" role="alert">{err}</div>}
+      {closed && <p className="dl-warn" role="alert"><Clock size={14} /> {info.why || (mr ? 'डिलिव्हरी सध्या बंद आहे.' : 'Delivery is closed right now.')}</p>}
       {!consent && <p className="dl-hint">{mr ? 'पुढे जाण्यासाठी आधी संमती द्या.' : 'Accept the privacy consent on the previous screen to place the order.'}</p>}
       <button type="button" className="dl-primary" disabled={!ready} onClick={place}>
         {busy ? <Loader2 className="spin" size={16} /> : <Bike size={16} />} {mr ? 'डिलिव्हरी ऑर्डर द्या' : 'PLACE DELIVERY ORDER'}{quote ? ` · ${money(quote.grandTotal)}` : ''}
@@ -101,4 +103,23 @@ export default function DeliveryCheckout({ tenantId, info, items, customer, cons
         </div>, document.body)}
     </div>
   );
+}
+
+// Centre-of-screen square shown when the restaurant is not taking delivery orders right now.
+export function DeliveryClosedCard({ info, language, onOther, onBrowse }) {
+  const mr = language === 'mr';
+  return createPortal(
+    <div className="dl-app dl-portal">
+      <div className="dl-closed-bg" role="dialog" aria-modal="true" aria-label={mr ? 'डिलिव्हरी बंद' : 'Delivery closed'}>
+        <div className="dl-closed">
+          <span className="dl-closed-ico"><Clock size={26} strokeWidth={1.7} /></span>
+          <small>{info.name}</small>
+          <h2>{mr ? 'डिलिव्हरी सध्या बंद आहे' : 'Not delivering right now'}</h2>
+          <p>{info.why || (mr ? 'थोड्या वेळाने पुन्हा प्रयत्न करा.' : 'Please check back a little later.')}</p>
+          {info.notes ? <p className="dl-closed-note">{info.notes}</p> : null}
+          <button type="button" className="dl-primary" onClick={onOther}>{mr ? 'दुसरा पर्याय निवडा' : 'Choose another option'}</button>
+          <button type="button" className="dl-ghost" onClick={onBrowse}>{mr ? 'फक्त मेनू पहा' : 'Just browse the menu'}</button>
+        </div>
+      </div>
+    </div>, document.body);
 }

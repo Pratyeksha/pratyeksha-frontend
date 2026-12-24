@@ -13,8 +13,8 @@ const mapsDir = (a) => (Number.isFinite(a?.lat) && Number.isFinite(a?.lng) ? `ht
 function Brand({ small }) {
   return (
     <div className={`rd-brand${small ? ' sm' : ''}`}>
-      <img src="/pratyeksha-mark.png" alt="" width={small ? 22 : 34} height={small ? 26 : 40} />
-      <span><b>Pratyeksha</b><em>Rider</em></span>
+      <span className="rd-logo"><img src="/pratyeksha-logo.png" alt="Pratyeksha" height={small ? 26 : 38} /></span>
+      <em>Rider</em>
     </div>
   );
 }

@@ -5,6 +5,7 @@ import { BkArea } from '../../owner/ownerCharts.jsx';
 import { motion } from 'motion/react';
 import { Sparkles, Flame, ReceiptIndianRupee, Clock3, AlertTriangle, Package, CheckCircle2, ReceiptText, Lightbulb, TrendingUp, Activity, Timer, Award, Zap, Users, UserCheck, ShoppingBag, ArrowUp, ArrowDown, Calendar, CalendarClock, Percent, Star, Repeat, Puzzle, XCircle, Layers, Truck, Trash2, TrendingDown, User, Globe, Wallet, CreditCard, ClipboardCheck } from 'lucide-react';
 import { BASE_URL, OpDonut, styles } from '../operatorShared.jsx';
+import { fmtMin } from '../../../shared/lib/ist.js';
 
 export default function InsightsTab({
   SectionHeader, _cgstPct, _sgstPct, _totalGstPct, advancedStats, aggregatorAnalytics, aiBrain,
@@ -1039,7 +1040,7 @@ export default function InsightsTab({
         {trendsData?.tables ? (
           <>
             {[
-              { l:'AVG DWELL',  v: trendsData.tables.overallAvgDwell>0?`${trendsData.tables.overallAvgDwell} min`:'—' },
+              { l:'AVG DWELL',  v: trendsData.tables.overallAvgDwell>0?fmtMin(trendsData.tables.overallAvgDwell):'—' },
               { l:'FASTEST',    v: trendsData.tables.fastest?`T${trendsData.tables.fastest.table} · ${trendsData.tables.fastest.avgDwell}m`:'—' },
               { l:'SLOWEST',    v: trendsData.tables.slowest?`T${trendsData.tables.slowest.table} · ${trendsData.tables.slowest.avgDwell}m`:'—' },
             ].map(s=>(

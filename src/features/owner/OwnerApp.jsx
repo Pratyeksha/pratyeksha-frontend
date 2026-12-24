@@ -63,6 +63,7 @@ import OwnerStorefront from './OwnerStorefront.jsx';
 import OwnerDelivery from './OwnerDelivery.jsx';
 import { AdStrip } from '../../shared/ui/AdSlot.jsx';
 import { motion as Motion, AnimatePresence } from 'motion/react'; // alias keeps this project's lint (which misses <Motion.x> JSX uses) clean
+import { fmtMin } from '../../shared/lib/ist.js';
 
 /* ════════════════════════════════════════════════════════════
    THEME — identical to Pratyeksha's design system
@@ -3962,7 +3963,7 @@ const BusinessInsightsPage = () => {
     if (data.bestDay) notes.push(`${data.bestDay.label} is your strongest weekday, averaging ${fmtINRc(data.bestDay.avgRevenue)}.`);
     if (data.current.discountPct >= 8) notes.push(`Discounts are ${data.current.discountPct}% of sales before discount (${fmtINRc(data.current.discount)}). Check which offers actually bring extra guests.`);
     if (data.guests.returning + data.guests.fresh >= 10 && data.guests.returningRate < 25) notes.push(`Only ${data.guests.returningRate}% of identified guests are repeat visitors. A win-back or loyalty offer would help (see Customers).`);
-    if (data.dwell && data.dwell.avg > 75) notes.push(`Guests stay ${data.dwell.avg} minutes on average. Faster table turns on busy evenings add covers without adding tables.`);
+    if (data.dwell && data.dwell.avg > 75) notes.push(`Guests stay ${fmtMin(data.dwell.avg)} on average. Faster table turns on busy evenings add covers without adding tables.`);
   }
   return (
     <div className="pown-fade-in" style={{ display: 'grid', gap: 16 }}>
@@ -3977,7 +3978,7 @@ const BusinessInsightsPage = () => {
               <KpiCard icon={Receipt} label="AVG BILL" value={fmtINRc(data.current.aov)} delta={pct(data.current.aov, data.previous.aov)} sub="vs previous period" />
               <KpiCard icon={Users} label="GUESTS SERVED" value={data.current.covers.toLocaleString('en-IN')} sub={`${fmtINRc(data.current.revPerCover)} per guest`} />
               <KpiCard icon={Tag} label="DISCOUNTS GIVEN" value={fmtINRc(data.current.discount)} sub={`${data.current.discountPct}% of pre-discount sales`} />
-              {data.dwell && <KpiCard icon={Clock} label="AVG TABLE TIME" value={`${data.dwell.avg} min`} sub={`median ${data.dwell.median} min`} />}
+              {data.dwell && <KpiCard icon={Clock} label="AVG TABLE TIME" value={fmtMin(data.dwell.avg)} sub={`median ${fmtMin(data.dwell.median)}`} />}
             </div>
 
             {notes.length > 0 && (
@@ -4066,8 +4067,8 @@ const BusinessInsightsPage = () => {
             )}
 
             {data.prep?.byHour.length > 0 && (
-              <ChartCard title="Kitchen speed by hour" hint={`Average minutes from order to ready${data.prep.avg != null ? ` · overall ${data.prep.avg} min` : ''}. Peaks show where the kitchen gets stretched.`}>
-                <ColumnChart data={data.prep.byHour} valueFormat={(v) => `${v} min`} height={190} highlightLabel={[...data.prep.byHour].sort((a, b) => b.value - a.value)[0]?.label} />
+              <ChartCard title="Kitchen speed by hour" hint={`Average minutes from order to ready${data.prep.avg != null ? ` · overall ${fmtMin(data.prep.avg)}` : ''}. Peaks show where the kitchen gets stretched.`}>
+                <ColumnChart data={data.prep.byHour} valueFormat={(v) => fmtMin(v)} height={190} highlightLabel={[...data.prep.byHour].sort((a, b) => b.value - a.value)[0]?.label} />
               </ChartCard>
             )}
 
