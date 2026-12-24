@@ -27,7 +27,7 @@ import { io } from "socket.io-client";
 import { 
   CheckCircle2, AlertCircle, Utensils, Info, X, Sparkles, Volume1, Volume2, Play, Pause,ChevronDown ,
   MessageSquare, StickyNote, TrendingUp, Flame, Globe2, Timer, Search, BellRing, 
-  Droplets, Trash2, HelpCircle, Minus, Plus, ReceiptText, ChevronRight, UtensilsCrossed, Layers, ShoppingBag ,Armchair,
+  Droplets, Trash2, HelpCircle, Minus, Plus, ReceiptText, ChevronRight, UtensilsCrossed, Layers, ShoppingBag ,Armchair, Bike,
   Clock3, Users, ChevronLeft,RefreshCw ,
   Hourglass, MapPin, CalendarClock, CircleDot, Hash, ArrowLeft,
   Package, UserCheck, MinusCircle, PlusCircle,  GlassWater, IceCream2, Cookie, Apple, Milk, Candy, Coffee, Sandwich, Wind, Box,Leaf, Drumstick, Tag,
@@ -645,6 +645,13 @@ const [searchResultCategory, setSearchResultCategory] = useState(null);
 const [reorderConfirmPending, setReorderConfirmPending] = useState(false);
 
 const [waitlistEntry, setWaitlistEntry] = useState(null);
+// Home delivery offered by this restaurant? (public info; the mode screen shows a Delivery tile only when it is on)
+const [deliveryInfo, setDeliveryInfo] = useState(null);
+useEffect(() => {
+  if (!tenantId) return undefined; let off = false;
+  axios.get(`${API_BASE_URL}/delivery/${encodeURIComponent(tenantId)}/info`).then(r => { if (!off) setDeliveryInfo(r.data?.enabled ? r.data : null); }).catch(() => { if (!off) setDeliveryInfo(null); });
+  return () => { off = true; };
+}, [tenantId]);
 // Keep a private 30-day record (this browser only) of every reservation, pickup and queue spot, for the Activity screen on the home page.
 useEffect(() => {
   const w = waitlistEntry; if (!w || !w._id) return;
@@ -4799,6 +4806,11 @@ if (phone.length === 10) {
       title: language === 'mr' ? 'टेबल बुकिंग' : 'Reserve a Table',
       sub: language === 'mr' ? 'तारीख व वेळ निवडा · आधीच ऑर्डर द्या' : 'Pick a date & time · Pre-order',
     },
+    deliveryInfo && {
+      key: 'delivery', icon: Bike,
+      title: language === 'mr' ? 'घरपोच डिलिव्हरी' : 'Home Delivery',
+      sub: language === 'mr' ? `तुमच्या दारापर्यंत · ${deliveryInfo.radiusKm} किमी पर्यंत` : `To your door · up to ${deliveryInfo.radiusKm} km${deliveryInfo.open ? '' : ' · closed now'}`,
+    },
   ].filter(Boolean);
 
   return (
@@ -4846,7 +4858,7 @@ if (phone.length === 10) {
             <motion.button key={tile.key} type="button"
               initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.16 + i * 0.08, type: 'spring', stiffness: 260, damping: 24 }}
               whileTap={{ scale: 0.975 }} whileHover={{ y: -3 }}
-              onClick={() => { setCounterMode(tile.key); setRegistrationStep('register'); }}
+              onClick={() => { if (tile.key === 'delivery') { window.location.assign(`/delivery/${encodeURIComponent(tenantId)}`); return; } setCounterMode(tile.key); setRegistrationStep('register'); }}
               style={{
                 position: 'relative', overflow: 'hidden', width: '100%', textAlign: 'left', cursor: 'pointer', color: '#fff',
                 padding: '20px 18px', borderRadius: '26px', boxSizing: 'border-box',

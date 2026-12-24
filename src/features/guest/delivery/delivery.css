@@ -128,8 +128,6 @@ textarea.dl-input{resize:none}
 .dl-avatar{width:40px;height:40px;border-radius:50%;background:rgba(211,191,162,.12);display:flex;align-items:center;justify-content:center;color:#d3bfa2}
 .dl-call{display:inline-flex;align-items:center;gap:6px;height:38px;padding:0 14px;border-radius:99px;background:#d3bfa2;color:#14110c;font-weight:800;font-size:.78rem;text-decoration:none}
 .dl-rmap{border-radius:16px;overflow:hidden;border:1px solid rgba(211,191,162,.2);margin-bottom:12px}
-.dl-rmap>div{height:200px}
-.dl-rmap small{display:block;padding:8px 12px;background:#101010;font-size:.72rem;color:rgba(247,243,235,.6)}
 .dl-li{display:flex;justify-content:space-between;gap:10px;padding:6px 0;font-size:.86rem;color:rgba(247,243,235,.8)}
 .dl-li.tot{border-top:1px dashed rgba(211,191,162,.25);margin-top:4px;padding-top:10px;font-weight:800;color:#f7f3eb}
 .dl-foot{display:flex;gap:8px;flex-wrap:wrap}
@@ -146,3 +144,13 @@ textarea.dl-input{resize:none}
 .dl-app .dl-primary{font-weight:900;font-size:.82rem}
 .dl-app label .dl-input{font-size:.95rem;text-transform:none;letter-spacing:0;font-weight:400;color:#f7f3eb}
 .dl-ghost{white-space:nowrap;flex-shrink:0}
+
+.dl-pin.kitchen{background:#14110c;border-color:#d3bfa2;border-radius:6px;transform:none}
+.dl-pin.rider{width:26px;height:26px;border-radius:50%;transform:none;box-shadow:0 0 0 6px rgba(211,191,162,.28),0 4px 10px rgba(0,0,0,.5);animation:dlpulse 2s infinite}
+.dl-rmeta{display:flex;flex-direction:column;gap:3px;padding:10px 12px;background:#101010}
+.dl-rmeta b{font-size:.95rem}
+.dl-rmeta small{font-size:.72rem;color:rgba(247,243,235,.6)}
+.dl-live{align-self:flex-start;display:inline-flex;align-items:center;gap:5px;font-size:.58rem;font-weight:900;letter-spacing:1.6px;text-transform:uppercase;padding:3px 9px;border-radius:99px;background:#d3bfa2;color:#14110c}
+.dl-live.stale{background:rgba(224,164,90,.18);color:#f0c98f}
+.dl-live svg{animation:dlpulse 1.6s infinite}
+.dl-rmap>div:first-child{height:240px}

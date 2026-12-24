@@ -3,10 +3,12 @@ import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import axios from 'axios';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
-import { ArrowLeft, MapPin, Crosshair, Search, Plus, Minus, ShoppingBag, Phone, X, Clock, Bike, CheckCircle2, ChefHat, Package, Home, Briefcase, Trash2, Wallet, Smartphone, Loader2, AlertTriangle, ChevronRight } from 'lucide-react';
+import { Radio, ArrowLeft, MapPin, Crosshair, Search, Plus, Minus, ShoppingBag, Phone, X, Clock, Bike, CheckCircle2, ChefHat, Package, Home, Briefcase, Trash2, Wallet, Smartphone, Loader2, AlertTriangle, ChevronRight } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
-import { API_BASE_URL } from '../../../shared/lib/apiBase.js';
+import { io } from 'socket.io-client';
+import { API_BASE_URL, SOCKET_BASE_URL } from '../../../shared/lib/apiBase.js';
 import { buildUpiLink, appsFor, formatUpiAmount } from '../upi.js';
+import { recordActivity, updateActivityStatus } from '../../../shared/lib/guestHistory.js';
 import { getLoc, setLoc, getAddrs, saveAddr, removeAddr, getCust, setCust, getHistory, addHistory, getCart, setCart, money, newId } from './deliveryStore.js';
 import './delivery.css';
 
@@ -214,7 +216,9 @@ function CartCheckout({ tenantId, info, byId, cart, setC, bump, loc, setLoc: set
       setCust(cust);
       const r = await http.post(`/${encodeURIComponent(tenantId)}/orders`, { items: cart.map((c) => ({ menuItemId: c.menuItemId, portion: c.portion, quantity: c.quantity })), lat: addr.lat, lng: addr.lng,
         customer: { name: cust.name, phone: cust.phone }, address: { line: addr.line, landmark: addr.landmark, lat: addr.lat, lng: addr.lng }, notes, paymentMethod: pay, consent, idempotencyKey: idem.current });
-      if (r.data.token) { addHistory({ code: r.data.code, token: r.data.token, tenantId, name: info.name, total: r.data.order?.money?.grandTotal || quote?.grandTotal || 0, at: Date.now() }); onDone(r.data.code, r.data.token); }
+      if (r.data.token) {
+        recordActivity({ id: `d${r.data.code}`, kind: 'delivery', tenantId, tenantName: info.name, status: 'placed', itemsCount: cart.reduce((n, c) => n + c.quantity, 0), total: r.data.order?.money?.grandTotal || quote?.grandTotal || 0, link: `/delivery/track/${r.data.code}?tenantId=${encodeURIComponent(tenantId)}&token=${encodeURIComponent(r.data.token)}` });
+        addHistory({ code: r.data.code, token: r.data.token, tenantId, name: info.name, total: r.data.order?.money?.grandTotal || quote?.grandTotal || 0, at: Date.now() }); onDone(r.data.code, r.data.token); }
       else setErr('This order was already placed. Check “Your recent orders”.');
     } catch (e) { setErr(errText(e)); idem.current = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 10)}`; } finally { setBusy(false); }
   };
@@ -281,10 +285,28 @@ function Track({ code }) {
   const nav = useNavigate(); const [sp] = useSearchParams();
   const tenantId = sp.get('tenantId') || ''; const token = sp.get('token') || '';
   const [o, setO] = useState(null); const [err, setErr] = useState(''); const [gone, setGone] = useState(false); const [busy, setBusy] = useState(false); const [utr, setUtr] = useState('');
+  const [live, setLive] = useState(null); const [online, setOnline] = useState(false);
   const load = useCallback(async () => {
-    try { const r = await http.get(`/track/${encodeURIComponent(code)}`, { params: { tenantId, token } }); setO(r.data); setErr(''); } catch (e) { if (e?.response?.status === 404) setGone(true); else setErr(errText(e)); }
+    try {
+      const r = await http.get(`/track/${encodeURIComponent(code)}`, { params: { tenantId, token } }); setO(r.data); setErr('');
+      const d = r.data; updateActivityStatus(`d${d.code}`, d.status === 'picked_up' ? 'on the way' : d.status === 'failed' ? 'failed' : (d.status === 'accepted' || d.status === 'assigned') ? (d.stage === 'preparing' ? 'preparing' : 'confirmed') : d.status);
+    } catch (e) { if (e?.response?.status === 404) setGone(true); else setErr(errText(e)); }
   }, [code, tenantId, token]);
-  useEffect(() => { const t0 = setTimeout(load, 0); const t = setInterval(() => { if (!document.hidden) load(); }, 8000); return () => { clearTimeout(t0); clearInterval(t); }; }, [load]);
+  // Real-time: the server tells this page when anything changes and streams the rider's position. Polling stays as a slow safety net
+  // (the kitchen marking "ready" is the one change that does not push), so it runs every 12 s while the socket is up and every 6 s when it is not.
+  useEffect(() => {
+    const t0 = setTimeout(load, 0);
+    let sock = null;
+    if (tenantId && token) {
+      sock = io(SOCKET_BASE_URL, { transports: ['websocket', 'polling'], reconnection: true, reconnectionDelayMax: 8000 });
+      const join = () => { setOnline(true); sock.emit('join_delivery', { code, tenantId, token }); load(); };
+      sock.on('connect', join); sock.on('disconnect', () => setOnline(false)); sock.on('connect_error', () => setOnline(false));
+      sock.on('delivery_track', () => load());
+      sock.on('delivery_loc', (p) => { if (p && p.code === String(code).toUpperCase()) setLive({ lat: p.lat, lng: p.lng, at: p.at }); });
+    }
+    const t = setInterval(() => { if (!document.hidden) load(); }, sock?.connected ? 12000 : 6000);
+    return () => { clearTimeout(t0); clearInterval(t); try { sock?.disconnect(); } catch { /* ignore */ } };
+  }, [load, code, tenantId, token]);
   const cancel = async () => { if (!window.confirm('Cancel this order?')) return; setBusy(true); try { await http.post(`/track/${encodeURIComponent(code)}/cancel`, { tenantId, token }); await load(); } catch (e) { setErr(errText(e)); } finally { setBusy(false); } };
   const claim = async () => { setBusy(true); try { await http.post(`/track/${encodeURIComponent(code)}/paid`, { tenantId, token, utr }); await load(); } catch (e) { setErr(errText(e)); } finally { setBusy(false); } };
 
@@ -304,7 +326,7 @@ function Track({ code }) {
       {!closed && <ol className="dl-steps">{STEPS.map(([k, l, I], i) => <li key={k} className={i < idx ? 'done' : i === idx ? 'now' : ''}><span><I size={15} /></span><em>{l}</em></li>)}</ol>}
       {o.status === 'picked_up' && o.otp && <section className="dl-otp"><small>Handover code</small><b>{o.otp}</b><p>Tell this code to the rider only when they reach your door.</p></section>}
       {o.rider && !closed && <section className="dl-rider"><span className="dl-avatar"><Bike size={18} /></span><span><b>{o.rider.name}</b><small>Your delivery partner</small></span><a className="dl-call" href={`tel:${o.rider.phone}`} aria-label={`Call ${o.rider.name}`}><Phone size={15} /> Call</a></section>}
-      {o.status === 'picked_up' && o.riderLoc && <RiderMap loc={o.riderLoc} />}
+      {['accepted', 'assigned', 'picked_up'].includes(o.status) && o.dest && <LiveMap origin={o.origin} dest={o.dest} rider={o.status === 'picked_up' ? (live || o.riderLoc || null) : null} riderName={o.rider?.name} online={online} />}
       {needUpi && <UpiNow o={o} utr={utr} setUtr={setUtr} onClaim={claim} busy={busy} />}
       {o.payment.status === 'claimed' && !closed && <div className="dl-banner soft"><CheckCircle2 size={15} /> You told us you paid. The restaurant will confirm it.</div>}
       {err && <div className="dl-err" role="alert">{err}</div>}
@@ -323,19 +345,77 @@ function Track({ code }) {
     </>
   );
 }
-function RiderMap({ loc }) {
-  const box = useRef(null); const m = useRef(null); const mk = useRef(null);
+const hav = (a, b) => { const R = 6371, r = (x) => (x * Math.PI) / 180; const dLa = r(b.lat - a.lat), dLo = r(b.lng - a.lng); const h = Math.sin(dLa / 2) ** 2 + Math.cos(r(a.lat)) * Math.cos(r(b.lat)) * Math.sin(dLo / 2) ** 2; return 2 * R * Math.asin(Math.min(1, Math.sqrt(h))) * 1.25; };
+// Free routing: the public OpenStreetMap-based OSRM demo server. If it is slow or unreachable we draw a straight dashed line instead.
+async function osrmRoute(a, b) {
+  const ctl = new AbortController(); const to = setTimeout(() => ctl.abort(), 6000);
+  try {
+    const r = await fetch(`https://router.project-osrm.org/route/v1/driving/${a.lng},${a.lat};${b.lng},${b.lat}?overview=full&geometries=geojson`, { signal: ctl.signal });
+    const j = await r.json(); const rt = j?.routes?.[0]; if (!rt) return null;
+    return { pts: rt.geometry.coordinates.map(([lng, lat]) => [lat, lng]), km: rt.distance / 1000, min: rt.duration / 60 };
+  } catch { return null; } finally { clearTimeout(to); }
+}
+function LiveMap({ origin, dest, rider, riderName, online }) {
+  const box = useRef(null); const map = useRef(null); const L2 = useRef({}); const touched = useRef(false); const lastRoute = useRef({ at: 0, p: null });
+  const [info, setInfo] = useState(null); const [, tick] = useState(0);
+  useEffect(() => { const t = setInterval(() => tick((n) => n + 1), 30000); return () => clearInterval(t); }, []);
   useEffect(() => {
-    if (!box.current || m.current) return undefined;
-    const map = L.map(box.current, { zoomControl: false, attributionControl: false, dragging: true }).setView([loc.lat, loc.lng], 15);
-    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19 }).addTo(map);
-    mk.current = L.marker([loc.lat, loc.lng], { icon: pinIcon('rider') }).addTo(map); m.current = map;
-    return () => { map.remove(); m.current = null; };
+    if (!box.current || map.current) return undefined;
+    const m = L.map(box.current, { zoomControl: false, attributionControl: true }).setView([dest.lat, dest.lng], 15);
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; OpenStreetMap' }).addTo(m);
+    m.on('dragstart zoomstart', () => { touched.current = true; });
+    L2.current.me = L.marker([dest.lat, dest.lng], { icon: pinIcon('me') }).addTo(m);
+    if (origin) L2.current.kitchen = L.marker([origin.lat, origin.lng], { icon: pinIcon('kitchen') }).addTo(m);
+    L2.current.line = L.polyline([], { color: '#bda88a', weight: 5, opacity: 0.9 }).addTo(m);
+    L2.current.trail = L.polyline([], { color: '#f1e4c8', weight: 3, opacity: 0.6, dashArray: '2 8' }).addTo(m);
+    map.current = m; setTimeout(() => m.invalidateSize(), 250);
+    return () => { m.remove(); map.current = null; L2.current = {}; };
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  useEffect(() => { if (mk.current) { mk.current.setLatLng([loc.lat, loc.lng]); m.current?.panTo([loc.lat, loc.lng]); } }, [loc.lat, loc.lng]);
-  const ago = Math.max(0, Math.round((Date.now() - new Date(loc.at).getTime()) / 60000));
-  return <div className="dl-rmap"><div ref={box} /><small>Rider location · updated {ago < 1 ? 'just now' : `${ago} min ago`}</small></div>;
+  // rider marker + trail
+  useEffect(() => {
+    const m = map.current; if (!m) return;
+    if (rider && Number.isFinite(rider.lat)) {
+      const ll = [rider.lat, rider.lng];
+      if (!L2.current.rider) L2.current.rider = L.marker(ll, { icon: pinIcon('rider'), zIndexOffset: 500 }).addTo(m); else L2.current.rider.setLatLng(ll);
+      const tr = L2.current.trail; const pts = tr.getLatLngs(); const lastP = pts[pts.length - 1];
+      if (!lastP || Math.abs(lastP.lat - ll[0]) + Math.abs(lastP.lng - ll[1]) > 0.00003) tr.addLatLng(ll);
+    } else if (L2.current.rider) { L2.current.rider.remove(); L2.current.rider = null; }
+  }, [rider?.lat, rider?.lng]);
+  // route (kitchen→you before pickup, rider→you after) and arrival estimate
+  useEffect(() => {
+    const m = map.current; if (!m) return undefined; let off = false;
+    const from = rider && Number.isFinite(rider.lat) ? { lat: rider.lat, lng: rider.lng } : origin; if (!from) return undefined;
+    const prev = lastRoute.current; const moved = prev.p ? hav(prev.p, from) : 99; const age = Date.now() - prev.at;
+    const fit = (pts) => { if (!touched.current) { try { m.fitBounds(L.latLngBounds(pts), { padding: [40, 40], maxZoom: 16 }); } catch { /* ignore */ } } };
+    const straight = [[from.lat, from.lng], [dest.lat, dest.lng]];
+    if (prev.p && moved < 0.15 && age < 20000) return undefined;
+    lastRoute.current = { at: Date.now(), p: from };
+    { const km0 = hav(from, dest); setInfo((cur) => cur || { km: km0, min: (km0 / 20) * 60 }); } // instant estimate while the road route loads
+    (async () => {
+      const r = await osrmRoute(from, dest); if (off || !map.current) return;
+      if (r) { L2.current.line.setStyle({ dashArray: null }).setLatLngs(r.pts); setInfo({ km: r.km, min: r.min }); fit(r.pts); }
+      else { const km = hav(from, dest); L2.current.line.setStyle({ dashArray: '6 8' }).setLatLngs(straight); setInfo({ km, min: (km / 20) * 60 }); fit(straight); }
+    })();
+    return () => { off = true; };
+  }, [rider?.lat, rider?.lng, origin?.lat, origin?.lng, dest.lat, dest.lng]);
+  const ago = rider?.at ? Math.max(0, Math.round((Date.now() - new Date(rider.at).getTime()) / 1000)) : null;
+  const stale = ago != null && ago > 90;
+  return (
+    <div className="dl-rmap">
+      <div ref={box} />
+      <div className="dl-rmeta">
+        {rider ? <>
+          <span className={`dl-live${stale ? ' stale' : ''}`}><Radio size={12} /> {stale ? 'Signal weak' : 'Live'}</span>
+          <b>{info ? `Arriving in about ${Math.max(1, Math.round(info.min))} min` : `${riderName || 'Your rider'} is on the way`}</b>
+          <small>{info ? `${info.km < 1 ? `${Math.round(info.km * 1000)} m` : `${info.km.toFixed(1)} km`} away` : ''}{ago != null ? `${info ? ' · ' : ''}updated ${ago < 10 ? 'just now' : ago < 90 ? `${ago}s ago` : `${Math.round(ago / 60)} min ago`}` : ''}</small>
+        </> : <>
+          <span className={`dl-live${online ? '' : ' stale'}`}><Radio size={12} /> {online ? 'Live updates on' : 'Reconnecting…'}</span>
+          <small>Route from the restaurant to you. The rider appears here once the order is picked up.</small>
+        </>}
+      </div>
+    </div>
+  );
 }
 function UpiNow({ o, utr, setUtr, onClaim, busy }) {
   const pi = o.payInfo; const amt = o.money.grandTotal;

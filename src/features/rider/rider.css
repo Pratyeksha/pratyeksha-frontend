@@ -61,3 +61,51 @@
 @keyframes rdspin{to{transform:rotate(360deg)}}
 .rd-row>b{white-space:nowrap}
 .rd-chip{white-space:nowrap}
+.rd-app{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
+.rd-brand{display:flex;align-items:center;gap:9px}
+.rd-brand img{display:block;object-fit:contain}
+.rd-brand span{display:flex;flex-direction:column;line-height:1.05}
+.rd-brand b{font-family:'Playfair Display',Georgia,serif;font-size:1.15rem;color:#f1e4c8;letter-spacing:-.2px}
+.rd-brand em{font-style:normal;font-size:.54rem;font-weight:900;letter-spacing:2.6px;text-transform:uppercase;color:#d3bfa2;margin-top:3px}
+.rd-brand.sm b{font-size:1rem}
+.rd-head>div{gap:8px}
+.rd-who2{display:flex;flex-direction:column}
+.rd-who2 b{font-size:.92rem}
+.rd-hero{display:flex;flex-direction:column;align-items:center;gap:10px;padding:18px 14px;border-radius:22px;background:#f7f3eb;margin-bottom:4px}
+.rd-hero img{max-width:100%;height:auto}
+.rd-hero span{display:inline-flex;align-items:center;gap:6px;font-size:.62rem;font-weight:900;letter-spacing:2.4px;text-transform:uppercase;color:#6b5230;background:rgba(160,120,60,.14);padding:5px 12px;border-radius:99px}
+.rd-gps{display:flex;align-items:center;gap:8px;padding:8px 12px;border-radius:12px;margin-bottom:10px;font-size:.76rem;font-weight:700;background:rgba(211,191,162,.1);border:1px solid rgba(211,191,162,.3);color:#d3bfa2}
+.rd-gps svg{animation:rdpulse 1.6s infinite}
+.rd-gps.bad{background:rgba(224,164,90,.12);border-color:rgba(224,164,90,.4);color:#f0c98f}
+@keyframes rdpulse{50%{opacity:.35}}
+.rd-bottom{position:fixed;left:50%;transform:translateX(-50%);bottom:0;width:100%;max-width:520px;display:grid;grid-template-columns:repeat(3,1fr);background:rgba(14,14,14,.97);backdrop-filter:blur(14px);border-top:1px solid rgba(211,191,162,.2);padding:6px 8px calc(6px + env(safe-area-inset-bottom,0px));z-index:40}
+.rd-bottom button{background:none;border:0;display:flex;flex-direction:column;align-items:center;gap:3px;padding:7px 0;border-radius:12px;color:rgba(247,243,235,.5);font-size:.64rem;font-weight:800;letter-spacing:.4px;cursor:pointer}
+.rd-bottom button.on{color:#f1e4c8;background:rgba(211,191,162,.12)}
+.rd-sec{display:flex;flex-direction:column;gap:10px}
+.rd-chips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
+.rd-chips button{height:34px;padding:0 14px;border-radius:99px;border:1px solid rgba(211,191,162,.2);background:transparent;color:rgba(247,243,235,.65);font-weight:800;font-size:.72rem;white-space:nowrap;cursor:pointer}
+.rd-chips button.on{background:rgba(211,191,162,.16);border-color:rgba(211,191,162,.55);color:#f1e4c8}
+.rd-card.slim{gap:6px;padding:12px}
+.rd-mini{margin:0;font-size:.78rem;color:rgba(247,243,235,.6);line-height:1.4}
+.rd-fin{font-size:.76rem;color:rgba(247,243,235,.7);align-items:flex-start}
+.rd-fin b{color:#e9dcc0;font-size:.95rem;white-space:nowrap}
+.rd-month{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.rd-month b{font-size:1rem}
+.rd-month button:disabled{opacity:.3}
+.rd-due{padding:16px;border-radius:18px;background:linear-gradient(160deg,rgba(211,191,162,.16),rgba(211,191,162,.04));border:1px solid rgba(211,191,162,.35);display:flex;flex-direction:column;gap:4px}
+.rd-due small{font-size:.6rem;font-weight:800;letter-spacing:1.8px;text-transform:uppercase;color:rgba(211,191,162,.85)}
+.rd-due b{font-size:2rem;color:#f1e4c8}
+.rd-due span{font-size:.76rem;color:rgba(247,243,235,.6)}
+.rd-sec h3{margin:8px 0 0;font-size:.62rem;font-weight:800;letter-spacing:2px;text-transform:uppercase;color:rgba(211,191,162,.75)}
+.rd-table{display:flex;flex-direction:column;border-radius:16px;background:#101010;border:1px solid rgba(211,191,162,.14);padding:4px 14px}
+.rd-table>div{display:flex;justify-content:space-between;gap:12px;padding:10px 0;font-size:.84rem;color:rgba(247,243,235,.78);border-bottom:1px solid rgba(211,191,162,.08)}
+.rd-table>div:last-child{border-bottom:0}
+.rd-table b{white-space:nowrap;color:#f7f3eb}
+.rd-table .tot{font-weight:800;color:#f7f3eb}
+.rd-app .rd-primary{color:#14110c}
+.rd-app .rd-primary.danger{color:#f0a898}
+.rd-app .rd-ghost{color:#d3bfa2}
+.rd-head>div{align-items:flex-start}
+.rd-who2{align-items:flex-start;text-align:left;gap:1px}
+.rd-who2 small{font-size:.6rem;letter-spacing:1.4px}
+.rd-app{text-align:left}.rd-empty,.rd-hero,.rd-stats>div,.rd-otp{text-align:center}

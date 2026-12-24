@@ -109,6 +109,7 @@ const useSwipe = (onLeft, onRight) => {
 const getOrderType = order => {
   if (order.source === 'swiggy') return 'swiggy';
   if (order.source === 'zomato') return 'zomato';
+  if (order.source === 'delivery') return 'delivery'; // the restaurant's own home delivery
   // tableNumber can arrive as a number from some clients: .toLowerCase() on it threw and blanked the whole board.
   const tbl = String(order.tableNumber ?? '').toLowerCase();
   if (order.source === 'counter-pickup' || order.source === 'takeaway' || tbl === 'takeaway' || tbl === 'counter') return 'parcel';
@@ -311,7 +312,8 @@ const spokenTable = t => String(t ?? '').replace(/([A-Za-z])(\d)/g, '$1 $2').rep
 
 const spokenWho = order => {
   const otype = getOrderType(order);
-  return otype === 'swiggy' ? 'Swiggy delivery order'
+  return otype === 'delivery' ? 'Home delivery order'
+    : otype === 'swiggy' ? 'Swiggy delivery order'
     : otype === 'zomato' ? 'Zomato delivery order'
       : otype === 'parcel' ? 'Pickup order'
         : (String(order.tableNumber ?? '').trim() ? `Table ${spokenTable(order.tableNumber)}` : 'Dine in order');
@@ -614,6 +616,9 @@ html,body{margin:0;background:#0b0b0c;overflow:hidden;overscroll-behavior:none}
 .kx-time.high .tv{color:var(--amber)} .kx-time.med .tv{color:var(--gold)}
 .kx-late{margin-top:2px;display:block;text-align:center;font-size:.66rem;font-weight:800;letter-spacing:.16em;color:var(--amber)}
 .kx-strip{margin:0 8px 5px 12px;padding:4px 8px;border-radius:9px;font-size:.68rem;font-weight:600;line-height:1.4;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;overflow-wrap:anywhere}
+.kx-strip.dl{background:rgba(211,191,162,.12);border:1px solid rgba(211,191,162,.5);color:#f1e4c8}
+.kx-tag.dl{background:#d3bfa2;border-color:#d3bfa2;color:#14110c;font-weight:900}
+.kx-tk.homedel{box-shadow:inset 4px 0 0 #d3bfa2}
 .kx-strip.sw{background:rgba(252,128,25,.08);border:1px solid rgba(252,128,25,.28);color:#ffa760}
 .kx-strip.zo{background:rgba(224,52,63,.08);border:1px solid rgba(224,52,63,.28);color:#f2848b}
 .kx-strip.mod{display:block;background:rgba(226,154,88,.1);border:1px solid rgba(226,154,88,.4);color:#f0b87c}
@@ -1515,7 +1520,7 @@ const KitchenViewInner = () => {
   const stationMatches = (otype, station) => {
     if (station === 'DINEIN') return otype === 'dine-in';
     if (station === 'PARCEL') return otype === 'parcel';
-    if (station === 'DELIVERY') return otype === 'swiggy' || otype === 'zomato';
+    if (station === 'DELIVERY') return otype === 'swiggy' || otype === 'zomato' || otype === 'delivery';
     return true;
   };
 
@@ -1602,7 +1607,7 @@ const KitchenViewInner = () => {
       if (!isDishVisible(i, vis)) return;
       if (checkedItemsGlobal[o._id] && checkedItemsGlobal[o._id][idx]) return;
       const otype = getOrderType(o);
-      const kind = otype === 'parcel' ? 'P' : (otype === 'swiggy' || otype === 'zomato') ? 'S' : 'D';
+      const kind = otype === 'parcel' ? 'P' : (otype === 'swiggy' || otype === 'zomato' || otype === 'delivery') ? 'S' : 'D';
       const portion = (i.portion && String(i.portion).toLowerCase() !== 'single') ? ` (${i.portion})` : '';
       const key = `${i.name}${portion}__${kind}`;
       totals[key] = (totals[key] || 0) + (Number(i.quantity) || 1);
@@ -2741,6 +2746,8 @@ const KDSOrderCard = React.memo(React.forwardRef(({
   const otype = getOrderType(order);
   const isAggOrder = otype === 'swiggy' || otype === 'zomato';
   const isParcelOrder = otype === 'parcel';
+  const isHomeDel = otype === 'delivery';
+  const delCode = String(order.tableNumber ?? '').replace(/^DEL-/i, '');
   const isChecked = idx => !!(checked && checked[idx]);
 
   const [showNote, setShowNote] = useState(false);
@@ -2810,12 +2817,12 @@ const KDSOrderCard = React.memo(React.forwardRef(({
   const hasNote = kitchenItems.some(i => i.suggestion && String(i.suggestion).trim());
 
   const sourceLabel = {
-    waitlist: 'WAITLIST', reservation: 'RESERVATION', 'counter-pickup': 'PICKUP', takeaway: 'TAKEAWAY', direct: 'DINE-IN', swiggy: 'SWIGGY', zomato: 'ZOMATO',
+    waitlist: 'WAITLIST', reservation: 'RESERVATION', 'counter-pickup': 'PICKUP', takeaway: 'TAKEAWAY', direct: 'DINE-IN', swiggy: 'SWIGGY', zomato: 'ZOMATO', delivery: 'HOME DELIVERY',
   }[order.source] || 'DINE-IN';
-  const TypeIcon = isAggOrder ? Bike : isParcelOrder ? Package : UtensilsCrossed;
-  const typeLabel = isAggOrder ? 'DELIVERY' : isParcelOrder ? 'PARCEL' : 'DINE-IN';
+  const TypeIcon = isAggOrder || isHomeDel ? Bike : isParcelOrder ? Package : UtensilsCrossed;
+  const typeLabel = isHomeDel ? 'HOME DELIVERY' : isAggOrder ? 'DELIVERY' : isParcelOrder ? 'PARCEL' : 'DINE-IN';
   const numClass = otype === 'swiggy' ? ' sw' : otype === 'zomato' ? ' zo' : '';
-  const tableLabel = otype === 'swiggy' ? 'SWIGGY' : otype === 'zomato' ? 'ZOMATO' : isParcelOrder ? 'PARCEL' : `T-${String(order.tableNumber ?? '').trim() || '?'}`;
+  const tableLabel = otype === 'swiggy' ? 'SWIGGY' : otype === 'zomato' ? 'ZOMATO' : isHomeDel ? `DEL ${delCode}` : isParcelOrder ? 'PARCEL' : `T-${String(order.tableNumber ?? '').trim() || '?'}`;
 
   return (
     <Motion.article
@@ -2825,7 +2832,7 @@ const KDSOrderCard = React.memo(React.forwardRef(({
       initial={{ opacity: 0, y: 18, scale: 0.98 }}
       animate={{ opacity: 1, y: 0, scale: 1 }}
       exit={{ opacity: 0, scale: 0.96 }}
-      className={`kx-tk ${urgency}${otype === 'swiggy' ? ' swiggy' : otype === 'zomato' ? ' zomato' : ''}${fresh ? ' fresh' : ''}${fill ? ' fill' : ''}`}
+      className={`kx-tk ${urgency}${otype === 'swiggy' ? ' swiggy' : otype === 'zomato' ? ' zomato' : isHomeDel ? ' homedel' : ''}${fresh ? ' fresh' : ''}${fill ? ' fill' : ''}`}
     >
       {/* ── HEADER ── */}
       <div className="kx-tk-h">
@@ -2836,7 +2843,7 @@ const KDSOrderCard = React.memo(React.forwardRef(({
             {fresh && !isMod && <span className="kx-tag gold">NEW</span>}
             {isMod && <span className="kx-tag amber">MODIFIED</span>}
             {hasNote && <span className="kx-tag amber">NOTE</span>}
-            <span className={`kx-tag${otype === 'swiggy' ? ' sw' : otype === 'zomato' ? ' zo' : ''}`}>{sourceLabel}</span>
+            <span className={`kx-tag${otype === 'swiggy' ? ' sw' : otype === 'zomato' ? ' zo' : isHomeDel ? ' dl' : ''}`}>{sourceLabel}</span>
             <span className="kx-tag id">#{String(order._id).slice(-4).toUpperCase()}{order.aggregatorOrderId ? ` · ${order.aggregatorOrderId.toString().slice(-6)}` : ''}</span>
           </div>
         </div>
@@ -2849,6 +2856,14 @@ const KDSOrderCard = React.memo(React.forwardRef(({
           {urgency !== 'low' && <LateTag startMs={createdAtMs} urgency={urgency} lateSec={lateSec} />}
         </div>
       </div>
+
+      {/* HOME DELIVERY STRIP: a rider collects this from the pass, it is not for a table */}
+      {isHomeDel && (
+        <div className="kx-strip dl">
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontWeight: 800, letterSpacing: '.1em' }}><Bike size={12} /> HOME DELIVERY · PACK FOR RIDER</span>
+          {order.customerName && <span style={{ color: '#cfc7b8' }}>{order.customerName}</span>}
+        </div>
+      )}
 
       {/* AGGREGATOR STRIP */}
       {isAggOrder && (

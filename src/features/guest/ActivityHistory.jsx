@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { CalendarCheck, ShoppingBag, Clock, Store, X, Trash2, ArrowUpRight, History, Users } from 'lucide-react';
+import { CalendarCheck, ShoppingBag, Clock, Store, X, Trash2, ArrowUpRight, History, Users, Bike } from 'lucide-react';
 import { HISTORY_DAYS, readHistory, removeActivity, clearHistory, describeStatus } from '../../shared/lib/guestHistory.js';
 import './activityHistory.css';
 
@@ -9,8 +9,9 @@ const KIND = {
   pickup: { en: 'Pickup order', mr: 'पिकअप ऑर्डर', Icon: ShoppingBag },
   takeaway: { en: 'Takeaway order', mr: 'टेकअवे ऑर्डर', Icon: Store },
   waitlist: { en: 'Queue spot', mr: 'रांगेतील जागा', Icon: Clock },
+  delivery: { en: 'Home delivery', mr: 'होम डिलिव्हरी', Icon: Bike },
 };
-const FILTERS = [['all', 'All', 'सर्व'], ['reservation', 'Reservations', 'आरक्षणे'], ['pickup', 'Pickup', 'पिकअप'], ['takeaway', 'Takeaway', 'टेकअवे'], ['waitlist', 'Queue', 'रांग']];
+const FILTERS = [['all', 'All', 'सर्व'], ['reservation', 'Reservations', 'आरक्षणे'], ['pickup', 'Pickup', 'पिकअप'], ['takeaway', 'Takeaway', 'टेकअवे'], ['delivery', 'Delivery', 'डिलिव्हरी'], ['waitlist', 'Queue', 'रांग']];
 const T = {
   en: { title: 'Your activity', sub: `Kept on this device for ${HISTORY_DAYS} days. Never uploaded.`, empty: 'Nothing here yet', emptyHint: 'When you reserve a table, order a pickup or join a queue, it is saved here so you can find it again.', clear: 'Clear all', confirmClear: 'Remove everything from this device?', yes: 'Yes, clear', no: 'Keep', open: 'Open', today: 'Today', yesterday: 'Yesterday', items: 'items', guests: 'guests', left: 'days left', close: 'Close', remove: 'Remove' },
   mr: { title: 'तुमची क्रियाकलाप', sub: `हा फोनवर ${HISTORY_DAYS} दिवस ठेवला जातो. कधीही अपलोड होत नाही.`, empty: 'अजून काही नाही', emptyHint: 'टेबल आरक्षित केल्यावर, पिकअप ऑर्डर केल्यावर किंवा रांगेत सामील झाल्यावर ते येथे जतन होते.', clear: 'सर्व काढा', confirmClear: 'या फोनवरील सर्व काढायचे?', yes: 'होय, काढा', no: 'ठेवा', open: 'उघडा', today: 'आज', yesterday: 'काल', items: 'आयटम', guests: 'पाहुणे', left: 'दिवस शिल्लक', close: 'बंद करा', remove: 'काढा' },
@@ -86,7 +87,7 @@ export default function ActivityHistory({ open, onClose, lang = 'en', list }) {
                         <small>{daysLeft} {tr.left}</small>
                         <span>
                           <button type="button" className="pxa-del" onClick={() => removeActivity(r.id)} aria-label={`${tr.remove}: ${r.tenantName || ''}`}><Trash2 size={14} /></button>
-                          {r.tenantId ? <a className="pxa-open" href={`/${encodeURIComponent(r.tenantId)}`}>{tr.open}<ArrowUpRight size={14} /></a> : null}
+                          {r.kind === 'delivery' && r.link ? <a className="pxa-open" href={r.link}>{r.status === 'delivered' || /cancel|reject|fail/.test(r.status) ? tr.open : 'Track'}<ArrowUpRight size={14} /></a> : r.tenantId ? <a className="pxa-open" href={`/${encodeURIComponent(r.tenantId)}`}>{tr.open}<ArrowUpRight size={14} /></a> : null}
                         </span>
                       </div>
                     </div>

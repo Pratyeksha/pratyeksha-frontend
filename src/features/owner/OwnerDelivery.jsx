@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { RiderPayroll } from './RiderPayroll.jsx';
 
 const GOLD = '#d3bfa2';
 const inp = { padding: '10px 12px', borderRadius: 10, border: '1px solid rgba(255,255,255,0.18)', background: 'rgba(0,0,0,0.25)', color: 'inherit', fontSize: 13, minWidth: 0, width: '100%', boxSizing: 'border-box' };
@@ -41,11 +42,13 @@ export default function OwnerDelivery({ api, tenantId, ChartCard, StatBlock }) {
   const [msg, setMsg] = useState(null);
   const [saving, setSaving] = useState(false);
   const [link, setLink] = useState('');
-  const [rf, setRf] = useState({ name: '', phone: '', vehicle: 'Bike', pin: '' });
+  const [rf, setRf] = useState({ name: '', phone: '', vehicle: 'Bike', pin: '', pay: { monthly: '', perDelivery: '', perKm: '' } });
+  const [openRider, setOpenRider] = useState(null);
+  const [payKey, setPayKey] = useState(0);
   const [pinFor, setPinFor] = useState(null);
   const [pinVal, setPinVal] = useState('');
   const [range, setRange] = useState(7);
-  const flash = (ok, text) => { setMsg({ ok, text }); window.setTimeout(() => setMsg(null), 5000); };
+  const flash = useCallback((ok, text) => { setMsg({ ok, text }); window.setTimeout(() => setMsg(null), 5000); }, []);
 
   const load = useCallback(async () => {
     try { const r = await api.get(`${base}/settings`); setS(r.data.settings); setUpiReady(!!r.data.upiReady); } catch (e) { flash(false, errText(e)); }
@@ -69,7 +72,7 @@ export default function OwnerDelivery({ api, tenantId, ChartCard, StatBlock }) {
   };
   const fromLink = (v) => { setLink(v); const p = parseLatLng(v); if (p) { set('lat', p.lat); set('lng', p.lng); } };
   const addRider = async () => {
-    try { await api.post(`${base}/riders`, rf); setRf({ name: '', phone: '', vehicle: 'Bike', pin: '' }); flash(true, 'Rider added. Share the rider app link and their PIN with them.'); loadRiders(); } catch (e) { flash(false, errText(e)); }
+    try { await api.post(`${base}/riders`, rf); setRf({ name: '', phone: '', vehicle: 'Bike', pin: '', pay: { monthly: '', perDelivery: '', perKm: '' } }); flash(true, 'Rider added. Share the rider app link and their PIN with them.'); loadRiders(); setPayKey((k) => k + 1); } catch (e) { flash(false, errText(e)); }
   };
   const patchRider = async (id, body) => { try { await api.patch(`${base}/riders/${id}`, body); loadRiders(); } catch (e) { flash(false, errText(e)); } };
   const delRider = async (r) => { if (!window.confirm(`Remove ${r.name}? Their past deliveries stay in your reports.`)) return; try { await api.delete(`${base}/riders/${r._id}`); loadRiders(); } catch (e) { flash(false, errText(e)); } };
@@ -156,6 +159,9 @@ export default function OwnerDelivery({ api, tenantId, ChartCard, StatBlock }) {
           <Field label="Mobile"><input style={inp} inputMode="numeric" maxLength={10} value={rf.phone} onChange={(e) => setRf({ ...rf, phone: e.target.value.replace(/\D/g, '') })} /></Field>
           <Field label="Vehicle"><select style={inp} value={rf.vehicle} onChange={(e) => setRf({ ...rf, vehicle: e.target.value })}><option>Bike</option><option>Scooter</option><option>Cycle</option><option>On foot</option></select></Field>
           <Field label="PIN (4-6 digits)"><input style={inp} inputMode="numeric" maxLength={6} value={rf.pin} onChange={(e) => setRf({ ...rf, pin: e.target.value.replace(/\D/g, '') })} /></Field>
+          <Field label="Fixed monthly ₹" hint="Optional"><input style={inp} inputMode="decimal" value={rf.pay.monthly} onChange={(e) => setRf({ ...rf, pay: { ...rf.pay, monthly: e.target.value.replace(/[^\d.]/g, '') } })} /></Field>
+          <Field label="Per delivery ₹" hint="Optional"><input style={inp} inputMode="decimal" value={rf.pay.perDelivery} onChange={(e) => setRf({ ...rf, pay: { ...rf.pay, perDelivery: e.target.value.replace(/[^\d.]/g, '') } })} /></Field>
+          <Field label="Per km ₹" hint="Optional"><input style={inp} inputMode="decimal" value={rf.pay.perKm} onChange={(e) => setRf({ ...rf, pay: { ...rf.pay, perKm: e.target.value.replace(/[^\d.]/g, '') } })} /></Field>
           <button type="button" style={btn(true)} onClick={addRider}>Add rider</button>
         </div>
         <div style={{ display: 'grid', gap: 8, marginTop: 16 }}>
@@ -168,6 +174,7 @@ export default function OwnerDelivery({ api, tenantId, ChartCard, StatBlock }) {
                   <div style={{ fontSize: 11.5, marginTop: 3, color: r.onDuty ? GOLD : undefined, opacity: r.onDuty ? 1 : 0.55 }}>{!r.active ? 'Switched off' : r.onDuty ? 'On duty' : 'Off duty'}{r.cashHeld > 0 ? ` · holding ${money(r.cashHeld)} cash` : ''}</div>
                 </div>
                 {r.cashHeld > 0 && <button type="button" style={btn(true)} onClick={() => settleCash(r)}>Collect cash</button>}
+                <button type="button" style={btn(false)} onClick={() => setOpenRider(r)}>Pay and history</button>
                 <button type="button" style={btn(false)} onClick={() => { setPinFor(pinFor === r._id ? null : r._id); setPinVal(''); }}>Reset PIN</button>
                 <button type="button" style={btn(false)} onClick={() => patchRider(r._id, { active: !r.active })}>{r.active ? 'Switch off' : 'Switch on'}</button>
                 <button type="button" style={btn(false, true)} onClick={() => delRider(r)}>Remove</button>
@@ -177,6 +184,8 @@ export default function OwnerDelivery({ api, tenantId, ChartCard, StatBlock }) {
           ))}
         </div>
       </ChartCard>
+
+      <RiderPayroll api={api} base={base} ChartCard={ChartCard} StatBlock={StatBlock} flash={flash} openRider={openRider} setOpenRider={setOpenRider} reloadKey={payKey} />
 
       <ChartCard title="Delivery performance" hint="Delivered orders only. Cash figures are what riders collected on cash-on-delivery orders.">
         <div style={{ display: 'flex', gap: 8, marginBottom: 14 }}>

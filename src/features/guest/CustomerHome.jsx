@@ -65,7 +65,7 @@ const CACHE_KEY = 'px_home_cache';
 const L = {
   en: {
     heroLive: 'places live now', morning: 'Good morning', afternoon: 'Good afternoon', evening: 'Good evening', search: 'Search', all: 'All', cafe: 'Café', dine: 'Dine',
-    pickup: 'Pickup', reservation: 'Reserve', waitlist: 'Waitlist', saved: 'Saved', offers: 'Offers', veg: 'Pure veg', nearMe: 'Near me',
+    pickup: 'Pickup', delivery: 'Delivery', orderDelivery: 'Order delivery', deliveryOnly: 'Restaurants that deliver', deliveryBrowse: 'Pick by your location', reservation: 'Reserve', waitlist: 'Waitlist', saved: 'Saved', offers: 'Offers', veg: 'Pure veg', nearMe: 'Near me',
     allAreas: 'All areas', place: 'place', places: 'places', nearest: ' · nearest first', list: 'List', map: 'Map', nothing: 'Nothing found', nothingHint: 'Try “chai”, “misal” or a nearby area name.', madeWith: 'Made with {h} for hungry people',
     welcomeBack: 'Welcome back', pickUp: 'Open menu', dismiss: 'Dismiss',
     clear: 'Clear filters', retry: 'Retry', more: 'more', swipeHint: 'Swipe to see more places', prevPage: 'Previous places', nextPage: 'Next places', of: 'of', recent: 'Recent', trending: 'Trending', clearRecent: 'Clear', saveHint: 'Tap the heart on a place to keep it here. Your go-to spots, one tap away.',
@@ -91,7 +91,7 @@ const L = {
   },
   mr: {
     heroLive: 'ठिकाणे आता सुरू', morning: 'शुभ प्रभात', afternoon: 'शुभ दुपार', evening: 'शुभ संध्याकाळ', search: 'शोधा', all: 'सर्व', cafe: 'कॅफे', dine: 'डाइन',
-    pickup: 'पिकअप', reservation: 'आरक्षण', waitlist: 'प्रतीक्षा', saved: 'आवडते', offers: 'ऑफर्स', veg: 'शुद्ध शाकाहारी', nearMe: 'जवळ',
+    pickup: 'पिकअप', delivery: 'डिलिव्हरी', orderDelivery: 'डिलिव्हरी ऑर्डर करा', deliveryOnly: 'डिलिव्हरी देणारी रेस्टॉरंट्स', deliveryBrowse: 'तुमच्या ठिकाणानुसार निवडा', reservation: 'आरक्षण', waitlist: 'प्रतीक्षा', saved: 'आवडते', offers: 'ऑफर्स', veg: 'शुद्ध शाकाहारी', nearMe: 'जवळ',
     allAreas: 'सर्व भाग', place: 'ठिकाण', places: 'ठिकाणे', nearest: ' · सर्वात जवळचे आधी', list: 'यादी', map: 'नकाशा', nothing: 'काहीही सापडले नाही', nothingHint: '“चहा”, “मिसळ” किंवा जवळचा भाग शोधून पहा.', madeWith: 'भुकेल्या जिवांसाठी {h} ने बनवले',
     welcomeBack: 'पुन्हा स्वागत', pickUp: 'मेनू उघडा', dismiss: 'बंद करा',
     clear: 'फिल्टर काढा', retry: 'पुन्हा प्रयत्न', more: 'आणखी', swipeHint: 'आणखी ठिकाणांसाठी स्वाइप करा', prevPage: 'मागील ठिकाणे', nextPage: 'पुढील ठिकाणे', of: '/', recent: 'अलीकडील', trending: 'ट्रेंडिंग', clearRecent: 'पुसा', saveHint: 'आवडते ठिकाण इथे ठेवण्यासाठी हृदयावर टॅप करा. तुमची नेहमीची ठिकाणे, एका टॅपवर.',
@@ -499,6 +499,7 @@ const imprRef = (el) => {
 const URL_KEYS = ['q', 'type', 'service', 'area', 'offers', 'veg', 'open'];
 
 const SERVICES = [
+  { id: 'delivery', label: 'Delivery', icon: Bike },
   { id: 'pickup', label: 'Pickup', icon: ShoppingBag },
   { id: 'reservation', label: 'Reserve', icon: CalendarCheck },
   { id: 'waitlist', label: 'Waitlist', icon: Clock },
@@ -1056,7 +1057,7 @@ function ReportListing({ t, tr }) {
 /* ── Map explorer: real Google map for the selected place, floating info chip + snap carousel of nearby places ── */
 /* Teaser on the home list: stylised city map with live pins; tapping opens the map explorer */
 
-function PlaceDetail({ t, pos, onOrder, onService, tr, noMap = false, sf = { stores: {}, highlights: {} } }) {
+function PlaceDetail({ t, pos, onOrder, onService, tr, noMap = false, sf = { stores: {}, highlights: {} }, dl = null }) {
   const [note, setNote] = useState('');
   const km = distanceKm(pos, t);
   const flashTimer = useRef(null);
@@ -1088,8 +1089,8 @@ function PlaceDetail({ t, pos, onOrder, onService, tr, noMap = false, sf = { sto
   const seg = t.hours ? todaySegments(t.hours) : { segs: [], now: 0 };
   const todayText = t.hours ? hoursRange((new Date(Date.now() + 330 * 60000).getUTCDay() % 6 === 0) ? t.hours.weekend : t.hours.weekday) : '';
   const TypeIcon = isCafe(t) ? Coffee : UtensilsCrossed;
-  const services = [['reservation', CalendarClock, tr.reserveNow], ['waitlist', Armchair, tr.joinWaitlist], ['pickup', ShoppingBag, tr.orderPickup]]
-    .filter(([id]) => onService && (t.config?.customerFeatures || {})[id] !== false);
+  const services = [...(dl ? [['delivery', Bike, tr.orderDelivery]] : []), ['reservation', CalendarClock, tr.reserveNow], ['waitlist', Armchair, tr.joinWaitlist], ['pickup', ShoppingBag, tr.orderPickup]]
+    .filter(([id]) => onService && (id === 'delivery' || (t.config?.customerFeatures || {})[id] !== false));
   return (
     <div className="pxh-detail pxd">
       {!noMap && (
@@ -1157,6 +1158,7 @@ function PlaceDetail({ t, pos, onOrder, onService, tr, noMap = false, sf = { sto
 
         <DetailExtras t={t} store={sf.stores[t.tenantId]} labels={sf.highlights} offers={(t.activeOffers || []).filter((o) => o && o._id)} offerLabel={offerValue} offerTerms={(o) => offerTerms(o, tr)} />
 
+        {dl && <div className="pxd-dl"><Bike size={14} /><span>{dl.open ? 'Delivering now' : 'Delivery closed right now'} · up to {dl.radiusKm} km · min ₹{dl.minOrder}{dl.freeAbove > 0 ? ` · free above ₹${dl.freeAbove}` : ''}</span></div>}
         {services.length > 0 && (
           <div className="pxd-svc">
             {services.map(([id, Icon, label]) => (
@@ -1237,7 +1239,7 @@ export default function CustomerHome() {
     return {
       urlView,
       filter: ['all', 'cafe', 'restaurant'].includes(type) ? type : 'all',
-      service: null, // pickup / reserve / waitlist are common to every outlet, so there is no service filter any more
+      service: urlView && svc === 'delivery' ? 'delivery' : null, // pickup / reserve / waitlist are common to every outlet; only the delivery filter exists
       favOnly: !urlView && sf?.favOnly === true,
       offersOnly: urlView ? qp.get('offers') === '1' : sf?.offersOnly === true,
       vegOnly: urlView ? qp.get('veg') === '1' : sf?.vegOnly === true,
@@ -1249,6 +1251,14 @@ export default function CustomerHome() {
   });
   const [filter, setFilter] = useState(init.filter);
   const [service, setService] = useState(init.service);
+  // Restaurants that have switched on home delivery (public list; refreshed every 5 minutes).
+  const [deliv, setDeliv] = useState({});
+  useEffect(() => {
+    let off = false;
+    const load = () => axios.get(`${API_BASE_URL}/delivery/places`).then((r) => { if (!off) setDeliv(Object.fromEntries((r.data?.places || []).map((p) => [p.tenantId, p]))); }).catch(() => {});
+    load(); const t = setInterval(load, 300000);
+    return () => { off = true; clearInterval(t); };
+  }, []);
   const [favOnly, setFavOnly] = useState(init.favOnly);
   const [offersOnly, setOffersOnly] = useState(init.offersOnly);
   const [vegOnly, setVegOnly] = useState(init.vegOnly);
@@ -1556,6 +1566,7 @@ export default function CustomerHome() {
       writeList(RECENT_KEY, next);
       return next;
     });
+    if (service === 'delivery') { navigate(`/delivery/${encodeURIComponent(tenant.tenantId)}`); return; }
     const svc = ['reservation', 'waitlist', 'pickup'].includes(service) ? `&service=${service}` : '';
     navigate(`/${encodeURIComponent(tenant.tenantId)}?entry=home${svc}`);
   };
@@ -1577,7 +1588,7 @@ export default function CustomerHome() {
       const cafe = isCafe(t);
       if (filter === 'cafe' && !cafe) return false;
       if (filter === 'restaurant' && cafe) return false;
-      if (service && (t.config?.customerFeatures || {})[service] === false) return false;
+      if (service === 'delivery' ? !deliv[t.tenantId] : (service && (t.config?.customerFeatures || {})[service] === false)) return false;
       if (favOnly && !favs.includes(t.tenantId)) return false;
       if (offersOnly && !(t.activeOffers || []).length) return false;
       if (vegOnly && t.config?.onlyVeg !== true) return false;
@@ -1598,7 +1609,7 @@ export default function CustomerHome() {
       list.sort((a, b) => Number(isFeatured(b)) - Number(isFeatured(a)) || closedRank(a) - closedRank(b));
     }
     return list;
-  }, [tenants, filter, service, favOnly, offersOnly, vegOnly, incompleteOnly, init.audit, openOnly, minuteKey, favs, query, menuLookup, area, nearMe, pos, sort, hlFilter, sf.stores]);
+  }, [tenants, filter, service, favOnly, offersOnly, vegOnly, incompleteOnly, init.audit, openOnly, minuteKey, favs, query, menuLookup, area, nearMe, pos, sort, hlFilter, sf.stores, deliv]);
 
   useEffect(() => {
     const onScroll = () => { setShowTop(window.scrollY > 520); setStuck(window.scrollY > 8); };
@@ -1750,7 +1761,7 @@ export default function CustomerHome() {
       const cafe = isCafe(t);
       if (filter === 'cafe' && !cafe) continue;
       if (filter === 'restaurant' && cafe) continue;
-      if (service && (t.config?.customerFeatures || {})[service] === false) continue;
+      if (service === 'delivery' ? !deliv[t.tenantId] : (service && (t.config?.customerFeatures || {})[service] === false)) continue;
       if (favOnly && !favs.includes(t.tenantId)) continue;
       if (offersOnly && !(t.activeOffers || []).length) continue;
       if (vegOnly && t.config?.onlyVeg !== true) continue;
@@ -1763,7 +1774,7 @@ export default function CustomerHome() {
     const list = [...counts.values()].sort((x, y) => y.n - x.n || x.label.localeCompare(y.label));
     if (area !== 'all' && !counts.has(area)) list.unshift({ key: area, label: area.replace(/\b\w/g, (c) => c.toUpperCase()), n: 0 });
     return list;
-  }, [tenants, filter, service, favOnly, offersOnly, vegOnly, incompleteOnly, init.audit, openOnly, minuteKey, favs, query, menuLookup, area]);
+  }, [tenants, filter, service, favOnly, offersOnly, vegOnly, incompleteOnly, init.audit, openOnly, minuteKey, favs, query, menuLookup, area, deliv]);
 
   const chooseArea = (key) => { setArea(key); try { localStorage.setItem(AREA_KEY, key); } catch { /* ignore */ } };
 
@@ -2114,7 +2125,7 @@ export default function CustomerHome() {
             ['all', LayoutGrid, tr.all, filter === 'all' && !service && !favOnly && !offersOnly && !vegOnly && !openOnly, resetFilters],
             ['cafe', Coffee, tr.cafe, filter === 'cafe', () => setFilter(filter === 'cafe' ? 'all' : 'cafe')],
             ['restaurant', UtensilsCrossed, tr.dine, filter === 'restaurant', () => setFilter(filter === 'restaurant' ? 'all' : 'restaurant')],
-            ['delivery', Bike, lang === 'mr' ? 'डिलिव्हरी' : 'Delivery', false, () => navigate('/delivery')],
+            ['delivery', Bike, tr.delivery, service === 'delivery', () => setService(service === 'delivery' ? null : 'delivery')],
             ['saved', Heart, tr.saved, favOnly, () => setFavOnly(!favOnly)],
             ['activity', History, lang === 'mr' ? 'इतिहास' : 'Activity', activityOpen, () => setActivityOpen(true)],
           ].map(([id, Ico, label, on, fn]) => (
@@ -2204,6 +2215,7 @@ export default function CustomerHome() {
             </div>
           ) : (
             <div hidden={view === 'map'}>
+              {service === 'delivery' && <div className="pxh-dlbar"><Bike size={15} /><span>{tr.deliveryOnly}</span><button type="button" onClick={() => navigate('/delivery')}>{tr.deliveryBrowse} <ChevronRight size={13} /></button></div>}
               <div className="pxh-trackwrap">
               <div className="pxh-grid tiles pxh-track" ref={trackRef} onScroll={onTrackScroll} tabIndex={0} role="region" aria-label={tr.swipeHint}>
                 {visible.map((tenant, i) => {
@@ -2240,7 +2252,7 @@ export default function CustomerHome() {
                             <div className="pxh-why"><Search size={10} /><span>{why.dish.length ? `${tr.serves}: ${why.dish.slice(0, 2).join(', ')}` : `${tr.menuCategory}: ${why.category.join(', ')}`}</span></div>
                           )}
                           <div className="pxh-tact">
-                            {SERVICES.map(({ id, label, icon: Icon }) => features[id] !== false && (
+                            {SERVICES.map(({ id, label, icon: Icon }) => (id === 'delivery' ? !!deliv[tenant.tenantId] : features[id] !== false) && (
                               <span key={id} role="button" tabIndex={0} aria-label={`${tr[id] || label} - ${tenant.name}`}
                                 onClick={(e) => { e.stopPropagation(); openTenant(tenant, 'list', id); }}
                                 onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); openTenant(tenant, 'list', id); } }}><Icon size={15} strokeWidth={1.8} /><em>{tr[id] || label}</em></span>
@@ -2351,7 +2363,7 @@ export default function CustomerHome() {
           <motion.div role="dialog" aria-modal="true" aria-label={`Map of ${sheetTenant.name}`} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setSheetTenant(null)} style={{ position: 'fixed', inset: 0, zIndex: 1000, background: 'rgba(5,5,5,.82)', backdropFilter: 'blur(12px)', display: 'flex', alignItems: 'flex-end', justifyContent: 'center' }}>
             <motion.div initial={{ y: 40 }} animate={{ y: 0 }} exit={{ y: 40 }} ref={sheetRef} tabIndex={-1} onClick={(e) => e.stopPropagation()} style={{ outline: 'none', width: 'min(560px,100%)', maxHeight: '92dvh', overflowY: 'auto', borderRadius: '24px 24px 0 0', position: 'relative' }}>
               <button type="button" onClick={() => setSheetTenant(null)} aria-label="Close" style={{ ...iconBtn, position: 'absolute', top: 12, right: 12, zIndex: 3, width: 34, height: 34, background: 'rgba(12,12,12,.8)' }}><X size={16} color={GOLD} /></button>
-              <PlaceDetail t={sheetTenant} sf={sf} pos={pos} tr={tr} onOrder={(t) => { setSheetTenant(null); openTenant(t, 'map'); }} onService={(t, id) => { setSheetTenant(null); openTenant(t, 'map', id); }} />
+              <PlaceDetail t={sheetTenant} sf={sf} pos={pos} tr={tr} onOrder={(t) => { setSheetTenant(null); openTenant(t, 'map'); }} onService={(t, id) => { setSheetTenant(null); openTenant(t, 'map', id); }} dl={deliv[sheetTenant.tenantId] || null} />
             </motion.div>
           </motion.div>
         )}

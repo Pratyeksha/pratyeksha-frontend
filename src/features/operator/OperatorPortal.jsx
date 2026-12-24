@@ -1431,7 +1431,7 @@ let direct = 0, takeaway = 0, online = 0, pickup = 0, reservation = 0, waitlist 
 entriesToSum.forEach(entry => {
   const src = (entry.source || 'direct').toLowerCase();
   if      (src === 'takeaway')                      takeaway    += (entry.count || 1);
-  else if (src === 'zomato' || src === 'swiggy')    online      += (entry.count || 1);
+  else if (src === 'zomato' || src === 'swiggy' || src === 'delivery') online += (entry.count || 1);
   else if (src === 'counter-pickup')                pickup      += (entry.count || 1);
   else if (src === 'reservation')                   reservation += (entry.count || 1);
   else if (src === 'waitlist')                      waitlist    += (entry.count || 1);

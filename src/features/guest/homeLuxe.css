@@ -376,3 +376,9 @@
   :root .pxh-cats.stuck .pxh-cat .pxn-ic b{top:-9px;right:-14px}
 }
 @media (min-width:561px){:root .pxh-cats{padding-left:2px;padding-right:2px;margin-left:0;margin-right:0}}
+
+/* Delivery filter bar + detail line */
+.pxh-dlbar{display:flex;align-items:center;gap:8px;margin:0 0 10px;padding:9px 12px;border-radius:14px;background:rgba(211,191,162,.08);border:1px solid rgba(211,191,162,.25);color:#d3bfa2;font-size:12px;font-weight:700}
+.pxh-dlbar span{flex:1;min-width:0}
+.pxh-dlbar button{background:none;border:0;color:#f1e4c8;font:inherit;font-weight:800;display:inline-flex;align-items:center;gap:2px;cursor:pointer;padding:6px 0}
+.pxd-dl{display:flex;align-items:center;gap:8px;margin:0 0 10px;padding:9px 12px;border-radius:12px;background:rgba(211,191,162,.07);border:1px solid rgba(211,191,162,.2);color:#d3bfa2;font-size:12px}

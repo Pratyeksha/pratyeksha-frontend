@@ -7,7 +7,7 @@ export const HISTORY_KEY = 'px_guest_history_v1';
 export const HISTORY_DAYS = 30;
 const TTL = HISTORY_DAYS * 86400000;
 const MAX = 150;
-const KINDS = ['reservation', 'pickup', 'takeaway', 'waitlist'];
+const KINDS = ['reservation', 'pickup', 'takeaway', 'waitlist', 'delivery'];
 
 const safeRead = () => { try { const v = JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]'); return Array.isArray(v) ? v : []; } catch { return []; } };
 const safeWrite = (list) => { try { localStorage.setItem(HISTORY_KEY, JSON.stringify(list)); } catch { /* storage blocked or full: history is a convenience */ } };
@@ -33,9 +33,10 @@ export function recordActivity(rec, now = Date.now()) {
     total: Number.isFinite(Number(rec.total)) ? Math.max(0, Number(rec.total)) : (old?.total || 0),
     partySize: Number(rec.partySize) > 0 ? Math.round(Number(rec.partySize)) : (old?.partySize || 0),
     when: str(rec.when || old?.when, 40),
+    link: str(rec.link || old?.link, 300), // delivery: the private tracking link (stays on this device)
     createdAt: old?.createdAt || now, updatedAt: now,
   };
-  const same = old && ['kind', 'tenantId', 'tenantName', 'status', 'itemsCount', 'total', 'partySize', 'when'].every((k) => old[k] === next[k]);
+  const same = old && ['kind', 'tenantId', 'tenantName', 'status', 'itemsCount', 'total', 'partySize', 'when', 'link'].every((k) => old[k] === next[k]);
   if (same) return;
   safeWrite([next, ...list.filter((r) => r.id !== id)].slice(0, MAX));
   try { window.dispatchEvent(new Event('px-history')); } catch { /* ignore */ }
@@ -54,7 +55,9 @@ export function clearHistory() { try { localStorage.removeItem(HISTORY_KEY); } c
 /** Plain-language status for a raw server status. `tone`: active (still in progress), done, bad. */
 export function describeStatus(raw) {
   const s = String(raw || '').toLowerCase();
-  if (/cancel|reject|no.?show|expired|declin/.test(s)) return { label: /no.?show/.test(s) ? 'Missed' : 'Cancelled', tone: 'bad' };
+  if (/on.?the.?way|out.?for/.test(s)) return { label: 'On the way', tone: 'active' };
+  if (/^deliver/.test(s)) return { label: 'Delivered', tone: 'done' };
+  if (/cancel|reject|no.?show|expired|declin|fail/.test(s)) return { label: /no.?show/.test(s) ? 'Missed' : 'Cancelled', tone: 'bad' };
   if (/complete|served|paid|done|finish|closed|picked|collected|seated/.test(s)) return { label: /seated/.test(s) ? 'Seated' : 'Completed', tone: 'done' };
   if (/ready/.test(s)) return { label: 'Ready', tone: 'active' };
   if (/prepar|cook|kitchen|progress/.test(s)) return { label: 'Preparing', tone: 'active' };

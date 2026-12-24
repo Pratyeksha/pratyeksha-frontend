@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import axios from 'axios';
-import { Bike, Phone, Navigation, MapPin, Package, CheckCircle2, LogOut, Wallet, ChevronRight, X, Loader2, RefreshCw } from 'lucide-react';
+import { Bike, Phone, Navigation, MapPin, Package, CheckCircle2, LogOut, Wallet, ChevronRight, ChevronLeft, X, Loader2, RefreshCw, History, IndianRupee, Radio, Briefcase } from 'lucide-react';
 import { API_BASE_URL } from '../../shared/lib/apiBase.js';
 import './rider.css';
 
@@ -10,6 +10,15 @@ const errText = (e) => e?.response?.data?.error || (e?.code === 'ERR_NETWORK' ? 
 const readSess = () => { try { return JSON.parse(localStorage.getItem(KEY) || 'null'); } catch { return null; } };
 const mapsDir = (a) => (Number.isFinite(a?.lat) && Number.isFinite(a?.lng) ? `https://www.google.com/maps/dir/?api=1&destination=${a.lat},${a.lng}` : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(a?.line || '')}`);
 
+function Brand({ small }) {
+  return (
+    <div className={`rd-brand${small ? ' sm' : ''}`}>
+      <img src="/pratyeksha-mark.png" alt="" width={small ? 22 : 34} height={small ? 26 : 40} />
+      <span><b>Pratyeksha</b><em>Rider</em></span>
+    </div>
+  );
+}
+
 export default function RiderApp({ initialTenant = '' }) {
   const [sess, setSess] = useState(readSess);
   const http = useRef(axios.create({ baseURL: `${API_BASE_URL}/rider` }));
@@ -18,7 +27,15 @@ export default function RiderApp({ initialTenant = '' }) {
     const rid = http.current.interceptors.response.use((r) => r, (e) => { if (e?.response?.status === 401 && readSess()) { try { localStorage.removeItem(KEY); } catch { /* storage unavailable */ } setSess(null); } return Promise.reject(e); });
     return () => { http.current.interceptors.request.eject(id); http.current.interceptors.response.eject(rid); };
   }, []);
-  useEffect(() => { document.title = 'Pratyeksha Rider'; }, []);
+  useEffect(() => {
+    document.title = 'Pratyeksha Rider';
+    // Installable as its own app: Pratyeksha branding, dark status bar.
+    const add = (tag, attrs) => { const el = document.createElement(tag); Object.entries(attrs).forEach(([k, v]) => el.setAttribute(k, v)); el.dataset.pxRider = '1'; document.head.appendChild(el); return el; };
+    document.querySelectorAll('link[rel="manifest"],meta[name="theme-color"],link[rel="apple-touch-icon"]').forEach((n) => { n.dataset.pxHidden = n.getAttribute('href') || n.getAttribute('content') || ''; n.remove(); });
+    add('link', { rel: 'manifest', href: '/rider-manifest.webmanifest' }); add('meta', { name: 'theme-color', content: '#0a0a0a' });
+    add('link', { rel: 'apple-touch-icon', href: '/rider-pwa/icon-192.png' }); add('meta', { name: 'apple-mobile-web-app-title', content: 'Pratyeksha Rider' });
+    return () => document.querySelectorAll('[data-px-rider]').forEach((n) => n.remove());
+  }, []);
   return <div className="rd-app">{sess ? <Home http={http.current} sess={sess} onOut={() => { try { localStorage.removeItem(KEY); } catch { /* ignore */ } setSess(null); }} /> : <Login http={http.current} initialTenant={initialTenant} onIn={(s) => { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch { /* ignore */ } setSess(s); }} />}</div>;
 }
 
@@ -32,7 +49,7 @@ function Login({ http, initialTenant, onIn }) {
   };
   return (
     <form className="rd-login" onSubmit={go}>
-      <div className="rd-logo"><Bike size={26} /></div>
+      <div className="rd-hero"><img src="/pratyeksha-logo.png" alt="Pratyeksha — Visualize. Order. Relish." width="210" /><span><Bike size={13} /> Rider app</span></div>
       <h1>Rider sign in</h1>
       <p>Use the restaurant ID, your mobile number and the PIN the owner gave you.</p>
       <label>Restaurant ID<input value={f.tenantId} onChange={(e) => setF({ ...f, tenantId: e.target.value })} autoCapitalize="none" autoComplete="off" required /></label>
@@ -48,6 +65,8 @@ function Home({ http, sess, onOut }) {
   const [me, setMe] = useState(null);
   const [jobs, setJobs] = useState({ mine: [], open: [], done: [] });
   const [tab, setTab] = useState('mine');
+  const [view, setView] = useState('jobs'); // jobs | history | earnings
+  const [gps, setGps] = useState('idle');    // idle | live | denied
   const [toast, setToast] = useState('');
   const [sheet, setSheet] = useState(null); // { job, kind:'deliver'|'fail' }
   const [busy, setBusy] = useState('');
@@ -61,10 +80,19 @@ function Home({ http, sess, onOut }) {
   // share the live position while on duty and carrying an order, so the guest sees the rider coming
   const carrying = jobs.mine.some((j) => j.status === 'picked_up');
   useEffect(() => {
-    if (!me?.onDuty || !carrying || !navigator.geolocation) return undefined;
-    const send = (p) => http.post('/me/location', { lat: p.coords.latitude, lng: p.coords.longitude }).catch(() => {});
-    const id = navigator.geolocation.watchPosition(send, () => {}, { enableHighAccuracy: true, maximumAge: 15000, timeout: 20000 });
-    return () => navigator.geolocation.clearWatch(id);
+    if (!me?.onDuty || !carrying) { setGps('idle'); return undefined; }
+    if (!navigator.geolocation) { setGps('denied'); return undefined; }
+    let last = 0; let lock = null; let stopped = false;
+    const send = (p) => {
+      setGps('live');
+      const now = Date.now(); if (now - last < 4000) return; last = now; // at most one update every 4 seconds
+      http.post('/me/location', { lat: p.coords.latitude, lng: p.coords.longitude, heading: p.coords.heading, speed: p.coords.speed }).catch(() => {});
+    };
+    const id = navigator.geolocation.watchPosition(send, (err) => { if (err?.code === 1) setGps('denied'); }, { enableHighAccuracy: true, maximumAge: 5000, timeout: 20000 });
+    // keep the screen awake while carrying an order so the guest keeps seeing the rider move
+    const hold = async () => { try { if (navigator.wakeLock && !stopped) lock = await navigator.wakeLock.request('screen'); } catch { /* not allowed */ } };
+    hold(); const vis = () => { if (!document.hidden) hold(); }; document.addEventListener('visibilitychange', vis);
+    return () => { stopped = true; navigator.geolocation.clearWatch(id); document.removeEventListener('visibilitychange', vis); try { lock?.release(); } catch { /* ignore */ } };
   }, [me?.onDuty, carrying, http]);
 
   const act = async (job, verb, body) => {
@@ -78,10 +106,13 @@ function Home({ http, sess, onOut }) {
   return (
     <>
       <header className="rd-head">
-        <div><small>{me?.restaurant || sess.restaurant}</small><b>{me?.name || sess.name}</b></div>
+        <div><Brand small /><span className="rd-who2"><b>{me?.name || sess.name}</b><small>{me?.restaurant || sess.restaurant}</small></span></div>
         <button className={`rd-duty${me?.onDuty ? ' on' : ''}`} onClick={duty} aria-pressed={!!me?.onDuty}>{me?.onDuty ? 'On duty' : 'Off duty'}</button>
         <button className="rd-icon" aria-label="Sign out" onClick={onOut}><LogOut size={17} /></button>
       </header>
+      {gps === 'live' && <div className="rd-gps"><Radio size={14} /> Sharing your live location with the customer</div>}
+      {gps === 'denied' && <div className="rd-gps bad"><MapPin size={14} /> Location is blocked. Allow location for this site so the customer can see you.</div>}
+      {view === 'jobs' && <>
       <div className="rd-stats">
         <div><b>{me?.today?.deliveries ?? 0}</b><small>Delivered today</small></div>
         <div><b>{me?.today?.km ?? 0} km</b><small>Distance</small></div>
@@ -98,6 +129,12 @@ function Home({ http, sess, onOut }) {
         {list.length === 0 && <div className="rd-empty"><Package size={28} />{tab === 'mine' ? 'No deliveries assigned to you.' : tab === 'open' ? 'Nothing waiting right now.' : 'Nothing delivered yet today.'}</div>}
         {list.map((j) => <Job key={j._id} j={j} tab={tab} busy={busy} onAct={act} onSheet={(kind) => setSheet({ job: j, kind })} />)}
       </main>
+      </>}
+      {view === 'history' && <HistoryView http={http} />}
+      {view === 'earnings' && <EarningsView http={http} />}
+      <nav className="rd-bottom" aria-label="Sections">
+        {[['jobs', 'Jobs', Briefcase], ['history', 'History', History], ['earnings', 'Earnings', IndianRupee]].map(([k, l, I]) => <button key={k} className={view === k ? 'on' : ''} aria-current={view === k ? 'page' : undefined} onClick={() => setView(k)}><I size={19} /><span>{l}</span></button>)}
+      </nav>
       {sheet && <Sheet sheet={sheet} busy={busy} onClose={() => setSheet(null)} onAct={act} />}
       {toast && <div className="rd-toast" role="status">{toast}</div>}
     </>
@@ -157,5 +194,75 @@ function Sheet({ sheet, busy, onClose, onAct }) {
         )}
       </div>
     </div>
+  );
+}
+
+const D = (d) => new Date(d).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
+const T = (d) => (d ? new Date(d).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true }) : '');
+const ymd = (d) => new Date(d.getTime() + 330 * 60000).toISOString().slice(0, 10);
+const PAYL = { cod: 'Cash', upi_delivery: 'UPI', upi_now: 'UPI (paid online)' };
+
+function HistoryView({ http }) {
+  const [range, setRange] = useState('7'); const [status, setStatus] = useState('');
+  const [rows, setRows] = useState([]); const [page, setPage] = useState(0); const [pages, setPages] = useState(1); const [tot, setTot] = useState(null); const [busy, setBusy] = useState(true); const [err, setErr] = useState('');
+  const params = useCallback((p) => {
+    const q = { page: p }; if (status) q.status = status;
+    if (range !== 'all') { const to = new Date(); const from = new Date(Date.now() - (Number(range) - 1) * 864e5); q.from = ymd(from); q.to = ymd(to); }
+    return q;
+  }, [range, status]);
+  const load = useCallback(async (p) => {
+    setBusy(true); setErr('');
+    try { const r = await http.get('/history', { params: params(p) }); setRows((cur) => (p === 0 ? r.data.orders : [...cur, ...r.data.orders])); setPage(p); setPages(r.data.pages); setTot(r.data.totals); } catch (e) { setErr(errText(e)); } finally { setBusy(false); }
+  }, [http, params]);
+  useEffect(() => { load(0); }, [load]);
+  return (
+    <section className="rd-sec">
+      <div className="rd-chips" role="group" aria-label="Period">{[['1', 'Today'], ['7', '7 days'], ['30', '30 days'], ['all', 'All time']].map(([k, l]) => <button key={k} className={range === k ? 'on' : ''} onClick={() => setRange(k)}>{l}</button>)}</div>
+      <div className="rd-chips" role="group" aria-label="Status">{[['', 'All'], ['delivered', 'Delivered'], ['failed', 'Not delivered']].map(([k, l]) => <button key={k} className={status === k ? 'on' : ''} onClick={() => setStatus(k)}>{l}</button>)}</div>
+      {tot && <div className="rd-stats"><div><b>{tot.trips}</b><small>Deliveries</small></div><div><b>{tot.km} km</b><small>Distance</small></div><div><b>{money(tot.earned)}</b><small>Trip earnings</small></div></div>}
+      {err && <div className="rd-err" role="alert">{err}</div>}
+      <div className="rd-list">
+        {!busy && rows.length === 0 && !err && <div className="rd-empty"><History size={28} />No deliveries in this period.</div>}
+        {rows.map((o) => (
+          <article key={o._id} className="rd-card slim">
+            <div className="rd-row"><b>#{o.code}</b><span className={`rd-chip ${o.status}`}>{o.status === 'delivered' ? 'Delivered' : 'Not delivered'}</span><span className="rd-sp" /><small>{D(o.createdAt)} · {T(o.deliveredAt || o.createdAt)}</small></div>
+            <p className="rd-addr"><MapPin size={14} />{o.address}{o.distanceKm != null ? ` · ${o.distanceKm} km` : ''}</p>
+            <p className="rd-mini">{o.items.join(', ')}</p>
+            <div className="rd-row rd-fin"><span>{o.customer} · {money(o.total)} · {PAYL[o.paymentMethod] || ''}{o.collected > 0 ? ` (cash ${money(o.collected)})` : ''}</span><span className="rd-sp" />{o.status === 'delivered' ? <b>+{money(o.earned)}</b> : <small>{o.reason || ''}</small>}</div>
+          </article>))}
+        {busy && <div className="rd-empty"><Loader2 className="spin" size={22} /></div>}
+        {!busy && page + 1 < pages && <button className="rd-ghost" onClick={() => load(page + 1)}>Load more</button>}
+      </div>
+    </section>
+  );
+}
+
+function EarningsView({ http }) {
+  const cur = ymd(new Date()).slice(0, 7);
+  const [month, setMonth] = useState(cur); const [st, setSt] = useState(null); const [err, setErr] = useState('');
+  useEffect(() => { let off = false; setSt(null); setErr(''); http.get('/earnings', { params: { month } }).then((r) => { if (!off) setSt(r.data); }).catch((e) => { if (!off) setErr(errText(e)); }); return () => { off = true; }; }, [http, month]);
+  const shift = (d) => { const [y, m] = month.split('-').map(Number); const n = new Date(Date.UTC(y, m - 1 + d, 1)); const v = n.toISOString().slice(0, 7); if (v <= cur) setMonth(v); };
+  const label = new Date(`${month}-01T00:00:00Z`).toLocaleDateString('en-IN', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+  const KIND = { salary: 'Salary paid', advance: 'Advance', bonus: 'Bonus', deduction: 'Deduction' };
+  return (
+    <section className="rd-sec">
+      <div className="rd-month"><button className="rd-icon" aria-label="Previous month" onClick={() => shift(-1)}><ChevronLeft size={16} /></button><b>{label}</b><button className="rd-icon" aria-label="Next month" disabled={month >= cur} onClick={() => shift(1)}><ChevronRight size={16} /></button></div>
+      {err && <div className="rd-err" role="alert">{err}</div>}
+      {!st && !err && <div className="rd-empty"><Loader2 className="spin" size={22} /></div>}
+      {st && <>
+        <div className="rd-due"><small>Still to receive</small><b>{money(st.due)}</b><span>{st.trips} deliveries · {st.km} km</span></div>
+        <div className="rd-table">
+          {st.fixed > 0 && <div><span>Fixed monthly pay</span><b>{money(st.fixed)}</b></div>}
+          <div><span>Delivery earnings</span><b>{money(st.earned)}</b></div>
+          {st.bonus > 0 && <div><span>Bonus</span><b>+{money(st.bonus)}</b></div>}
+          {st.deduction > 0 && <div><span>Deductions</span><b>−{money(st.deduction)}</b></div>}
+          <div className="tot"><span>Total for the month</span><b>{money(st.gross)}</b></div>
+          <div><span>Already paid to you</span><b>{money(st.paid)}</b></div>
+        </div>
+        {st.payouts.length > 0 && <><h3>Payments and adjustments</h3><div className="rd-table">{st.payouts.map((p) => <div key={p._id}><span>{KIND[p.kind]} · {D(p.at)}{p.note ? ` · ${p.note}` : ''}</span><b>{p.kind === 'deduction' ? '−' : ''}{money(p.amount)}</b></div>)}</div></>}
+        {st.days.length > 0 && <><h3>Day by day</h3><div className="rd-table">{st.days.slice().reverse().map((d) => <div key={d.day}><span>{D(d.day)} · {d.trips} trip{d.trips === 1 ? '' : 's'} · {d.km} km</span><b>{money(d.earned)}</b></div>)}</div></>}
+        {st.fixed === 0 && st.earned === 0 && <p className="rd-hint">Your pay rates are set by the restaurant owner. Ask them if earnings look wrong.</p>}
+      </>}
+    </section>
   );
 }

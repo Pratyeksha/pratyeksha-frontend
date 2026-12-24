@@ -561,3 +561,26 @@ Tests: 46 backend checks (fake DB) and a browser run on Customer Home against a 
 **Rider app (`/rider/<restaurantId>`)**: phone + PIN login, on/off duty, jobs (mine, ready to claim, done today), navigate, call, pickup only after the kitchen marks the order ready, deliver with the guest's 4-digit code, cash tracking.
 
 **Kitchen screen**: delivery fee and packaging lines are no longer shown or counted as dishes.
+
+## Deploy 88 — Delivery everywhere, live tracking, rider pay
+
+**Customer Home and menu app**
+- New Delivery filter and service chip next to Pickup, Reserve and Waitlist. It lists only restaurants that have delivery switched on, and each card shows only the services that restaurant offers. The detail sheet shows radius, minimum order and open/closed.
+- The menu app's mode screen shows a Home Delivery tile when the restaurant delivers.
+- Delivery orders appear in the 30-day activity history (Delivery filter, live status, Track link).
+
+**Live tracking**
+- The customer tracking page is real-time: status changes and the rider's position arrive over a socket. It falls back to polling if the socket is down.
+- Free OpenStreetMap map with the kitchen, your address, the rider, the road route (public OSRM service, straight line if unreachable), the path travelled and a live arrival estimate.
+
+**Rider app**
+- Pratyeksha branding (logo, installable as "Pratyeksha Rider" with its own icons), bottom navigation.
+- New History tab: every past delivery with period and status filters, totals and per-trip earnings.
+- New Earnings tab: month by month pay, payments and adjustments, day by day.
+- GPS is sent at most every 4 seconds while carrying an order; the screen is kept awake; clear message if location is blocked.
+
+**Owner**: rider pay rates (fixed monthly, per delivery, per km), monthly payroll table, per-rider statement with salary, advance, bonus and deduction entries, and a full delivery history per rider.
+
+**Kitchen screen**: home-delivery tickets carry a solid HOME DELIVERY tag, a gold edge, a "pack for rider" strip, the DEL code and the customer name, are spoken as "Home delivery order", and appear under the Delivery station filter.
+
+**Operator**: home-delivery orders count under Online in the live counters.
