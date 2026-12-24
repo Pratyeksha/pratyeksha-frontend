@@ -65,7 +65,7 @@ export default function DeliveryReceipt({ o }) {
         {b.customer?.phone && <div className="dl-kv"><Phone size={15} /><span><small>Phone</small><b>{b.customer.phone}</b></span></div>}
         <div className="dl-kv"><MapPin size={15} /><span><small>Address</small><b>{o.address?.line}</b>{o.address?.landmark ? <em>Landmark: {o.address.landmark}</em> : null}</span></div>
         <div className="dl-kv"><Wallet size={15} /><span><small>Payment</small><b>{PAY[o.payment?.method] || '—'}{o.payment?.status === 'paid' ? ' · paid' : ''}</b></span></div>
-        {o.etaMin != null && <div className="dl-kv"><Clock size={15} /><span><small>Estimated time</small><b>About {fmtMin(o.etaMin)}</b></span></div>}
+        {o.etaMin != null && !['delivered', 'failed', 'cancelled', 'rejected'].includes(o.status) && <div className="dl-kv"><Clock size={15} /><span><small>Estimated time</small><b>About {fmtMin(o.etaMin)}</b></span></div>}
         {b.notes ? <div className="dl-kv"><StickyNote size={15} /><span><small>Your note</small><b>{b.notes}</b></span></div> : null}
       </section>
       <section className="dl-sec"><h3>Bill</h3>

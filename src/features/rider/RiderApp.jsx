@@ -121,7 +121,7 @@ function Home({ http, sess, onOut }) {
         <div className={me?.cashHeld > 0 ? 'warn' : ''}><b>{money(me?.cashHeld)}</b><small>Cash with you</small></div>
       </div>
       <nav className="rd-tabs" role="tablist">
-        {[['mine', 'My jobs', jobs.mine.length], ['open', 'Ready to claim', jobs.open.length], ['done', 'Done today', jobs.done.length]].map(([k, l, n]) => (
+        {[['mine', 'My jobs', jobs.mine.length], ['open', 'To claim', jobs.open.length], ['done', 'Done', jobs.done.length]].map(([k, l, n]) => (
           <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{l}{n > 0 && <i>{n}</i>}</button>
         ))}
         <button className="rd-icon" aria-label="Refresh" onClick={load}><RefreshCw size={15} /></button>

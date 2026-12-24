@@ -2436,13 +2436,13 @@ export default function CustomerHome() {
             <div className="pxg-sheet pxf-sheet" role="dialog" aria-modal="true" aria-label="Filters" tabIndex={-1} onClick={(e) => e.stopPropagation()} ref={(el) => { if (el && !el.dataset.f) { el.dataset.f = '1'; el.focus(); } }} onKeyDown={(e) => { if (e.key === 'Escape') setFilterOpen(false); }}>
               <button type="button" className="pxg-x" onClick={() => setFilterOpen(false)} aria-label="Close"><X size={18} /></button>
               <h3 className="pxf-h">Filters</h3>
-              <div className="pxf-grp"><div className="pxf-l">Show only</div>
+              {(anyHours || totalOffers > 0 || anyVeg) && <div className="pxf-grp"><div className="pxf-l">Show only</div>
                 <div className="pxf-row">
                   {anyHours && <button type="button" className={`pxh-chip${openOnly ? ' on' : ''}`} aria-pressed={openOnly} onClick={() => setOpenOnly(!openOnly)}><Clock size={13} /> {tr.openNow}</button>}
                   {totalOffers > 0 && <button type="button" className={`pxh-chip${offersOnly ? ' on' : ''}`} aria-pressed={offersOnly} onClick={() => setOffersOnly(!offersOnly)}><Tag size={13} /> {tr.offers}</button>}
                   {anyVeg && <button type="button" className={`pxh-chip${vegOnly ? ' on' : ''}`} aria-pressed={vegOnly} onClick={() => setVegOnly(!vegOnly)}><Leaf size={13} /> {tr.veg}</button>}
                 </div>
-              </div>
+              </div>}
               {!loading && <div className="pxf-grp pxf-hlg"><div className="pxf-l">What the place offers</div><HighlightFilter labels={sf.highlights} stores={sf.stores} tenants={tenants} value={hlFilter} onChange={setHlFilter} /></div>}
               <div className="pxf-grp pxf-two"><div className="pxf-l">Area and order</div><div className="pxf-sel">
               {(areaChips.length > 0 || canLocate) && (

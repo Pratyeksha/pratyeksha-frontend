@@ -241,3 +241,10 @@ body:has(.dl-app) #root{width:100%;max-width:none;margin:0;padding:0;border:0;te
 .dl-app .dl-place{min-height:84px}
 .dl-app button,.dl-app a{-webkit-tap-highlight-color:transparent}
 .dl-app .dl-primary:focus-visible,.dl-app .dl-ghost:focus-visible,.dl-app button:focus-visible{outline:2px solid #e6d6b8;outline-offset:2px}
+
+/* bug fixes: inherited page line-height made labels airy and uneven */
+.dl-app{line-height:1.4}
+.dl-app .dl-step,.dl-app .dl-step *{line-height:1.2}
+.dl-app small{line-height:1.3}
+.dl-app .dl-otp{line-height:1.1}
+.dl-app .dl-otp b{display:block;margin:6px 0 10px}

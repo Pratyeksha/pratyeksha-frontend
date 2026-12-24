@@ -604,3 +604,8 @@ Tests: 46 backend checks (fake DB) and a browser run on Customer Home against a 
 - Customer Home: the category row was still laid out for five tiles after Delivery was added, so labels were cut ("Deli…", "Acti…") and the sixth tile wrapped alone. Now six across, and 3 x 2 on phones 380px and narrower. The greeting no longer wraps or clips next to the weekday on small phones.
 - Rider app sign-in: the "Rider sign in" heading was dark on a dark background and the Sign in button was squashed to a sliver; both fixed. Buttons have a 44px minimum height; headings use the theme text colour.
 - Delivery: long restaurant names wrap to two lines instead of being cut; the location pill no longer clips on 320px phones; keyboard focus outlines added; the address edit button uses a pencil icon (was a chevron); the order note placeholder fits small screens.
+
+## Deploy 93 — more UI/UX bug fixes
+- Delivery tracking: even label spacing under the progress steps and the handover code; the "Estimated time" row is hidden once an order is delivered, failed or cancelled.
+- Customer Home: Filters no longer shows an empty "Show only" heading when a list has no hours, offers or veg data; the empty Activity message now mentions home delivery.
+- Rider app: tighter stat cards and banners; job tabs shortened ("To claim", "Done") so none are cut off on 320px phones.
