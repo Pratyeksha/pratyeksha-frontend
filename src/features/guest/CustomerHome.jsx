@@ -1566,8 +1566,7 @@ export default function CustomerHome() {
       writeList(RECENT_KEY, next);
       return next;
     });
-    if (service === 'delivery') { navigate(`/delivery/${encodeURIComponent(tenant.tenantId)}`); return; }
-    const svc = ['reservation', 'waitlist', 'pickup'].includes(service) ? `&service=${service}` : '';
+    const svc = ['reservation', 'waitlist', 'pickup', 'delivery'].includes(service) ? `&service=${service}` : '';
     navigate(`/${encodeURIComponent(tenant.tenantId)}?entry=home${svc}`);
   };
 

@@ -13,7 +13,7 @@ import { getLoc, setLoc, getAddrs, saveAddr, removeAddr, getCust, setCust, getHi
 import './delivery.css';
 
 const http = axios.create({ baseURL: `${API_BASE_URL}/delivery`, timeout: 15000 });
-const errText = (e) => e?.response?.data?.error || (e?.code === 'ERR_NETWORK' ? 'No internet. Check your connection.' : 'Something went wrong. Try again.');
+export const errText = (e) => e?.response?.data?.error || (e?.code === 'ERR_NETWORK' ? 'No internet. Check your connection.' : 'Something went wrong. Try again.');
 const parseLatLng = (text) => {
   const s = String(text || '');
   for (const p of [/@(-?\d{1,2}\.\d+),\s*(-?\d{1,3}\.\d+)/, /!3d(-?\d{1,2}\.\d+)!4d(-?\d{1,3}\.\d+)/, /[?&](?:q|ll|query)=(-?\d{1,2}\.\d+),\s*(-?\d{1,3}\.\d+)/, /^\s*(-?\d{1,2}\.\d+)\s*[, ]\s*(-?\d{1,3}\.\d+)\s*$/]) {
@@ -26,11 +26,19 @@ const pinIcon = (cls) => L.divIcon({ className: '', html: `<span class="dl-pin $
 export default function DeliveryApp() {
   const { tenantId, code } = useParams();
   useEffect(() => { document.title = 'Pratyeksha · Home delivery'; }, []);
-  return <div className="dl-app">{code ? <Track code={code} /> : tenantId ? <Restaurant tenantId={tenantId} /> : <Browse />}</div>;
+  // Old /delivery/<restaurant> links open the same menu app as everything else.
+  useEffect(() => { if (tenantId && !code) window.location.replace(`/${encodeURIComponent(tenantId)}?entry=home&service=delivery`); }, [tenantId, code]);
+  // Dark page colour behind the app so no light strip ever shows at the sides or on overscroll.
+  useEffect(() => {
+    const els = [document.documentElement, document.body]; const old = els.map((e) => e.style.background);
+    els.forEach((e) => { e.style.background = '#0a0a0b'; });
+    return () => els.forEach((e, i) => { e.style.background = old[i]; });
+  }, []);
+  return <div className="dl-app">{code ? <Track code={code} /> : tenantId ? null : <Browse />}</div>;
 }
 
 /* ───────────── location picker (map + current location + pasted link) ───────────── */
-function LocationSheet({ initial, onClose, onPick, askDetails = false }) {
+export function LocationSheet({ initial, onClose, onPick, askDetails = false }) {
   const box = useRef(null); const map = useRef(null); const marker = useRef(null);
   const [pt, setPt] = useState(initial && Number.isFinite(initial.lat) ? { lat: initial.lat, lng: initial.lng } : null);
   const [line, setLine] = useState(initial?.line || ''); const [landmark, setLandmark] = useState(initial?.landmark || '');
@@ -92,10 +100,12 @@ function Browse() {
   }, [loc]);
   return (
     <>
-      <header className="dl-head">
-        <button className="dl-ic" aria-label="Back" onClick={() => nav('/')}><ArrowLeft size={18} /></button>
-        <div><small>Home delivery</small><button className="dl-loc" onClick={() => setSheet(true)}><MapPin size={14} />{loc ? (loc.label || 'Pinned location') : 'Set delivery location'}<ChevronRight size={14} /></button></div>
-      </header>
+      <header className="dl-head"><button className="dl-ic" aria-label="Back" onClick={() => nav('/')}><ArrowLeft size={18} /></button><div><small>Pratyeksha</small><b className="dl-title">Home delivery</b></div></header>
+      <section className="dl-hero0">
+        <small>Delivered to your door</small>
+        <h1>What are you craving today?</h1>
+        <button type="button" className="dl-locpill" onClick={() => setSheet(true)}><MapPin size={17} /><span>{loc ? (loc.label || 'Pinned location') : 'Set your delivery location'}</span><em>{loc ? 'Change' : 'Set'}</em></button>
+      </section>
       {hist.length > 0 && <section className="dl-sec"><h3>Your recent orders</h3>{hist.map((h) => (
         <button key={h.code + h.tenantId} className="dl-hist" onClick={() => nav(`/delivery/track/${h.code}?tenantId=${encodeURIComponent(h.tenantId)}&token=${encodeURIComponent(h.token)}`)}><Package size={16} /><span><b>{h.name}</b><small>#{h.code} · {money(h.total)}</small></span><ChevronRight size={16} /></button>))}</section>}
       <section className="dl-sec">
@@ -105,7 +115,7 @@ function Browse() {
         {!places && !err && <div className="dl-skel"><i /><i /><i /></div>}
         {places && places.length === 0 && <div className="dl-empty"><Bike size={30} />{loc ? 'No restaurant delivers to this location yet.' : 'No restaurants are offering delivery yet.'}</div>}
         {places && places.map((p) => (
-          <button key={p.tenantId} className={`dl-place${p.open ? '' : ' off'}`} onClick={() => nav(`/delivery/${encodeURIComponent(p.tenantId)}`)}>
+          <button key={p.tenantId} className={`dl-place${p.open ? '' : ' off'}`} onClick={() => window.location.assign(`/${encodeURIComponent(p.tenantId)}?entry=home&service=delivery`)}>
             <span className="dl-logo">{p.logoUrl ? <img src={p.logoUrl} alt="" loading="lazy" /> : p.name.slice(0, 1)}</span>
             <span className="dl-pt"><b>{p.name}</b><small>{p.area || 'Kolhapur'}{p.distanceKm != null ? ` · ${p.distanceKm} km` : ''}</small>
               <span className="dl-tags"><i>Min {money(p.minOrder)}</i>{p.fee != null && <i>{money(p.fee)} delivery</i>}{p.freeAbove > 0 && <i>Free above {money(p.freeAbove)}</i>}</span></span>
@@ -261,7 +271,7 @@ function CartCheckout({ tenantId, info, byId, cart, setC, bump, loc, setLoc: set
     </div>
   );
 }
-function Bill({ quote, err, needLoc }) {
+export function Bill({ quote, err, needLoc }) {
   if (err) return <div className="dl-err" role="alert">{err}</div>;
   if (!quote) return <div className="dl-bill"><div className="dl-skel"><i /></div></div>;
   return (
@@ -340,7 +350,7 @@ function Track({ code }) {
       <div className="dl-foot">
         {o.status === 'placed' && <button className="dl-ghost" disabled={busy} onClick={cancel}>Cancel order</button>}
         {o.restaurantPhone && !['delivered'].includes(o.status) && <a className="dl-ghost" href={`tel:${o.restaurantPhone}`}><Phone size={15} /> Call restaurant</a>}
-        <button className="dl-ghost" onClick={() => nav(`/delivery/${encodeURIComponent(o.tenantId)}`)}>Order again</button>
+        <button className="dl-ghost" onClick={() => window.location.assign(`/${encodeURIComponent(o.tenantId)}?entry=home&service=delivery`)}>Order again</button>
       </div>
     </>
   );

@@ -29,12 +29,14 @@ export default function RiderApp({ initialTenant = '' }) {
   }, []);
   useEffect(() => {
     document.title = 'Pratyeksha Rider';
+    const els = [document.documentElement, document.body]; const old = els.map((e) => e.style.background);
+    els.forEach((e) => { e.style.background = '#0a0a0a'; });
     // Installable as its own app: Pratyeksha branding, dark status bar.
     const add = (tag, attrs) => { const el = document.createElement(tag); Object.entries(attrs).forEach(([k, v]) => el.setAttribute(k, v)); el.dataset.pxRider = '1'; document.head.appendChild(el); return el; };
     document.querySelectorAll('link[rel="manifest"],meta[name="theme-color"],link[rel="apple-touch-icon"]').forEach((n) => { n.dataset.pxHidden = n.getAttribute('href') || n.getAttribute('content') || ''; n.remove(); });
     add('link', { rel: 'manifest', href: '/rider-manifest.webmanifest' }); add('meta', { name: 'theme-color', content: '#0a0a0a' });
     add('link', { rel: 'apple-touch-icon', href: '/rider-pwa/icon-192.png' }); add('meta', { name: 'apple-mobile-web-app-title', content: 'Pratyeksha Rider' });
-    return () => document.querySelectorAll('[data-px-rider]').forEach((n) => n.remove());
+    return () => { els.forEach((e, i) => { e.style.background = old[i]; }); document.querySelectorAll('[data-px-rider]').forEach((n) => n.remove()); };
   }, []);
   return <div className="rd-app">{sess ? <Home http={http.current} sess={sess} onOut={() => { try { localStorage.removeItem(KEY); } catch { /* ignore */ } setSess(null); }} /> : <Login http={http.current} initialTenant={initialTenant} onIn={(s) => { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch { /* ignore */ } setSess(s); }} />}</div>;
 }

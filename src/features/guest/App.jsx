@@ -5,6 +5,7 @@ import AllergenFilter from './AllergenFilter.jsx';
 import { PerksButton, ReviewPrompt } from './GuestPerks.jsx';
 import { allergenLabel } from '../../shared/lib/allergens.js';
 import React, { useEffect, useState, useRef, useMemo, useCallback } from 'react';
+import DeliveryCheckout from './delivery/DeliveryCheckout.jsx';
 import { recordActivity, updateActivityStatus } from '../../shared/lib/guestHistory.js';
 import axios from 'axios';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -1867,15 +1868,15 @@ useEffect(() => {
   if (!isCounterScan) return;
   let svc = '';
   try { svc = new URLSearchParams(window.location.search).get('service') || ''; } catch { svc = ''; }
-  const mode = { pickup: 'pickup', reservation: 'reservation', waitlist: 'dine-in' }[svc];
+  const mode = { pickup: 'pickup', reservation: 'reservation', waitlist: 'dine-in', delivery: 'delivery' }[svc];
   if (!mode) return;
   // Wait a moment so an existing waitlist / pickup entry for this phone can be restored first; only then apply the shortcut.
   const timer = setTimeout(() => {
-    if (registrationStep === 'mode' && counterMode === null) { setCounterMode(mode); setRegistrationStep('register'); }
+    if (registrationStep === 'mode' && counterMode === null && (mode !== 'delivery' || deliveryInfo)) { setCounterMode(mode); setRegistrationStep('register'); }
   }, 900);
   return () => clearTimeout(timer);
   // eslint-disable-next-line react-hooks/exhaustive-deps
-}, [isCounterScan, tenantId]);
+}, [isCounterScan, tenantId, !!deliveryInfo]);
 
 // ── Session lifecycle: start on a fresh scan, close at billing, never reopen on refresh / back / forward ──
   const [sessionEnded, setSessionEnded] = useState(null);       // null | 'bill' | 'expired'
@@ -4142,21 +4143,27 @@ if (registrationStep === 'confirm' && waitlistEntry) {
           {/* Flow header */}
           <div className="pxf-hero">
             <span className="pxf-ico">
-              {counterMode === 'dine-in'
+              {counterMode === 'delivery'
+                ? <Bike size={22} strokeWidth={1.7} />
+                : counterMode === 'dine-in'
                 ? <Armchair size={22} strokeWidth={1.7} />
                 : counterMode === 'reservation'
                 ? <CalendarClock size={22} strokeWidth={1.7} />
                 : <ShoppingBag size={22} strokeWidth={1.7} />}
             </span>
             <h1>
-              {counterMode === 'dine-in'
+              {counterMode === 'delivery'
+                ? (language === 'mr' ? 'घरपोच ऑर्डर' : 'Order home delivery')
+                : counterMode === 'dine-in'
                 ? (language === 'mr' ? 'रांगेत नाव नोंदवा' : 'Join the waitlist')
                 : counterMode === 'reservation'
                 ? (language === 'mr' ? 'टेबल बुक करा' : 'Reserve a table')
                 : (language === 'mr' ? 'पिकअप ऑर्डर' : 'Schedule a pickup')}
             </h1>
             <p>
-              {counterMode === 'dine-in'
+              {counterMode === 'delivery'
+                ? (language === 'mr' ? 'नाव व नंबर द्या, मेनू निवडा आणि पत्ता टाका — आम्ही दारापर्यंत पोहोचवू.' : 'Share your name and number, pick from the menu, then set your address. We bring it to your door.')
+                : counterMode === 'dine-in'
                 ? (language === 'mr' ? 'नाव द्या, टेबल तयार होताच आम्ही कळवू.' : 'Leave your name and we will tell you the moment your table is ready.')
                 : counterMode === 'reservation'
                 ? (language === 'mr' ? 'तारीख व वेळ निवडा आणि आधीच ऑर्डर द्या.' : 'Pick a date and time, and pre-order if you like.')
@@ -4858,7 +4865,7 @@ if (phone.length === 10) {
             <motion.button key={tile.key} type="button"
               initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.16 + i * 0.08, type: 'spring', stiffness: 260, damping: 24 }}
               whileTap={{ scale: 0.975 }} whileHover={{ y: -3 }}
-              onClick={() => { if (tile.key === 'delivery') { window.location.assign(`/delivery/${encodeURIComponent(tenantId)}`); return; } setCounterMode(tile.key); setRegistrationStep('register'); }}
+              onClick={() => { setCounterMode(tile.key); setRegistrationStep('register'); }}
               style={{
                 position: 'relative', overflow: 'hidden', width: '100%', textAlign: 'left', cursor: 'pointer', color: '#fff',
                 padding: '20px 18px', borderRadius: '26px', boxSizing: 'border-box',
@@ -4986,13 +4993,15 @@ if (qrCheck === 'unverified') {
   const resWhen = reservationDate && reservationTime
     ? `${new Date(reservationDate + 'T00:00:00').toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })} · ${(() => { const [h, m] = reservationTime.split(':').map(Number); const hh = h % 12 || 12; return `${hh}:${String(m).padStart(2, '0')} ${h >= 12 ? 'PM' : 'AM'}`; })()}`
     : '';
-  const title = counterMode === 'dine-in' ? (mr ? 'वेटलिस्ट' : 'Waitlist') : counterMode === 'reservation' ? (mr ? 'टेबल बुकिंग' : 'Reservation') : (mr ? 'पिकअप' : 'Pickup');
-  const detail = counterMode === 'dine-in'
+  const title = counterMode === 'delivery' ? (mr ? 'घरपोच डिलिव्हरी' : 'Home delivery') : counterMode === 'dine-in' ? (mr ? 'वेटलिस्ट' : 'Waitlist') : counterMode === 'reservation' ? (mr ? 'टेबल बुकिंग' : 'Reservation') : (mr ? 'पिकअप' : 'Pickup');
+  const detail = counterMode === 'delivery'
+    ? (mr ? 'तुमच्या दारापर्यंत' : 'To your door')
+    : counterMode === 'dine-in'
     ? (avgWaitData?.queueLength ? `${avgWaitData.queueLength + 1} ${mr ? 'रांगेत' : 'in queue'} · ~${avgWaitData.estimatedWait || 20} min` : (mr ? 'टेबल लवकरच' : 'Table ready soon'))
     : counterMode === 'reservation'
     ? (resWhen || (mr ? 'वेळ निवडा' : 'Pick a slot'))
     : (scheduledPickupTime ? new Date(scheduledPickupTime).toLocaleTimeString([], { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit', hour12: true }) : (mr ? 'पिकअप ऑर्डर' : 'Pickup order'));
-  const Ico = counterMode === 'dine-in' ? Armchair : counterMode === 'reservation' ? CalendarClock : ShoppingBag;
+  const Ico = counterMode === 'delivery' ? Bike : counterMode === 'dine-in' ? Armchair : counterMode === 'reservation' ? CalendarClock : ShoppingBag;
   const first = String(customerInfo?.name || '').trim().split(/\s+/)[0];
   return (
     <div className="px-floor px-topbar pxf-ctx">
@@ -6765,13 +6774,13 @@ if (qrCheck === 'unverified') {
       {/* CART DRAWER */}
 <AnimatePresence>
   {isDrawerOpen && ( 
-    <motion.div initial={{ x: '100%' }} animate={{ x: 0 }} exit={{ x: '100%' }} style={styles.sideDrawer} className="px-drawer px-floor">
+    <motion.div initial={{ x: '100%' }} animate={{ x: 0 }} exit={{ x: '100%' }} style={isCounterScan && counterMode === 'delivery' ? { ...styles.sideDrawer, overflowY: 'auto', overscrollBehavior: 'contain' } : styles.sideDrawer} className="px-drawer px-floor">
       <div style={styles.drawerHeader}>
         <h2 style={{color: primaryColor}}>{t[language].roundOrder}</h2>
         <button type="button" className="px-iconbtn" aria-label={language === 'mr' ? 'ट्रे बंद करा' : 'Close tray'} onClick={() => setIsDrawerOpen(false)}><X size={30} color={primaryColor} /></button>
       </div>
 
-      <div style={styles.drawerContent}>
+      <div style={isCounterScan && counterMode === 'delivery' ? { ...styles.drawerContent, flex: 'none', overflowY: 'visible' } : styles.drawerContent}>
         {cartStockWarning && (
           <div style={{ display: 'flex', alignItems: 'flex-start', gap: '10px', padding: '12px 14px', marginBottom: '14px', borderRadius: '12px', background: 'rgba(186,117,23,0.1)', border: '1px solid rgba(186,117,23,0.3)' }}>
             <AlertCircle size={16} color="#BA7517" style={{ flexShrink: 0, marginTop: '1px' }} />
@@ -6923,7 +6932,7 @@ if (qrCheck === 'unverified') {
         )}
       </div>
 
-      <div style={styles.drawerFooter}>
+      <div style={isCounterScan && counterMode === 'delivery' ? { ...styles.drawerFooter, paddingBottom: 'calc(28px + env(safe-area-inset-bottom, 0px))' } : styles.drawerFooter}>
 {showComboStrip && comboSuggestions.length > 0 && (
   <motion.div
     initial={{ opacity:0, height:0 }} animate={{ opacity:1, height:'auto' }}
@@ -7012,7 +7021,31 @@ if (qrCheck === 'unverified') {
             </button>
           </div>
         )}
-        {totalItemsInCart > 0 && (
+        {totalItemsInCart > 0 && isCounterScan && counterMode === 'delivery' && deliveryInfo && (() => {
+          const dItems = [];
+          let skipped = 0;
+          Object.entries(cart).forEach(([key, qty]) => {
+            const isMulti = key.includes('-');
+            const id = isMulti ? key.split('-')[0] : key;
+            const portion = isMulti ? key.split('-')[1] : 'Single';
+            const item = allMenuItems.find(i => i._id === id);
+            if (!item || !qty) return;
+            if (item.isCombo) { skipped += qty; return; }
+            const hit = dItems.find(d => d.menuItemId === item._id && d.portion === portion);
+            if (hit) hit.quantity += qty; else dItems.push({ menuItemId: item._id, portion, quantity: qty });
+          });
+          return (
+            <>
+              {skipped > 0 && <p style={{ margin: '0 0 10px', fontSize: '0.72rem', color: '#e0a45a', fontWeight: 700 }}>{language === 'mr' ? 'कॉम्बो ऑफर डिलिव्हरीसाठी उपलब्ध नाहीत; ते ऑर्डरमध्ये धरलेले नाहीत.' : 'Combo offers are not available for delivery yet and are left out of this order.'}</p>}
+              <DeliveryCheckout
+                tenantId={tenantId} info={deliveryInfo} items={dItems} customer={customerInfo} consent={guestConsent} language={language}
+                onBusy={setIsPlacingOrder}
+                onPlaced={(code, token) => { setCart({}); setIsDrawerOpen(false); window.location.assign(`/delivery/track/${encodeURIComponent(code)}?tenantId=${encodeURIComponent(tenantId)}&token=${encodeURIComponent(token)}`); }}
+              />
+            </>
+          );
+        })()}
+        {totalItemsInCart > 0 && !(isCounterScan && counterMode === 'delivery') && (
 <button type="button"
   className={isPlacingOrder ? 'px-busybar' : undefined}
   style={{

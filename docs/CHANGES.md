@@ -584,3 +584,9 @@ Tests: 46 backend checks (fake DB) and a browser run on Customer Home against a 
 **Kitchen screen**: home-delivery tickets carry a solid HOME DELIVERY tag, a gold edge, a "pack for rider" strip, the DEL code and the customer name, are spoken as "Home delivery order", and appear under the Delivery station filter.
 
 **Operator**: home-delivery orders count under Online in the live counters.
+
+## Deploy 89 — Delivery inside the same menu app, edge-to-edge screens
+- Home Delivery is now an order mode of the menu app itself (same menu, search, filters, tray). The mode-screen tile, Customer Home delivery taps, `?service=delivery` deep links and the `/delivery` restaurant list all open `/<restaurant>?service=delivery`; old `/delivery/<restaurant>` links redirect there.
+- The tray shows a delivery block (saved addresses or map pin, payment choice per the restaurant's settings, note, live fee quote) and places the order through the delivery API, then opens live tracking. Combo offers are left out of delivery orders with a notice.
+- Delivery browse, tracking and rider screens: removed the 1px/centred `#root` column so they run edge to edge on phones; dark page colour behind them on wide screens.
+- Premium pass on the delivery browse hero and the rider app (glass header, ring cards, floating pill nav).
