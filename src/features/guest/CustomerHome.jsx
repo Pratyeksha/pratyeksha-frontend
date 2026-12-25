@@ -31,7 +31,9 @@ import ChatLauncher from './chat/ChatLauncher.jsx';
 import { useStorefronts, usePlatformStats } from './homeData.js';
 import { TileExtras, DealsSection, TonightSection, DetailExtras, HighlightFilter, JoinSheet } from './HomeGrowth.jsx';
 
-import API_BASE_URL from '../../shared/lib/apiBase.js';
+import API_BASE_URL, { SOCKET_BASE_URL } from '../../shared/lib/apiBase.js';
+import { io } from 'socket.io-client';
+import { LIVE_SOCKET_OPTS, onWake } from '../../shared/lib/realtime.js';
 import { ensureModelViewer } from './modelViewer.js';
 import AdSlot from '../../shared/ui/AdSlot.jsx';
 
@@ -1258,7 +1260,8 @@ export default function CustomerHome() {
     let off = false;
     const load = () => axios.get(`${API_BASE_URL}/delivery/places`).then((r) => { if (!off) setDeliv(Object.fromEntries((r.data?.places || []).map((p) => [p.tenantId, p]))); }).catch(() => {});
     load(); const t = setInterval(load, 300000);
-    return () => { off = true; clearInterval(t); };
+    window.addEventListener('px:home-changed', load);
+    return () => { off = true; clearInterval(t); window.removeEventListener('px:home-changed', load); };
   }, []);
   const [favOnly, setFavOnly] = useState(init.favOnly);
   const [offersOnly, setOffersOnly] = useState(init.offersOnly);
@@ -1392,6 +1395,22 @@ export default function CustomerHome() {
     const ctrl = new AbortController();
     load(ctrl.signal, hadCache.current);
     return () => ctrl.abort();
+  }, [load]);
+
+  // Live updates: open / closed, offers, delivery on/off and menu changes reach this screen about a second after the restaurant makes them,
+  // with no refresh. The server sends a content-free "home_changed" ping; each phone waits a random 0-500 ms (so thousands of phones do not
+  // hit the server in the same instant) and then re-reads the public list silently.
+  useEffect(() => {
+    let wait = null;
+    const kick = () => {
+      if (wait || document.hidden) return;
+      wait = setTimeout(() => { wait = null; load(undefined, true); window.dispatchEvent(new Event('px:home-changed')); }, Math.random() * 500);
+    };
+    const sock = io(SOCKET_BASE_URL, LIVE_SOCKET_OPTS);
+    sock.on('connect', () => sock.emit('join_home'));
+    sock.on('home_changed', kick);
+    const off = onWake(() => { if (!sock.connected) sock.connect(); load(undefined, true); });
+    return () => { clearTimeout(wait); off(); sock.removeAllListeners(); sock.disconnect(); };
   }, [load]);
 
   // Menu index for category / dish search. Loaded once per visit: shortly after the list, or at once when the guest focuses the search box.

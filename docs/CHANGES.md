@@ -639,3 +639,15 @@ Tests: 46 backend checks (fake DB) and a browser run on Customer Home against a 
 - Paper surfaces (final bill card, delivery tax bill) stay paper-white in light mode; maps use the normal light OpenStreetMap look.
 - Menu app side panel: the Light/Dark and Preferences buttons are now real labelled pills (the old tooltip-as-label approach was drawn over by the touch-target helper, so the labels overlapped).
 - Checked at 390 px in light: delivery browse + track, Customer Home (offers, filters, map view, scan, help guide, activity), restaurant entry, waitlist, reserve, pickup, terms, dish page, order-confirmed screen, side panel. Not checked: real map tiles (blocked in my sandbox), 3D viewer, bill PDF, booking edit and other flows needing real data.
+
+## Deploy 99: KDS home-delivery ticket layout
+- The ticket header was squeezed: the wide OVERDUE tag sat in the same row as the print button and timer ring, which crushed the order name into a one-letter-per-line column (DEL / D12 / 24- / 001) and made "HOME DELIVERY" overlap its own tag.
+- Now: the late/overdue banner gets its own full-width row under the header (all ticket types), the header right side (ticket no, print, timer) never shrinks, the delivery code stays on one line in a smaller size, and the repeated "HOME DELIVERY" tag was removed (the header already says it; the strip now reads PACK FOR RIDER + customer name). The age ring text is smaller for tickets older than an hour and shows days for very old ones.
+- Checked in a browser at 1280 px with a test delivery ticket 16 h old and a dine-in ticket. Not checked: a physical KDS screen, tablet widths.
+
+## Deploy 100 — Realtime everywhere + KDS polish
+- Rider app: live socket (`join_rider`) so new/changed jobs appear within ~1s; safety poll 8s→15s; resync on wake.
+- Customer Home: live updates via content-free `home_changed` ping (0–500 ms jitter to avoid a thundering herd); resync on wake.
+- Operator Delivery tab safety poll 10s→15s (socket-driven).
+- KDS: "New here?" tour offer is now a slim bottom bar so it no longer covers tickets; Help button is an icon beside the pager.
+- Master admin: demo-request list refreshes every 10s (was 60s) and instantly when the tab becomes visible.

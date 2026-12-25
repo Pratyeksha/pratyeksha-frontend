@@ -603,6 +603,10 @@ html,body{margin:0;background:#0b0b0c;overflow:hidden;overscroll-behavior:none}
 .kx-tk-h{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;padding:9px 10px 5px 13px}
 .kx-tk-type{display:inline-flex;align-items:center;gap:6px;font-size:.66rem;font-weight:700;letter-spacing:.18em;color:var(--gold);text-transform:uppercase}
 .kx-tk-num{margin:2px 0 4px;font-size:1.5rem;font-weight:800;line-height:1.05;letter-spacing:-.02em;overflow-wrap:anywhere;word-break:break-word}
+.kx-tk-r{display:flex;align-items:center;justify-content:flex-end;gap:6px;flex:none}
+.kx-tk-late{padding:0 10px 4px 13px}
+.kx-tk-late .kx-late{display:flex;justify-content:center;text-align:center;padding:3px 8px;border-radius:8px;background:rgba(226,154,88,.1);border:1px solid rgba(226,154,88,.3);letter-spacing:.1em;white-space:normal;line-height:1.3}
+.kx-tk-num.dl{font-size:1.2rem;letter-spacing:0;white-space:nowrap;overflow-wrap:normal;word-break:normal}
 .kx-tk-num.sw{color:var(--swiggy)} .kx-tk-num.zo{color:var(--zomato)}
 .kx-tk-meta{display:flex;flex-wrap:wrap;align-items:center;gap:4px}
 .kx-tag{display:inline-flex;align-items:center;gap:3px;padding:1px 6px;border-radius:6px;border:1px solid var(--line);background:rgba(255,255,255,.04);font-size:.67rem;font-weight:700;letter-spacing:.1em;color:#cfc7b8;text-transform:uppercase;white-space:nowrap;max-width:100%}
@@ -2696,7 +2700,7 @@ const AgeRing = React.memo(function AgeRing({ startMs, lateSec, urgency, ringCol
   useLayoutEffect(() => {
     const paint = now => {
       const s = Math.max(0, Math.floor((now - startMs) / 1000));
-      if (txt.current) { txt.current.textContent = fmt(s); txt.current.style.fontSize = s >= 3600 ? '.64rem' : ''; txt.current.style.letterSpacing = s >= 3600 ? '-.04em' : ''; }
+      if (txt.current) { txt.current.textContent = s >= 86400 ? `${Math.floor(s / 86400)}d ${Math.floor((s % 86400) / 3600)}h` : fmt(s); txt.current.style.fontSize = s >= 86400 ? '.62rem' : s >= 3600 ? '.58rem' : ''; txt.current.style.letterSpacing = s >= 3600 ? '-.05em' : ''; }
       if (arc.current) arc.current.setAttribute('stroke-dasharray', `${Math.min(1, s / lateSec) * RING_C} ${RING_C}`);
     };
     paint(kdsNow());
@@ -2860,29 +2864,29 @@ const KDSOrderCard = React.memo(React.forwardRef(({
       <div className="kx-tk-h">
         <div style={{ minWidth: 0, flex: 1 }}>
           <span className="kx-tk-type"><TypeIcon size={13} /> {typeLabel}</span>
-          <div className={`kx-tk-num${numClass}`}>{tableLabel}</div>
+          <div className={`kx-tk-num${numClass}${isHomeDel ? ' dl' : ''}`}>{tableLabel}</div>
           <div className="kx-tk-meta">
             {fresh && !isMod && <span className="kx-tag gold">NEW</span>}
             {isMod && <span className="kx-tag amber">MODIFIED</span>}
             {hasNote && <span className="kx-tag amber">NOTE</span>}
-            <span className={`kx-tag${otype === 'swiggy' ? ' sw' : otype === 'zomato' ? ' zo' : isHomeDel ? ' dl' : ''}`}>{sourceLabel}</span>
+            {!isHomeDel && <span className={`kx-tag${otype === 'swiggy' ? ' sw' : otype === 'zomato' ? ' zo' : ''}`}>{sourceLabel}</span>}
             <span className="kx-tag id">#{String(order._id).slice(-4).toUpperCase()}{order.aggregatorOrderId ? ` · ${order.aggregatorOrderId.toString().slice(-6)}` : ''}</span>
           </div>
         </div>
-        <div>
+        <div className="kx-tk-r">
           {/* Ticket number (restarts each day) and a print button for a paper slip. */}
           {order.ticketNo ? <span className="kx-tag mono" style={{ marginRight: 8, fontWeight: 800 }} title="Ticket number">#{order.ticketNo}</span> : null}
           <button type="button" aria-label="Print ticket" title="Print kitchen slip" onClick={(e) => { e.stopPropagation(); if (!printTicket(order)) window.alert('Allow pop-ups to print the slip.'); }}
             style={{ background: 'transparent', border: '1px solid rgba(255,255,255,0.18)', color: 'inherit', borderRadius: 8, padding: '3px 8px', fontSize: '0.7rem', cursor: 'pointer', marginRight: 8 }}>🖨</button>
           <AgeRing startMs={createdAtMs} lateSec={lateSec} urgency={urgency} ringColor={ringColor} />
-          {urgency !== 'low' && <LateTag startMs={createdAtMs} urgency={urgency} lateSec={lateSec} />}
         </div>
       </div>
+      {urgency !== 'low' && <div className="kx-tk-late"><LateTag startMs={createdAtMs} urgency={urgency} lateSec={lateSec} /></div>}
 
       {/* HOME DELIVERY STRIP: a rider collects this from the pass, it is not for a table */}
       {isHomeDel && (
         <div className="kx-strip dl">
-          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontWeight: 800, letterSpacing: '.1em' }}><Bike size={12} /> HOME DELIVERY · PACK FOR RIDER</span>
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontWeight: 800, letterSpacing: '.1em' }}><Bike size={12} /> PACK FOR RIDER</span>
           {order.customerName && <span style={{ color: '#cfc7b8' }}>{order.customerName}</span>}
         </div>
       )}

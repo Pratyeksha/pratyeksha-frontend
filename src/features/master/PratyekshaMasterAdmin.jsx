@@ -1435,8 +1435,10 @@ function PratyekshaMasterAdminInner() {
   useEffect(() => { fetchData(); fetchDemos(); fetchNotifications(); fetchExpenses(); }, []);
   // New demo requests are the inbound pipeline, but the list only loaded once: a page left open never showed new ones until Refresh.
   useEffect(() => {
-    const id = setInterval(() => { if (document.visibilityState === 'visible') fetchDemos(true); }, 60000);
-    return () => clearInterval(id);
+    const tick = () => { if (document.visibilityState === 'visible') fetchDemos(true); };
+    const id = setInterval(tick, 10000);
+    document.addEventListener('visibilitychange', tick);
+    return () => { clearInterval(id); document.removeEventListener('visibilitychange', tick); };
   }, [fetchDemos]);
   // selectedDemo is a copy taken when the row was clicked: after a refresh the drawer kept showing the old status / details.
   useEffect(() => {

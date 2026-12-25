@@ -1,7 +1,9 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import axios from 'axios';
 import { Bike, Phone, Navigation, MapPin, Package, CheckCircle2, LogOut, Wallet, ChevronRight, ChevronLeft, X, Loader2, RefreshCw, History, IndianRupee, Radio, Briefcase } from 'lucide-react';
-import { API_BASE_URL } from '../../shared/lib/apiBase.js';
+import { io } from 'socket.io-client';
+import { API_BASE_URL, SOCKET_BASE_URL } from '../../shared/lib/apiBase.js';
+import { LIVE_SOCKET_OPTS, onWake } from '../../shared/lib/realtime.js';
 import { useFullBleed } from '../../shared/lib/fullBleed.js';
 import { fx } from '../guest/customerFx.jsx';
 import './rider.css';
@@ -80,7 +82,20 @@ function Home({ http, sess, onOut }) {
   const load = useCallback(async () => {
     try { const [m, j] = await Promise.all([http.get('/me'), http.get('/jobs')]); setMe(m.data); setJobs(j.data); } catch (e) { if (e?.response?.status !== 401) flash(errText(e)); }
   }, [http]);
-  useEffect(() => { const t0 = setTimeout(load, 0); const t = setInterval(() => { if (!document.hidden) load(); }, 8000); return () => { clearTimeout(t0); clearInterval(t); }; }, [load]);
+  useEffect(() => { const t0 = setTimeout(load, 0); const t = setInterval(() => { if (!document.hidden) load(); }, 15000); return () => { clearTimeout(t0); clearInterval(t); }; }, [load]); // 15 s is only the safety net; the socket below delivers changes within a second
+
+  // live push: new job to claim, a job assigned to me, an order turning ready, a cancellation. Re-reads once per burst.
+  useEffect(() => {
+    if (!sess?.token) return undefined;
+    let wait = null;
+    const kick = () => { if (wait) return; wait = setTimeout(() => { wait = null; load(); }, 350); };
+    const sock = io(SOCKET_BASE_URL, LIVE_SOCKET_OPTS);
+    const join = () => sock.emit('join_rider', sess.token);
+    sock.on('connect', () => { join(); kick(); });
+    ['delivery_updated', 'tenant_data_changed'].forEach((ev) => sock.on(ev, kick));
+    const off = onWake(() => { if (!sock.connected) sock.connect(); load(); });
+    return () => { clearTimeout(wait); off(); sock.removeAllListeners(); sock.disconnect(); };
+  }, [sess?.token, load]);
 
   // share the live position while on duty and carrying an order, so the guest sees the rider coming
   const seenJobs = useRef(null);

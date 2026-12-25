@@ -27,7 +27,7 @@ export default function DeliveryTab({ tenantId, showNotif, onCount }) {
       onCount?.((o.data.orders || []).filter((x) => x.status === 'placed').length);
     } catch { if (alive.current) showNotif?.('Could not load delivery orders', 'error'); } finally { if (alive.current) setLoading(false); }
   }, [base, scope, onCount, showNotif]);
-  useEffect(() => { alive.current = true; load(); const t = setInterval(() => { if (!document.hidden) load(); }, 10000); const h = () => load(); window.addEventListener('px:delivery-changed', h); return () => { alive.current = false; clearInterval(t); window.removeEventListener('px:delivery-changed', h); }; }, [load]);
+  useEffect(() => { alive.current = true; load(); const t = setInterval(() => { if (!document.hidden) load(); }, 15000); const h = () => load(); window.addEventListener('px:delivery-changed', h); return () => { alive.current = false; clearInterval(t); window.removeEventListener('px:delivery-changed', h); }; }, [load]);
 
   const act = async (id, fn, ok) => { setBusy(id); try { await fn(); if (ok) showNotif?.(ok); await load(); } catch (e) { showNotif?.(e?.response?.data?.error || 'Action failed', 'error'); } finally { setBusy(''); } };
   const decide = (o, decision) => {
