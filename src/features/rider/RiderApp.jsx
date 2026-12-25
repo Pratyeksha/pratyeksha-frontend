@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import axios from 'axios';
-import { Bike, Phone, Navigation, MapPin, Package, CheckCircle2, LogOut, Wallet, ChevronRight, ChevronLeft, X, Loader2, RefreshCw, History, IndianRupee, Radio, Briefcase } from 'lucide-react';
+import { Bike, Phone, Navigation, MapPin, Package, CheckCircle2, LogOut, Wallet, ChevronRight, ChevronLeft, X, Loader2, RefreshCw, History, IndianRupee, Radio, Briefcase, Clock3, Route, UtensilsCrossed, Power } from 'lucide-react';
 import { io } from 'socket.io-client';
 import { API_BASE_URL, SOCKET_BASE_URL } from '../../shared/lib/apiBase.js';
 import { LIVE_SOCKET_OPTS, onWake } from '../../shared/lib/realtime.js';
@@ -13,6 +13,8 @@ const money = (n) => `₹${Math.round(Number(n) || 0).toLocaleString('en-IN')}`;
 const errText = (e) => e?.response?.data?.error || (e?.code === 'ERR_NETWORK' ? 'No internet. Check your connection.' : 'Something went wrong. Try again.');
 const readSess = () => { try { return JSON.parse(localStorage.getItem(KEY) || 'null'); } catch { return null; } };
 const mapsDir = (a) => (Number.isFinite(a?.lat) && Number.isFinite(a?.lng) ? `https://www.google.com/maps/dir/?api=1&destination=${a.lat},${a.lng}` : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(a?.line || '')}`);
+
+const greet = () => { const h = new Date(Date.now() + 330 * 60000).getUTCHours(); return h < 5 ? 'Working late' : h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : h < 21 ? 'Good evening' : 'Good night'; };
 
 function Brand({ small }) {
   return (
@@ -128,23 +130,36 @@ function Home({ http, sess, onOut }) {
   return (
     <>
       <header className="rd-head">
-        <div><Brand small /><span className="rd-who2"><b>{me?.name || sess.name}</b><small>{me?.restaurant || sess.restaurant}</small></span></div>
-        <button className={`rd-duty${me?.onDuty ? ' on' : ''}`} onClick={duty} aria-pressed={!!me?.onDuty}>{me?.onDuty ? 'On duty' : 'Off duty'}</button>
-        <button className="rd-icon" aria-label="Sign out" onClick={onOut}><LogOut size={17} /></button>
+        <div className="rd-h-top">
+          <Brand small />
+          <span className="rd-sp" />
+          <button className="rd-icon" aria-label="Refresh" onClick={load}><RefreshCw size={15} /></button>
+          <button className="rd-icon" aria-label="Sign out" onClick={onOut}><LogOut size={16} /></button>
+        </div>
+        <div className={`rd-h-me${me?.onDuty ? ' on' : ''}`}>
+          <span className="rd-av" aria-hidden="true">{(me?.name || sess.name || 'R').trim().charAt(0).toUpperCase()}</span>
+          <div className="rd-h-id">
+            <small>{greet()}</small>
+            <b>{me?.name || sess.name}</b>
+            <span>{me?.restaurant || sess.restaurant}</span>
+          </div>
+          <button className={`rd-duty${me?.onDuty ? ' on' : ''}`} onClick={duty} aria-pressed={!!me?.onDuty} aria-label={me?.onDuty ? 'Go off duty' : 'Go on duty'}>
+            <i aria-hidden="true" /><span>{me?.onDuty ? 'On duty' : 'Off duty'}</span>
+          </button>
+        </div>
       </header>
       {gps === 'live' && <div className="rd-gps"><Radio size={14} /> Sharing your live location with the customer</div>}
       {gps === 'denied' && <div className="rd-gps bad"><MapPin size={14} /> Location is blocked. Allow location for this site so the customer can see you.</div>}
       {view === 'jobs' && <>
       <div className="rd-stats">
-        <div><b>{me?.today?.deliveries ?? 0}</b><small>Delivered today</small></div>
-        <div><b>{me?.today?.km ?? 0} km</b><small>Distance</small></div>
-        <div className={me?.cashHeld > 0 ? 'warn' : ''}><b>{money(me?.cashHeld)}</b><small>Cash with you</small></div>
+        <div><CheckCircle2 size={15} /><b>{me?.today?.deliveries ?? 0}</b><small>Delivered today</small></div>
+        <div><Route size={15} /><b>{me?.today?.km ?? 0} km</b><small>Distance</small></div>
+        <div className={me?.cashHeld > 0 ? 'warn' : ''}><Wallet size={15} /><b>{money(me?.cashHeld)}</b><small>Cash with you</small></div>
       </div>
       <nav className="rd-tabs" role="tablist">
         {[['mine', 'My jobs', jobs.mine.length], ['open', 'To claim', jobs.open.length], ['done', 'Done', jobs.done.length]].map(([k, l, n]) => (
           <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{l}{n > 0 && <i>{n}</i>}</button>
         ))}
-        <button className="rd-icon" aria-label="Refresh" onClick={load}><RefreshCw size={15} /></button>
       </nav>
       {!me?.onDuty && tab === 'open' && <p className="rd-hint">Switch on duty to see orders you can claim.</p>}
       <main className="rd-list">
@@ -163,30 +178,46 @@ function Home({ http, sess, onOut }) {
   );
 }
 
+const STEPS = ['Cooking', 'Ready', 'On the way', 'Delivered'];
+const stepOf = (j) => (j.status === 'delivered' ? 3 : j.status === 'picked_up' ? 2 : j.status === 'assigned' && j.kitchenReady ? 1 : 0);
+const ago = (d) => { if (!d) return ''; const m = Math.max(0, Math.floor((Date.now() - new Date(d)) / 60000)); return m >= 60 ? `${Math.floor(m / 60)}h ${m % 60}m ago` : `${m}m ago`; };
+
 function Job({ j, tab, busy, onAct, onSheet }) {
   const a = j.address || {};
   const done = tab === 'done';
+  const st = stepOf(j);
+  const label = j.status === 'accepted' ? 'Cooking' : j.status === 'assigned' ? (j.kitchenReady ? 'Ready to pick up' : 'Being cooked') : j.status === 'picked_up' ? 'On the way' : j.status === 'delivered' ? 'Delivered' : 'Failed';
   return (
-    <article className="rd-card">
-      <div className="rd-row"><b>#{j.code}</b><span className={`rd-chip ${j.status}`}>{j.status === 'accepted' ? 'Cooking' : j.status === 'assigned' ? (j.kitchenReady ? 'Ready to pick up' : 'Being cooked') : j.status === 'picked_up' ? 'On the way' : j.status === 'delivered' ? 'Delivered' : 'Failed'}</span><span className="rd-sp" />{j.distanceKm != null && <small>{j.distanceKm} km</small>}</div>
-      <div className="rd-who"><b>{j.customer?.name}</b>
-        {!done && <a className="rd-call" href={`tel:${j.customer?.phone}`} aria-label={`Call ${j.customer?.name}`}><Phone size={14} /> Call</a>}</div>
-      <p className="rd-addr"><MapPin size={14} />{a.line}{a.landmark ? ` · ${a.landmark}` : ''}</p>
+    <article className={`rd-card s${st}${j.status === 'failed' ? ' failed' : ''}`}>
+      <div className="rd-row rd-ch">
+        <span className="rd-code"><small>ORDER</small><b>#{j.code}</b></span>
+        <span className="rd-sp" />
+        <span className={`rd-chip ${j.status}`}>{label}</span>
+      </div>
+      {!done && j.status !== 'failed' && (
+        <ol className="rd-steps" aria-label="Progress">{STEPS.map((x, i) => <li key={x} className={i < st ? 'ok' : i === st ? 'now' : ''}><i /><span>{x}</span></li>)}</ol>
+      )}
+      <div className="rd-who">
+        <span className="rd-cav" aria-hidden="true">{(j.customer?.name || '?').trim().charAt(0).toUpperCase()}</span>
+        <div className="rd-wid"><b>{j.customer?.name}</b><small>{ago(j.createdAt)}{j.distanceKm != null ? ` · ${j.distanceKm} km away` : ''}</small></div>
+        {!done && <a className="rd-call" href={`tel:${j.customer?.phone}`} aria-label={`Call ${j.customer?.name}`}><Phone size={16} /></a>}
+      </div>
+      <p className="rd-addr"><MapPin size={15} /><span>{a.line}{a.landmark ? ` · ${a.landmark}` : ''}</span></p>
       {j.notes ? <p className="rd-note">“{j.notes}”</p> : null}
       <ul className="rd-items">{j.items.map((i, k) => <li key={k}><span>{i.quantity}×</span>{i.name}</li>)}</ul>
-      {j.collect > 0 && !done && <div className="rd-collect"><Wallet size={15} /> Collect <b>{money(j.collect)}</b> {j.payment.method === 'upi_delivery' ? '(cash or UPI)' : 'cash'}</div>}
+      {j.collect > 0 && !done && <div className="rd-collect"><Wallet size={16} /><span>Collect</span><b>{money(j.collect)}</b><em>{j.payment.method === 'upi_delivery' ? 'cash or UPI' : 'cash'}</em></div>}
       {j.collect === 0 && !done && <div className="rd-paid"><CheckCircle2 size={15} /> {j.payment.status === 'paid' ? 'Already paid' : 'Payment handled online'}</div>}
       {!done && (
         <div className="rd-actions">
           {tab === 'open' && <button className="rd-primary" disabled={!!busy} onClick={() => onAct(j, 'claim')}>{busy === j._id + 'claim' ? <Loader2 className="spin" size={16} /> : 'Claim this delivery'}</button>}
           {tab === 'mine' && j.status === 'assigned' && <>
             <button className="rd-primary" disabled={!!busy || !j.kitchenReady} onClick={() => onAct(j, 'pickup')}>{j.kitchenReady ? 'Picked up from kitchen' : 'Waiting for kitchen…'}</button>
+            <a className="rd-ghost" href={mapsDir(a)} target="_blank" rel="noreferrer"><Navigation size={15} /> Route</a>
             <button className="rd-ghost" disabled={!!busy} onClick={() => onAct(j, 'release')}>Give back</button></>}
           {tab === 'mine' && j.status === 'picked_up' && <>
-            <a className="rd-ghost" href={mapsDir(a)} target="_blank" rel="noreferrer"><Navigation size={15} /> Navigate</a>
             <button className="rd-primary" onClick={() => onSheet('deliver')}>Deliver <ChevronRight size={16} /></button>
+            <a className="rd-ghost" href={mapsDir(a)} target="_blank" rel="noreferrer"><Navigation size={15} /> Navigate</a>
             <button className="rd-ghost" onClick={() => onSheet('fail')}>Can’t deliver</button></>}
-          {tab === 'mine' && j.status === 'assigned' && <a className="rd-ghost" href={mapsDir(a)} target="_blank" rel="noreferrer"><Navigation size={15} /> Route</a>}
         </div>
       )}
     </article>

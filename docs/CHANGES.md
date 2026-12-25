@@ -651,3 +651,7 @@ Tests: 46 backend checks (fake DB) and a browser run on Customer Home against a 
 - Operator Delivery tab safety poll 10s→15s (socket-driven).
 - KDS: "New here?" tour offer is now a slim bottom bar so it no longer covers tickets; Help button is an icon beside the pager.
 - Master admin: demo-request list refreshes every 10s (was 60s) and instantly when the tab becomes visible.
+
+## Deploy 101 — Operator Live Kitchen cards + Rider redesign
+- Operator (Live Kitchen): Kitchen tickets and Service calls rebuilt as premium cards: item chips that wrap, age bar, delivery tickets show a bike tag with the full order code on one line (no more broken "TDEL-/D1225-/002"), >60 min shows "Xh Ym", amber for overdue, tap-friendly Done button, mobile-stacked layout.
+- Rider app: new header (logo, refresh, sign-out; profile card with avatar, greeting, restaurant and an on/off duty switch), icon stat tiles, segmented tabs, job cards with order code, 4-step progress (Cooking → Ready → On the way → Delivered), customer avatar + round call button, address block, item chips, highlighted cash-to-collect, 2-column action grid.

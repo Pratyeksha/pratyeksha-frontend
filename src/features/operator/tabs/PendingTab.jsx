@@ -3,7 +3,7 @@ import './counterQueue.css';
 import axios from 'axios';
 import API_BASE_URL from '../../../shared/lib/apiBase.js';
 import { motion, AnimatePresence } from 'motion/react';
-import { LayoutGrid, CheckCircle2, Link2, SquarePen, Users, X, CalendarClock, ReceiptText, ChefHat, Timer, UserCheck, ShoppingBag, Clock3, CircleDot, RefreshCw, Search, Hourglass, UtensilsCrossed, TableProperties, UserX, PackageCheck, Store, Banknote, Smartphone, CreditCard, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Bike, LayoutGrid, CheckCircle2, Link2, SquarePen, Users, X, CalendarClock, ReceiptText, ChefHat, Timer, UserCheck, ShoppingBag, Clock3, CircleDot, RefreshCw, Search, Hourglass, UtensilsCrossed, TableProperties, UserX, PackageCheck, Store, Banknote, Smartphone, CreditCard, ChevronLeft, ChevronRight } from 'lucide-react';
 import { BASE_URL, BellRing, EditedTag, OpDonut, OpVisualGrid, formatDuration } from '../operatorShared.jsx';
 
 export default function PendingTab({
@@ -428,168 +428,126 @@ export default function PendingTab({
   {/* ══════════════════════════════════════════════════
       ROW 1 — KITCHEN TICKETS + SERVICE CALLS
   ══════════════════════════════════════════════════ */}
-  <div style={{
-    display: 'grid', gridTemplateColumns: '1.4fr 1px 1fr',
-    background: 'linear-gradient(160deg, rgba(255,255,255,0.05), rgba(255,255,255,0.012)), #090909', borderRadius: '18px',
-    border: '1px solid rgba(211,191,162,0.07)', overflow: 'hidden'
-  }} className="p-kds-row">
-
+  <style>{`
+.lk{display:grid;grid-template-columns:1.45fr 1fr;gap:14px;align-items:stretch}
+.lk-card{border-radius:22px;background:linear-gradient(160deg,rgba(255,255,255,.055),rgba(255,255,255,.012)),#0b0b0c;border:1px solid rgba(211,191,162,.16);box-shadow:0 18px 40px rgba(0,0,0,.34),inset 0 1px 0 rgba(255,255,255,.05);overflow:hidden;min-width:0}
+.lk-h{display:flex;align-items:center;gap:11px;padding:15px 18px;border-bottom:1px solid rgba(211,191,162,.1)}
+.lk-hi{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;background:rgba(211,191,162,.1);border:1px solid rgba(211,191,162,.25);color:#d3bfa2;flex:none}
+.lk-ht{display:flex;flex-direction:column;gap:1px;flex:1;min-width:0;text-align:left}
+.lk-ht b{font-size:.8rem;font-weight:900;color:#f1e4c8;letter-spacing:.2px}
+.lk-ht small{font-size:.62rem;color:rgba(247,243,235,.5);font-weight:700}
+.lk-n{min-width:30px;height:30px;padding:0 8px;border-radius:99px;display:grid;place-items:center;font:900 .78rem ui-monospace,monospace;background:rgba(211,191,162,.1);border:1px solid rgba(211,191,162,.28);color:#d3bfa2}
+.lk-n.z{opacity:.45}
+.lk-list{display:flex;flex-direction:column;gap:9px;padding:12px;max-height:380px;overflow-y:auto}
+.lk-t{position:relative;display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;padding:12px 14px 14px;border-radius:16px;background:rgba(255,255,255,.03);border:1px solid rgba(211,191,162,.13);overflow:hidden;text-align:left}
+.lk-t::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--tc,rgba(211,191,162,.25))}
+.lk-t.warn{--tc:#bda88a;background:rgba(211,191,162,.05)}
+.lk-t.over{--tc:#e0a45a;background:rgba(224,164,90,.06);border-color:rgba(224,164,90,.3)}
+.lk-tag{min-width:52px;max-width:96px;padding:8px 8px;border-radius:12px;background:#121212;border:1px solid rgba(211,191,162,.2);display:flex;flex-direction:column;align-items:center;gap:3px;color:#f1e4c8;text-align:center}
+.lk-tag b{font:900 .9rem ui-monospace,monospace;line-height:1.1;white-space:nowrap}
+.lk-tag.dl b{font-size:.66rem;letter-spacing:.2px}
+.lk-tag svg{color:#d3bfa2}
+.lk-tag small{font-size:.5rem;font-weight:900;letter-spacing:1.2px;color:rgba(211,191,162,.75)}
+.lk-b{min-width:0;display:flex;flex-direction:column;gap:7px}
+.lk-top{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.lk-src{font-size:.54rem;font-weight:900;letter-spacing:.8px;padding:3px 8px;border-radius:99px;border:1px solid var(--b);background:var(--g);color:var(--c);text-transform:uppercase}
+.lk-cnt{font-size:.64rem;font-weight:700;color:rgba(247,243,235,.5)}
+.lk-chips{display:flex;flex-wrap:wrap;gap:5px}
+.lk-chips span{font-size:.7rem;font-weight:700;color:rgba(247,243,235,.88);background:rgba(255,255,255,.05);border:1px solid rgba(211,191,162,.12);padding:3px 9px;border-radius:99px;line-height:1.3}
+.lk-chips span i{font-style:normal;color:#d3bfa2;font-weight:900;margin-right:4px}
+.lk-chips span.fee{opacity:.55}
+.lk-sug{font-size:.66rem;color:#e0a45a;font-style:italic;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lk-time{display:flex;flex-direction:column;align-items:flex-end;gap:4px;flex:none}
+.lk-time b{display:inline-flex;align-items:center;gap:5px;font:900 .86rem ui-monospace,monospace;color:#f1e4c8;padding:5px 10px;border-radius:99px;background:rgba(255,255,255,.05);border:1px solid rgba(211,191,162,.18)}
+.lk-t.over .lk-time b{color:#e0a45a;border-color:rgba(224,164,90,.45);background:rgba(224,164,90,.1)}
+.lk-time small{font-size:.5rem;font-weight:900;letter-spacing:1.2px;color:rgba(247,243,235,.45)}
+.lk-t.over .lk-time small{color:#e0a45a}
+.lk-bar{position:absolute;left:3px;right:0;bottom:0;height:3px;background:rgba(255,255,255,.04)}
+.lk-bar i{display:block;height:100%;background:var(--tc,rgba(211,191,162,.4));border-radius:0 3px 3px 0}
+.lk-s{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;padding:12px 14px;border-radius:16px;background:rgba(255,255,255,.03);border:1px solid rgba(211,191,162,.13);text-align:left}
+.lk-s .lk-tag b{font-size:.84rem}
+.lk-done{height:38px;padding:0 14px;border-radius:12px;border:1px solid rgba(211,191,162,.35);background:rgba(211,191,162,.08);color:#e9dcc0;font-weight:900;font-size:.68rem;letter-spacing:.8px;display:inline-flex;align-items:center;gap:6px;cursor:pointer;transition:background .15s}
+.lk-done:hover{background:rgba(211,191,162,.2)}
+.lk-empty{display:flex;flex-direction:column;align-items:center;gap:8px;padding:38px 16px;color:rgba(247,243,235,.45);font-size:.76rem;font-weight:700;border:1px dashed rgba(211,191,162,.16);border-radius:16px}
+@media (max-width:900px){.lk{grid-template-columns:1fr}}
+@media (max-width:480px){.lk-t{grid-template-columns:auto 1fr;gap:10px}.lk-time{grid-column:1/-1;flex-direction:row;justify-content:space-between;align-items:center}.lk-s{grid-template-columns:auto 1fr}.lk-s .lk-done{grid-column:1/-1;justify-content:center}.lk-h{padding:13px 14px}}
+`}</style>
+  <div className="lk p-kds-row">
     {/* ── KITCHEN TICKETS ── */}
-    <div style={{ display: 'flex', flexDirection: 'column', padding: '18px 20px' }}>
-
-      {/* Header */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '14px', flexShrink: 0 }}>
-        <div style={{ width: '28px', height: '28px', borderRadius: '8px', background: 'rgba(211,191,162,0.06)', border: '1px solid rgba(211,191,162,0.12)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-          <ChefHat size={13} color="#d3bfa2" />
-        </div>
-        <span style={{ fontSize: '0.58rem', fontWeight: '900', color: '#c2c2c2', letterSpacing: '2.5px', textTransform: 'uppercase', flex: 1 }}>Kitchen Tickets</span>
-        <div style={{
-          fontSize: '0.6rem', fontWeight: '900', minWidth: '24px', height: '24px',
-          borderRadius: '6px', display: 'flex', alignItems: 'center', justifyContent: 'center',
-          background: filteredOrders.length > 0 ? 'rgba(211,191,162,0.1)' : '#0d0d0d',
-          color: filteredOrders.length > 0 ? '#d3bfa2' : '#8a8a8a',
-          border: filteredOrders.length > 0 ? '1px solid rgba(211,191,162,0.2)' : '1px solid rgba(211,191,162,0.12)',
-          fontFamily: 'monospace'
-        }}>
-          {filteredOrders.length}
-        </div>
-      </div>
-
-      {/* Ticket list */}
-      <div style={{ overflowY: 'auto', maxHeight: '340px', display: 'flex', flexDirection: 'column', gap: '6px', paddingRight: '2px' }} className="custom-scroll kds-scroll">
+    <section className="lk-card" aria-label="Kitchen tickets">
+      <header className="lk-h">
+        <span className="lk-hi"><ChefHat size={16} /></span>
+        <div className="lk-ht"><b>Kitchen tickets</b><small>{filteredOrders.length ? 'Being prepared right now' : 'Nothing cooking'}</small></div>
+        <span className={`lk-n${filteredOrders.length ? '' : ' z'}`}>{filteredOrders.length}</span>
+      </header>
+      <div className="lk-list custom-scroll kds-scroll">
         {filteredOrders.length > 0 ? filteredOrders.map(order => {
-          const mins = Math.floor((new Date() - new Date(order.createdAt)) / 60000);
+          const mins = Math.max(0, Math.floor((new Date() - new Date(order.createdAt)) / 60000));
           const tier = mins >= 20 ? 'over' : mins >= 10 ? 'warn' : 'ok';
-          const accentColor = tier === 'over' ? 'rgba(211,191,162,0.7)' : tier === 'warn' ? 'rgba(138,112,77,0.5)' : 'rgba(211,191,162,0.12)';
-
-          // Source label
           const SRC = {
-            swiggy: { label: 'SWIGGY', color: '#fc8019', bg: 'rgba(252,128,25,0.1)', border: 'rgba(252,128,25,0.25)' },
-            zomato: { label: 'ZOMATO', color: '#cb202d', bg: 'rgba(203,32,45,0.1)', border: 'rgba(203,32,45,0.25)' },
-            waitlist: { label: 'WAITLIST', color: '#8a704d', bg: 'rgba(138,112,77,0.08)', border: 'rgba(138,112,77,0.2)' },
-            reservation: { label: 'RESV', color: '#8a704d', bg: 'rgba(138,112,77,0.08)', border: 'rgba(138,112,77,0.2)' },
-            'counter-pickup': { label: 'PICKUP', color: '#bda88a', bg: 'rgba(189,168,138,0.08)', border: 'rgba(189,168,138,0.2)' },
-            takeaway: { label: 'PARCEL', color: '#bda88a', bg: 'rgba(189,168,138,0.08)', border: 'rgba(189,168,138,0.2)' },
+            swiggy: { label: 'Swiggy', c: '#fc8019', g: 'rgba(252,128,25,.1)', b: 'rgba(252,128,25,.3)' },
+            zomato: { label: 'Zomato', c: '#e4606a', g: 'rgba(203,32,45,.1)', b: 'rgba(203,32,45,.3)' },
+            delivery: { label: 'Home delivery', c: '#e6d6b8', g: 'rgba(211,191,162,.12)', b: 'rgba(211,191,162,.35)' },
+            waitlist: { label: 'Waitlist', c: '#bda88a', g: 'rgba(138,112,77,.1)', b: 'rgba(138,112,77,.3)' },
+            reservation: { label: 'Reservation', c: '#bda88a', g: 'rgba(138,112,77,.1)', b: 'rgba(138,112,77,.3)' },
+            'counter-pickup': { label: 'Pickup', c: '#bda88a', g: 'rgba(189,168,138,.08)', b: 'rgba(189,168,138,.25)' },
+            takeaway: { label: 'Parcel', c: '#bda88a', g: 'rgba(189,168,138,.08)', b: 'rgba(189,168,138,.25)' },
           };
-          const srcMeta = SRC[order.source];
-
-          const isParcel = order.source === 'counter-pickup' || order.source === 'takeaway' || order.tableNumber?.toLowerCase() === 'takeaway';
-          const tableLabel = isParcel ? 'PRCEL' : (order.source === 'swiggy' || order.source === 'zomato') ? order.source.slice(0,3).toUpperCase() : `T${order.tableNumber}`;
-
+          const isDel = order.source === 'delivery' || String(order.tableNumber || '').startsWith('DEL-');
+          const srcMeta = SRC[isDel ? 'delivery' : order.source];
+          const isParcel = order.source === 'counter-pickup' || order.source === 'takeaway' || String(order.tableNumber || '').toLowerCase() === 'takeaway';
+          const agg = order.source === 'swiggy' || order.source === 'zomato';
           const items = (order.items || []).filter(i => !i.isExtraItem && i.extraItemId == null);
-
+          const real = items.filter(i => !/^(delivery fee|packaging)$/i.test(i.name || ''));
+          const shown = real.length ? real : items;
+          const tagMain = isDel ? String(order.tableNumber).replace(/^DEL-/, '') : isParcel ? 'PARCEL' : agg ? order.source.slice(0, 3).toUpperCase() : `T${order.tableNumber}`;
+          const sug = items.find(it => it.suggestion?.trim())?.suggestion;
           return (
-            <div key={order._id} style={{
-              display: 'flex', alignItems: 'stretch', gap: '0',
-              background: tier === 'over' ? 'rgba(211,191,162,0.025)' : '#0d0d0d',
-              borderRadius: '11px',
-              border: `1px solid ${tier === 'over' ? 'rgba(211,191,162,0.14)' : 'rgba(211,191,162,0.12)'}`,
-              overflow: 'hidden', flexShrink: 0,
-              transition: 'border-color 0.2s'
-            }}>
-              {/* Left accent bar */}
-              <div style={{ width: '3px', background: accentColor, flexShrink: 0 }} />
-
-              {/* Table badge */}
-              <div style={{
-                width: '44px', flexShrink: 0,
-                display: 'flex', alignItems: 'center', justifyContent: 'center',
-                background: 'linear-gradient(160deg, rgba(255,255,255,0.05), rgba(255,255,255,0.012)), #090909', borderRight: '1px solid rgba(211,191,162,0.12)',
-                fontFamily: 'monospace', fontWeight: '900',
-                fontSize: tableLabel.length > 3 ? '0.52rem' : '0.78rem',
-                color: tier === 'over' ? '#d3bfa2' : '#c2c2c2',
-                padding: '10px 4px'
-              }}>
-                {tableLabel}
+            <article key={order._id} className={`lk-t ${tier}`}>
+              <div className={`lk-tag${isDel ? ' dl' : ''}`}>
+                {isDel ? <Bike size={15} /> : isParcel ? <ShoppingBag size={15} /> : agg ? <Store size={15} /> : <UtensilsCrossed size={15} />}
+                <b>{tagMain}</b>
               </div>
-
-              {/* Info */}
-              <div style={{ flex: 1, padding: '10px 12px', minWidth: 0, display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: '4px' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                  {srcMeta && (
-                    <span style={{ fontSize: '0.44rem', fontWeight: '900', padding: '1px 5px', borderRadius: '4px', letterSpacing: '0.5px', background: srcMeta.bg, color: srcMeta.color, border: `1px solid ${srcMeta.border}`, textTransform: 'uppercase' }}>
-                      {srcMeta.label}
-                    </span>
-                  )}
-                  <span style={{ fontSize: '0.58rem', color: '#969696', fontFamily: 'monospace' }}>{items.length} item{items.length !== 1 ? 's' : ''}</span>
+              <div className="lk-b">
+                <div className="lk-top">
+                  {srcMeta && <span className="lk-src" style={{ '--c': srcMeta.c, '--g': srcMeta.g, '--b': srcMeta.b }}>{srcMeta.label}</span>}
+                  <span className="lk-cnt">{shown.length} item{shown.length !== 1 ? 's' : ''}</span>
                 </div>
-                <div style={{ fontSize: '0.64rem', color: '#777', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', lineHeight: 1.4 }}>
-                  {items.map(it => `${it.quantity}× ${it.name}`).join(' · ')}
-                </div>
-                {items.some(it => it.suggestion?.trim()) && (
-                  <div style={{ fontSize: '0.54rem', color: '#5a4a30', fontStyle: 'italic', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                    {items.find(it => it.suggestion?.trim())?.suggestion}
-                  </div>
-                )}
+                <div className="lk-chips">{shown.map((it, k) => <span key={k}><i>{it.quantity}×</i>{it.name}</span>)}</div>
+                {sug && <div className="lk-sug">“{sug}”</div>}
               </div>
-
-              {/* Timer */}
-              <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '10px 12px', gap: '3px', flexShrink: 0 }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-                  <Timer size={11} color={tier === 'over' ? '#d3bfa2' : tier === 'warn' ? '#8a704d' : '#969696'} />
-                  <span style={{ fontSize: '0.72rem', fontWeight: '900', color: tier === 'over' ? '#d3bfa2' : tier === 'warn' ? '#8a704d' : '#969696', fontFamily: 'monospace' }}>{mins}m</span>
-                </div>
-                {tier !== 'ok' && (
-                  <span style={{ fontSize: '0.42rem', fontWeight: '900', letterSpacing: '0.8px', color: tier === 'over' ? 'rgba(211,191,162,0.5)' : 'rgba(138,112,77,0.5)', textTransform: 'uppercase' }}>
-                    {tier === 'over' ? 'OVERDUE' : 'DELAYED'}
-                  </span>
-                )}
+              <div className="lk-time">
+                <b><Timer size={12} />{mins >= 60 ? `${Math.floor(mins / 60)}h ${mins % 60}m` : `${mins}m`}</b>
+                {tier !== 'ok' && <small>{tier === 'over' ? 'OVERDUE' : 'DELAYED'}</small>}
               </div>
-            </div>
+              <div className="lk-bar"><i style={{ width: `${Math.min(100, (mins / 30) * 100)}%` }} /></div>
+            </article>
           );
         }) : (
-          <div style={{ textAlign: 'center', padding: '44px 20px', background: '#070707', borderRadius: '12px', border: '1px dashed rgba(211,191,162,0.06)' }}>
-            <ChefHat size={22} color="#0c0c0c" style={{ marginBottom: '10px' }} />
-            <div style={{ fontSize: '0.62rem', color: '#8a8a8a', fontWeight: '700', letterSpacing: '0.5px' }}>Kitchen is clear</div>
-          </div>
+          <div className="lk-empty"><ChefHat size={24} />Kitchen is clear</div>
         )}
       </div>
-    </div>
-
-    {/* ── DIVIDER ── */}
-    <div style={{ background: 'linear-gradient(180deg,transparent,rgba(211,191,162,0.07) 20%,rgba(211,191,162,0.07) 80%,transparent)', width: '1px' }} className="p-service-divider" />
+    </section>
 
     {/* ── SERVICE CALLS ── */}
-    <div style={{ display: 'flex', flexDirection: 'column', padding: '18px 20px' }} className="p-service-col">
-
-      {/* Header */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '14px', flexShrink: 0 }}>
-        <div style={{ width: '28px', height: '28px', borderRadius: '8px', background: waiterRequests.length > 0 ? 'rgba(211,191,162,0.06)' : 'rgba(255,255,255,0.02)', border: waiterRequests.length > 0 ? '1px solid rgba(211,191,162,0.15)' : '1px solid rgba(211,191,162,0.12)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-          <BellRing size={13} color={waiterRequests.length > 0 ? '#d3bfa2' : '#8a8a8a'} />
-        </div>
-        <span style={{ fontSize: '0.58rem', fontWeight: '900', color: waiterRequests.length > 0 ? '#c2c2c2' : '#8a8a8a', letterSpacing: '2.5px', textTransform: 'uppercase', flex: 1 }}>Service Calls</span>
-        {waiterRequests.length > 0 && (
-          <div style={{ fontSize: '0.6rem', fontWeight: '900', minWidth: '24px', height: '24px', borderRadius: '6px', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(211,191,162,0.1)', color: '#d3bfa2', border: '1px solid rgba(211,191,162,0.2)', fontFamily: 'monospace' }}>
-            {waiterRequests.length}
-          </div>
-        )}
-      </div>
-
-      <div style={{ overflowY: 'auto', maxHeight: '340px', display: 'flex', flexDirection: 'column', gap: '6px', paddingRight: '2px' }} className="custom-scroll">
+    <section className="lk-card" aria-label="Service calls">
+      <header className="lk-h">
+        <span className="lk-hi"><BellRing size={16} /></span>
+        <div className="lk-ht"><b>Service calls</b><small>{waiterRequests.length ? 'Guests asking for help' : 'No one is waiting'}</small></div>
+        <span className={`lk-n${waiterRequests.length ? '' : ' z'}`}>{waiterRequests.length}</span>
+      </header>
+      <div className="lk-list custom-scroll">
         {waiterRequests.length > 0 ? [...waiterRequests].reverse().map(req => (
-          <motion.div initial={{ x: 10, opacity: 0 }} animate={{ x: 0, opacity: 1 }} key={req._id}
-            style={{ display: 'flex', alignItems: 'center', gap: '10px', background: 'linear-gradient(160deg, rgba(255,255,255,0.05), rgba(255,255,255,0.012)), #090909', padding: '11px 13px', borderRadius: '11px', border: '1px solid rgba(211,191,162,0.08)', borderLeft: '3px solid rgba(211,191,162,0.25)', flexShrink: 0 }}>
-            <div style={{ width: '28px', height: '28px', borderRadius: '7px', background: 'rgba(211,191,162,0.04)', border: '1px solid rgba(211,191,162,0.1)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-              <BellRing size={11} color="#8a704d" />
-            </div>
-            <div style={{ flex: 1, minWidth: 0 }}>
-              <div style={{ fontWeight: '900', color: '#d3bfa2', fontSize: '0.7rem', marginBottom: '2px', fontFamily: 'monospace' }}>T-{req.tableNumber}</div>
-              <div style={{ fontSize: '0.6rem', color: '#b4b4b4', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{req.serviceRequest}</div>
-            </div>
-            <button type="button" onClick={() => completeWaiterRequest(req._id)} style={{ padding: '5px 10px', background: 'transparent', border: '1px solid rgba(211,191,162,0.15)', color: '#8a704d', borderRadius: '7px', fontSize: '0.52rem', fontWeight: '900', cursor: 'pointer', letterSpacing: '0.5px', flexShrink: 0, transition: 'all 0.15s' }}
-              onMouseEnter={e => { e.currentTarget.style.background = 'rgba(211,191,162,0.08)'; e.currentTarget.style.color = '#d3bfa2'; e.currentTarget.style.borderColor = 'rgba(211,191,162,0.3)'; }}
-              onMouseLeave={e => { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.color = '#8a704d'; e.currentTarget.style.borderColor = 'rgba(211,191,162,0.15)'; }}>
-              DONE
-            </button>
-          </motion.div>
+          <motion.article initial={{ x: 10, opacity: 0 }} animate={{ x: 0, opacity: 1 }} key={req._id} className="lk-s">
+            <div className="lk-tag"><b>T-{req.tableNumber}</b></div>
+            <div className="lk-chips">{String(req.serviceRequest || '').split(',').map(s => s.trim()).filter(Boolean).map((s, k) => <span key={k}>{s}</span>)}</div>
+            <button type="button" className="lk-done" onClick={() => completeWaiterRequest(req._id)}><CheckCircle2 size={14} /> Done</button>
+          </motion.article>
         )) : (
-          <div style={{ textAlign: 'center', padding: '44px 20px', background: '#070707', borderRadius: '12px', border: '1px dashed rgba(211,191,162,0.06)' }}>
-            <BellRing size={20} color="#0c0c0c" style={{ marginBottom: '8px' }} />
-            <div style={{ fontSize: '0.6rem', color: '#8a8a8a', fontWeight: '700', letterSpacing: '0.5px' }}>No pending calls</div>
-          </div>
+          <div className="lk-empty"><BellRing size={22} />No pending calls</div>
         )}
       </div>
-    </div>
+    </section>
   </div>
 
 
