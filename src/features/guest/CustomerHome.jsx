@@ -934,7 +934,7 @@ const Avatar = ({ t, size = 50, radius = 15 }) => {
     );
   }
   return (
-    <div style={{ width: size, height: size, borderRadius: radius, background: '#f7f3eb', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, overflow: 'hidden' }}>
+    <div className="px-keep" style={{ width: size, height: size, borderRadius: radius, background: '#f7f3eb', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, overflow: 'hidden' }}>
       {t.branding?.logoUrl && !imgBroken
         ? <img src={t.branding.logoUrl} alt="" onError={() => setImgBroken(true)} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
         : <UtensilsCrossed size={size * 0.42} color="#8a704d" />}

@@ -1,0 +1,20 @@
+/* Light theme for the guest surfaces (Customer Home + the restaurant menu app). The default stays the gold-on-warm-black dark look.
+   Light = the whole page is colour-inverted and hue-rotated by 180° (so dark surfaces become warm white, light text becomes ink, gold becomes bronze
+   and keeps its warmth), then anything that must show its real colours is flipped back: photos, video, maps, QR codes and the logo card. */
+html[data-gtheme="light"]{
+  filter:invert(1) hue-rotate(180deg);
+  background:#0b0b0d; /* becomes the warm white canvas */
+  color-scheme:light;
+}
+html{transition:filter .38s ease}
+html[data-gtheme="light"] :is(img,video,canvas,iframe,picture,.leaflet-container,.px-keep,.pxb-logocard,.dl-qr svg){
+  filter:invert(1) hue-rotate(180deg);
+}
+html[data-gtheme="light"] :is(.px-keep,.pxb-logocard,.leaflet-container) :is(img,video,canvas,svg){filter:none}
+/* the logo card keeps its own white face; keep the real shadow soft on a light page */
+html[data-gtheme="light"] ::selection{background:rgba(120,90,40,.28);color:#000}
+@media print{html[data-gtheme="light"]{filter:none}}
+@media (prefers-reduced-motion:reduce){html{transition:none}}
+/* maps: the real light OpenStreetMap look, on a light base while tiles load */
+html[data-gtheme="light"] .leaflet-container{background:#e8e4db!important}
+html[data-gtheme="light"] .leaflet-container .leaflet-control-attribution{background:rgba(255,255,255,.8)}

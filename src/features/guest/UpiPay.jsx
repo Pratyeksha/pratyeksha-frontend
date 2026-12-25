@@ -173,18 +173,18 @@ export default function UpiPay({ amount, payInfo, note, language = 'en', tenantI
         <>
           {platform === 'desktop' ? (
             <div style={{ textAlign: 'center', padding: '6px 0 4px' }}>
-              <div style={{ display: 'inline-block', background: '#fff', padding: 10, borderRadius: 12 }}><QRCodeSVG value={genericLink} size={168} level="M" /></div>
+              <div className="px-keep" style={{ display: 'inline-block', background: '#fff', padding: 10, borderRadius: 12 }}><QRCodeSVG value={genericLink} size={168} level="M" /></div>
               <div style={{ fontSize: '0.68rem', color: 'rgba(255,255,255,0.6)', marginTop: 8 }}>{tr.scan}</div>
             </div>
           ) : (
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
               {appsFor(platform).map((a) => (
                 <button key={a.id} type="button" onClick={() => open(a.id, personal)} style={tile} aria-label={`${a.label}`}>
-                  <span style={{ width: 34, height: 34, borderRadius: 10, background: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}><Logo id={a.id} /></span>{a.label}
+                  <span className="px-keep" style={{ width: 34, height: 34, borderRadius: 10, background: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}><Logo id={a.id} /></span>{a.label}
                 </button>
               ))}
               <button type="button" onClick={() => open('any', personal)} style={{ ...tile, background: 'transparent' }}>
-                <span style={{ width: 34, height: 34, borderRadius: 10, background: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}><Smartphone size={18} color="#14110c" /></span>{tr.other}
+                <span className="px-keep" style={{ width: 34, height: 34, borderRadius: 10, background: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}><Smartphone size={18} color="#14110c" /></span>{tr.other}
               </button>
             </div>
           )}
@@ -196,7 +196,7 @@ export default function UpiPay({ amount, payInfo, note, language = 'en', tenantI
               <button type="button" onClick={() => setShowQr((v) => !v)} style={{ ...plain, width: '100%', marginTop: 8, fontSize: '0.72rem', borderStyle: 'dashed' }}>{showQr ? tr.qrHide : tr.qrBtn}</button>
               {showQr && (
                 <div style={{ marginTop: 10, textAlign: 'center', padding: '12px 10px', borderRadius: 12, border: '1px solid rgba(211,191,162,0.3)' }}>
-                  <div ref={qrRef} style={{ display: 'inline-block', background: '#fff', padding: 10, borderRadius: 12, lineHeight: 0 }}><QRCodeSVG value={genericLink} size={176} level="M" /></div>
+                  <div ref={qrRef} className="px-keep" style={{ display: 'inline-block', background: '#fff', padding: 10, borderRadius: 12, lineHeight: 0 }}><QRCodeSVG value={genericLink} size={176} level="M" /></div>
                   <div style={{ fontSize: '0.7rem', color: 'rgba(255,255,255,0.7)', lineHeight: 1.55, margin: '10px 0' }}>{tr.qrHow}</div>
                   <button type="button" onClick={saveQr} style={{ ...plain, width: '100%' }}>{tr.qrSave}</button>
                 </div>

@@ -346,3 +346,7 @@ html[data-customer] h1, html[data-customer] h2, html[data-customer] h3, html[dat
 /* the menu app's own scroller */
 html[data-customer] #root > div { scroll-behavior: smooth; scroll-padding-top: 88px; }
 html[data-reduce-motion][data-customer] #root > div { scroll-behavior: auto; }
+
+/* preferences panel: sit above the sticky category chips and stay solid (content used to show through and the chips overlapped it) */
+:root .pxb-row:has(.fx-pref-pop), :root .pxh-sticky:has(.fx-pref-pop), :root header:has(.fx-pref-pop), :root .px-head:has(.fx-pref-pop){ z-index: 90 !important; }
+:root .fx-pref-pop{ background:#15130f !important; -webkit-backdrop-filter:none !important; backdrop-filter:none !important; }

@@ -12,7 +12,7 @@ import { recordActivity, updateActivityStatus } from '../../../shared/lib/guestH
 import { getLoc, setLoc, getAddrs, saveAddr, removeAddr, getCust, setCust, getHistory, addHistory, getCart, setCart, money, newId } from './deliveryStore.js';
 import { useFullBleed } from '../../../shared/lib/fullBleed.js';
 import DeliveryReceipt from './DeliveryReceipt.jsx';
-import { fx } from '../customerFx.jsx';
+import { fx, ThemeToggle } from '../customerFx.jsx';
 import './delivery.css';
 import { fmtMin } from '../../../shared/lib/ist.js';
 
@@ -99,7 +99,7 @@ function Browse() {
   }, [loc]);
   return (
     <>
-      <header className="dl-head"><button className="dl-ic" aria-label="Back" onClick={() => nav('/')}><ArrowLeft size={18} /></button><div><small>Pratyeksha</small><b className="dl-title">Home delivery</b></div></header>
+      <header className="dl-head"><button className="dl-ic" aria-label="Back" onClick={() => nav('/')}><ArrowLeft size={18} /></button><div><small>Pratyeksha</small><b className="dl-title">Home delivery</b></div><ThemeToggle size={16} /></header>
       <section className="dl-hero0">
         <small>Delivered to your door</small>
         <h1>What are you craving today?</h1>
@@ -195,7 +195,7 @@ function Restaurant({ tenantId }) {
   );
 }
 function Top({ title, sub, onBack }) {
-  return <header className="dl-head"><button className="dl-ic" aria-label="Back" onClick={onBack}><ArrowLeft size={18} /></button><div><small>{sub || 'Home delivery'}</small><b className="dl-title">{title}</b></div></header>;
+  return <header className="dl-head"><button className="dl-ic" aria-label="Back" onClick={onBack}><ArrowLeft size={18} /></button><div><small>{sub || 'Home delivery'}</small><b className="dl-title">{title}</b></div><ThemeToggle size={16} /></header>;
 }
 
 function CartCheckout({ tenantId, info, byId, cart, setC, bump, loc, setLoc: setLocation, step, setStep, onDone, priceOf, openLoc }) {

@@ -60,6 +60,16 @@
       .pxs .msg{font-size:10px;font-weight:700;letter-spacing:.32em;text-transform:uppercase;color:rgba(211,191,162,.55);text-align:center;padding:0 20px}
       @media (prefers-reduced-motion:reduce){.pxs *{animation:none!important}}
     </style>
+      <script>
+      /* chosen light theme (Customer Home + menu app only): set before first paint so there is no dark flash */
+      try {
+        var p0 = location.pathname.split('/').filter(Boolean)[0] || '';
+        if (localStorage.getItem('px_guest_theme') === 'light' && ['landing','master-admin','advertiser','kitchen','operator','owner','rider','feedback-suite'].indexOf(p0) < 0) {
+          document.documentElement.setAttribute('data-gtheme', 'light');
+          document.documentElement.style.background = '#0b0b0d';
+        }
+      } catch (e) {}
+    </script>
   </head>
   <body>
     <div id="root"><div class="pxs" role="status" aria-label="Loading"><div class="halo"></div><div class="stage"><span class="ring slow"></span><span class="ring"></span><div class="card"><img src="/pratyeksha-logo.png" alt="Pratyeksha" /></div></div><div class="bar"><i></i></div><div class="msg" id="pxs-msg"></div></div></div>

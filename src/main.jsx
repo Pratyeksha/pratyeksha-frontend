@@ -86,6 +86,13 @@ function SurfaceFlag() {
     const customer = first === '' || !STAFF_PREFIXES.includes(first);
     if (customer) document.documentElement.setAttribute('data-customer', '1');
     else document.documentElement.removeAttribute('data-customer');
+    // light theme (chosen in the guest app) applies to Customer Home + menu app routes only, never to delivery pages or staff screens
+    try {
+      const light = localStorage.getItem('px_guest_theme') === 'light' && customer;
+      if (light) document.documentElement.setAttribute('data-gtheme', 'light'); else document.documentElement.removeAttribute('data-gtheme');
+      const meta = document.querySelector('meta[name="theme-color"]');
+      if (meta) { if (!meta.dataset.pxDark) meta.dataset.pxDark = meta.getAttribute('content') || '#0e0e0e'; meta.setAttribute('content', light ? '#f4f1ea' : meta.dataset.pxDark); }
+    } catch { /* storage blocked */ }
   }, [pathname]);
   return null;
 }

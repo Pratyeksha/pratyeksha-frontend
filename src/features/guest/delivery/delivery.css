@@ -350,3 +350,8 @@ body:has(.dl-app) #root{width:100%;max-width:none;margin:0;padding:0;border:0;te
 .dl-full .dl-embed>section+*,.dl-full .dl-embed>*+*{margin-top:0}
 .dl-full .dl-embed section{margin:0}
 .dl-full .dl-embed section>.dl-input:last-child{margin-bottom:0}
+
+.dl-app .dl-head .fx-theme-btn{margin-left:auto;flex:none}
+/* white-paper bill stays paper in the light theme */
+html[data-gtheme="light"] .dl-paper{filter:invert(1) hue-rotate(180deg)}
+html[data-gtheme="light"] .dl-paper *{filter:none}

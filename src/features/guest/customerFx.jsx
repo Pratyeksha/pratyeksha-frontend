@@ -16,6 +16,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Bug, Sunrise, Sun, Sunset, MoonStar, ArrowUp, WifiOff, Wifi, Moon, Rows3, RotateCcw, Volume2, VolumeX, Type, SlidersHorizontal, Vibrate, Wind, Minus, Plus, MonitorSmartphone, Trash2 } from 'lucide-react';
 import './customerFx.css';
+import './guestTheme.css';
 
 const SOUND_KEY = 'pxh_fx_sound';
 const isBrowser = typeof window !== 'undefined' && typeof document !== 'undefined';
@@ -58,6 +59,22 @@ const listeners = new Set();
 
 const reducedMotion = () => { try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch { return false; } };
 // data-fxsurface: staff-side screens that share the customer sound set (the rider app) without taking the customer page theme
+// ── Colour theme (dark is the default; light is opt-in and remembered). Only Customer Home + the menu app use it; the delivery
+// browse/track pages and every staff screen stay dark. guestTheme.css does the actual work from html[data-gtheme="light"].
+const THEME_KEY = 'px_guest_theme';
+const themeListeners = new Set();
+let theme = 'dark';
+try { theme = localStorage.getItem(THEME_KEY) === 'light' ? 'light' : 'dark'; } catch { /* storage blocked */ }
+const themeAllowedHere = () => isBrowser && !/^\/rider(\/|$)/.test(window.location.pathname);
+const paintTheme = () => {
+  if (!isBrowser) return;
+  const root = document.documentElement;
+  if (theme === 'light' && themeAllowedHere()) root.setAttribute('data-gtheme', 'light'); else root.removeAttribute('data-gtheme');
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) { if (!meta.dataset.pxDark) meta.dataset.pxDark = meta.getAttribute('content') || '#0e0e0e'; meta.setAttribute('content', theme === 'light' && themeAllowedHere() ? '#f4f1ea' : meta.dataset.pxDark); }
+};
+paintTheme();
+
 const onCustomerSurface = () => isBrowser && (document.documentElement.hasAttribute('data-customer') || document.documentElement.hasAttribute('data-fxsurface'));
 
 // ── audio ───────────────────────────────────────────────────────────────────
@@ -259,6 +276,13 @@ export const fx = {
     const r = el?.getBoundingClientRect?.();
     if (r) burstHearts(r.left + r.width / 2, r.top + r.height / 2);
   },
+  getTheme: () => theme,
+  syncTheme: paintTheme,
+  setTheme: (t) => {
+    theme = t === 'light' ? 'light' : 'dark';
+    try { localStorage.setItem(THEME_KEY, theme); } catch { /* storage blocked */ }
+    paintTheme(); themeListeners.forEach((fn) => fn(theme)); SOUNDS.select?.();
+  },
   isSoundOn: () => soundOn,
   setSound: (on) => {
     soundOn = !!on;
@@ -367,8 +391,9 @@ function Row({ icon, label, on, set }) {
   );
 }
 
-export function PrefsMenu({ lang = 'en', size = 16, style }) {
+export function PrefsMenu({ lang = 'en', size = 16, style, labeled = false }) {
   const mr = lang === 'mr';
+  const [curTheme] = useGuestTheme();
   const [open, setOpen] = useState(false);
   const [snd, setSnd] = useState(soundOn);
   const [vib, setVib] = useState(hapticOn);
@@ -401,7 +426,7 @@ export function PrefsMenu({ lang = 'en', size = 16, style }) {
   const setDimmer = (on) => { setDim(on); applyFlagAttr('data-dim', on); try { localStorage.setItem(DIM_KEY, on ? 'on' : 'off'); } catch { /* blocked */ } };
   const setDense = (on) => { setCompact(on); applyFlagAttr('data-compact', on); try { localStorage.setItem(DENSITY_KEY, on ? 'on' : 'off'); } catch { /* blocked */ } };
   const resetPrefs = () => {
-    fx.setSound(true); setVibration(true); setMotion(false); setDimmer(false); setDense(false); setKeepAwake(false);
+    fx.setTheme('dark'); fx.setSound(true); setVibration(true); setMotion(false); setDimmer(false); setDense(false); setKeepAwake(false);
     setScale(100); applyTextScale(100); try { localStorage.setItem(TEXT_KEY, '100'); } catch { /* blocked */ }
   };
   const step = (d) => {
@@ -413,14 +438,17 @@ export function PrefsMenu({ lang = 'en', size = 16, style }) {
     ? { title: 'माझ्या आवडीनिवडी', sound: 'आवाज', vib: 'कंपन', size: 'अक्षरांचा आकार', motion: 'कमी हालचाल', awake: 'स्क्रीन सुरू ठेवा', dim: 'रात्री मंद प्रकाश', diag: 'सपोर्टसाठी माहिती कॉपी करा', copied: 'कॉपी झाले', copyFail: 'कॉपी होऊ शकले नाही', dense: 'कॉम्पॅक्ट यादी', reset: 'डीफॉल्ट सेटिंग्ज', clear: 'माझा जतन केलेला डेटा पुसा', clearAsk: 'नक्की पुसायचे?', yes: 'हो, पुसा', no: 'नको', open: 'आवडीनिवडी' }
     : { title: 'My preferences', sound: 'Sounds', vib: 'Vibration', size: 'Text size', motion: 'Reduce motion', awake: 'Keep screen on', dim: 'Night dim', diag: 'Copy info for support', copied: 'Copied', copyFail: "Couldn't copy", dense: 'Compact list', reset: 'Reset to defaults', clear: 'Clear my saved data', clearAsk: 'Remove favourites and last orders from this phone?', yes: 'Yes, clear', no: 'Cancel', open: 'Preferences' };
   return (
+    <>
+    <ThemeToggle size={size} lang={lang} style={style} labeled={labeled} />
     <div className="fx-prefs" ref={box}>
       <button type="button" className="fx-sound-btn" data-fx="off" aria-haspopup="dialog" aria-expanded={open} aria-label={L.open} title={L.open} style={style} onClick={() => setOpen((v) => !v)}>
-        <SlidersHorizontal size={size} strokeWidth={2} />
+        <SlidersHorizontal size={size} strokeWidth={2} />{labeled && <span className="fx-lbl">{mr ? 'प्राधान्ये' : 'Preferences'}</span>}
       </button>
       {open && (
         <div className="fx-pref-pop" role="dialog" aria-label={L.title}>
           <div className="fx-pref-h">{L.title}</div>
           <Row icon={snd ? <Volume2 size={15} /> : <VolumeX size={15} />} label={L.sound} on={snd} set={(v) => fx.setSound(v)} />
+          <Row icon={curTheme === 'light' ? <Sun size={15} /> : <Moon size={15} />} label={mr ? 'उजळ थीम' : 'Light theme'} on={curTheme === 'light'} set={(v) => fx.setTheme(v ? 'light' : 'dark')} />
           <Row icon={<Vibrate size={15} />} label={L.vib} on={vib} set={setVibration} />
           <Row icon={<Wind size={15} />} label={L.motion} on={rm} set={setMotion} />
           <Row icon={<Moon size={15} />} label={L.dim} on={dim} set={setDimmer} />
@@ -447,6 +475,7 @@ export function PrefsMenu({ lang = 'en', size = 16, style }) {
         </div>
       )}
     </div>
+    </>
   );
 }
 
@@ -603,6 +632,25 @@ export function TimeGreeting({ lang = 'en', style, name = '' }) {
   const Ico = k === 'm' ? Sunrise : k === 'a' ? Sun : k === 'e' ? Sunset : MoonStar;
   let day = ''; try { day = new Date().toLocaleDateString(lang === 'mr' ? 'mr-IN' : 'en-IN', { weekday: 'long' }); } catch { /* ignore */ }
   return <span className="fx-greet" style={style}><Ico size={13} className="fx-greet-i" aria-hidden="true" />{(T[lang] || T.en)[k]}{name && k !== 'n' ? `, ${name}` : ''}{day && <span className="fx-greet-day"> · {day}</span>}</span>;
+}
+
+export function useGuestTheme() {
+  const [t, setT] = useState(theme);
+  useEffect(() => { const fn = (v) => setT(v); themeListeners.add(fn); return () => { themeListeners.delete(fn); }; }, []);
+  return [t, (v) => fx.setTheme(v)];
+}
+
+/* Sun / moon switch, the same idea as the one on the landing site. */
+export function ThemeToggle({ size = 16, style, lang = 'en', labeled = false }) {
+  const mr = lang === 'mr';
+  const [t, set] = useGuestTheme();
+  const light = t === 'light';
+  const label = mr ? (light ? 'गडद थीम' : 'उजळ थीम') : (light ? 'Switch to dark theme' : 'Switch to light theme');
+  return (
+    <button type="button" className="fx-sound-btn fx-theme-btn" data-fx="off" aria-pressed={light} aria-label={label} title={label} style={style} onClick={() => set(light ? 'dark' : 'light')}>
+      {light ? <Moon size={size} strokeWidth={2} /> : <Sun size={size} strokeWidth={2} />}{labeled && <span className="fx-lbl">{mr ? (light ? 'गडद' : 'उजळ') : (light ? 'Dark' : 'Light')}</span>}
+    </button>
+  );
 }
 
 export function FxSoundToggle({ size = 16, style, lang = 'en' }) {

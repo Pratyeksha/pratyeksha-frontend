@@ -368,7 +368,7 @@ const CustomerRestaurantBadge = ({ restaurantName }) => (
     </div>
     <div style={{ position: 'relative', display: 'inline-flex', marginBottom: '20px' }}>
       <div style={{ position: 'absolute', inset: '-14px', borderRadius: '30px', background: 'radial-gradient(circle, rgba(211,191,162,0.22), transparent 70%)', filter: 'blur(6px)' }} />
-      <div style={{ position: 'relative', background: '#f7f3eb', borderRadius: 20, padding: '10px 16px', boxShadow: '0 16px 40px rgba(0,0,0,0.5), 0 0 0 1px rgba(255,255,255,0.35) inset' }}>
+      <div className="px-keep" style={{ position: 'relative', background: '#f7f3eb', borderRadius: 20, padding: '10px 16px', boxShadow: '0 16px 40px rgba(0,0,0,0.5), 0 0 0 1px rgba(255,255,255,0.35) inset' }}>
         <img src={PRATYEKSHAA_LOGO} alt="Pratyeksha" style={{ width: 150, maxWidth: '58vw', height: 'auto', display: 'block' }} />
       </div>
     </div>
@@ -5072,7 +5072,7 @@ if (qrCheck === 'unverified') {
           <button type="button" style={{...styles.langBtn, color: primaryColor, borderColor: borderColor}} onClick={() => setLanguage(language === 'en' ? 'mr' : 'en')}>
             <Globe2 size={12} style={{marginRight: '6px'}} /> {language === 'en' ? 'मराठी' : 'English'}
           </button>
-          <span className="px-prefwrap"><PrefsMenu lang={language} /></span><AllergenFilter avoid={avoidAllergens} onChange={setAvoidAllergens} lang={language} color={primaryColor} /><PerksButton tenantId={tenantId} lang={language} color={primaryColor} phone={customerPhone} avoid={avoidAllergens} /><CustomerExtras lang={language} banner={false} />
+          <span className="px-prefwrap"><PrefsMenu lang={language} labeled /></span><AllergenFilter avoid={avoidAllergens} onChange={setAvoidAllergens} lang={language} color={primaryColor} /><PerksButton tenantId={tenantId} lang={language} color={primaryColor} phone={customerPhone} avoid={avoidAllergens} /><CustomerExtras lang={language} banner={false} />
                     </div>
                   </section>
                   <section className="sb-sec sb-hr"><PwaInstallButton kind="customer" compact /><SeatedTimer language={language} /><NotifyPrompt lang={language} tenantId={tenantId} phone={customerInfo?.phone} /></section>

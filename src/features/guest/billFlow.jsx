@@ -122,7 +122,7 @@ export function ApprovedBillCard({ bill, language = 'en', restaurantName = '', i
   const mr = language === 'mr';
   const row = { display: 'flex', justifyContent: 'space-between', gap: 12, fontSize: '0.84rem', marginBottom: 7 };
   return (
-    <div id={id} style={{ background: '#fffdf8', color: '#14110c', borderRadius: 18, padding: '22px 20px', boxShadow: '0 12px 40px rgba(0,0,0,0.45)', textAlign: 'left' }}>
+    <div id={id} className="px-keep" style={{ background: '#fffdf8', color: '#14110c', borderRadius: 18, padding: '22px 20px', boxShadow: '0 12px 40px rgba(0,0,0,0.45)', textAlign: 'left' }}>
       <div style={{ textAlign: 'center', marginBottom: 14 }}>
         <div style={{ fontSize: '0.58rem', fontWeight: 800, letterSpacing: 3, color: '#8a704d' }}>{mr ? 'अंतिम बिल' : 'FINAL BILL'}</div>
         <div style={{ fontFamily: 'Georgia, serif', fontSize: '1.2rem', fontWeight: 700, marginTop: 4 }}>{restaurantName || bill.restaurant || ''}</div>
