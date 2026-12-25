@@ -836,6 +836,8 @@ const KitchenViewInner = () => {
   const [selectedDish86, setSelectedDish86] = useState(null);
   const [selectedReason86, setSelectedReason86] = useState('ran_out');
   const [isOnline, setIsOnline] = useState(navigator.onLine);
+  const [dlAlert, setDlAlert] = useState(null); // centre-of-screen card for a new home-delivery order
+  useEffect(() => { if (!dlAlert) return undefined; const t = setTimeout(() => setDlAlert(null), 25000); return () => clearTimeout(t); }, [dlAlert]);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   // Sections rail width: drag the grip on its right edge (double-click resets). Remembered per device.
   const [railW, setRailW] = useState(() => { try { const v = parseInt(localStorage.getItem('px_kds_rail') || '', 10); return Number.isFinite(v) ? Math.min(380, Math.max(150, v)) : 0; } catch { return 0; } });
@@ -1215,8 +1217,13 @@ const KitchenViewInner = () => {
       reconcileRef.current = setTimeout(() => fetchActiveOrders({ ordersOnly: true }), 700);
     };
 
+    socket.on('delivery_incoming', d => {
+      if (!d) return;
+      setDlAlert({ code: d.code, name: d.customerName, items: (d.items || []).filter(i => !i.isCharge), address: d.deliveryInfo?.address?.line, etaMin: d.deliveryInfo?.etaMin, stage: d.auto ? 'accepted' : 'new', at: Date.now() });
+    });
     socket.on('new_order', newOrder => {
       if (!newOrder || newOrder.tenantId !== tenantId) return;
+      if (newOrder.source === 'delivery') setDlAlert(prev => ({ ...(prev && prev.code === String(newOrder.tableNumber || '').replace('DEL-', '') ? prev : { code: String(newOrder.tableNumber || '').replace('DEL-', ''), name: newOrder.customerName, items: (newOrder.items || []).filter(i => !i.isCharge) }), stage: 'accepted', at: Date.now() }));
       const kitchenItems = (newOrder.items || []).filter(isKitchenItem);
       if (!kitchenItems.length) return;
       if (newOrder.status && newOrder.status !== 'pending') return;
@@ -1991,6 +1998,20 @@ const KitchenViewInner = () => {
     <div className="kx">
       <ProductGuide role="kitchen" />
       <style>{KX_CSS}</style>
+      {dlAlert && (
+        <div role="alertdialog" aria-label="New home delivery order" onClick={() => setDlAlert(null)} style={{ position: 'fixed', inset: 0, zIndex: 9400, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20, background: 'rgba(8,8,10,.72)', backdropFilter: 'blur(6px)' }}>
+          <div style={{ width: '100%', maxWidth: 380, borderRadius: 22, padding: '22px 22px 18px', background: 'linear-gradient(160deg,rgba(255,255,255,.06),rgba(255,255,255,.015)),#0c0b0a', border: '1px solid rgba(211,191,162,.35)', borderTop: '4px solid #d3bfa2', boxShadow: '0 30px 80px rgba(0,0,0,.6)', color: '#f6ecd8', textAlign: 'center' }}>
+            <div style={{ display: 'inline-block', padding: '4px 12px', borderRadius: 99, fontSize: '.62rem', fontWeight: 900, letterSpacing: 2, color: '#14110c', background: 'linear-gradient(135deg,#e6d6b8,#b99f78)' }}>HOME DELIVERY</div>
+            <div style={{ fontSize: '1.15rem', fontWeight: 900, margin: '10px 0 2px' }}>{dlAlert.stage === 'new' ? 'New order, waiting for the operator' : 'New order for the kitchen'}</div>
+            <div style={{ fontSize: '.74rem', color: '#a6a6a6' }}>DEL {dlAlert.code}{dlAlert.name ? ` · ${dlAlert.name}` : ''}{dlAlert.etaMin ? ` · due in ${fmtMin(dlAlert.etaMin)}` : ''}</div>
+            <div style={{ margin: '12px 0', padding: '10px 14px', borderRadius: 14, background: '#070707', border: '1px solid rgba(211,191,162,.16)', textAlign: 'left', maxHeight: 190, overflowY: 'auto' }}>
+              {(dlAlert.items || []).map((it, i) => <div key={i} style={{ display: 'flex', justifyContent: 'space-between', gap: 10, padding: '5px 0', fontSize: '.86rem', fontWeight: 700 }}><span>{it.quantity}× {it.name}{it.portion && it.portion !== 'Single' ? ` (${it.portion})` : ''}</span></div>)}
+            </div>
+            {dlAlert.address ? <div style={{ fontSize: '.7rem', color: '#b4b4b4', marginBottom: 10 }}>Rider will deliver to: {dlAlert.address}</div> : null}
+            <button type="button" style={{ width: '100%', minHeight: 46, borderRadius: 14, border: 0, fontWeight: 900, letterSpacing: 1.2, cursor: 'pointer', color: '#14110c', background: 'linear-gradient(135deg,#e6d6b8,#d3bfa2 45%,#b99f78)' }}>GOT IT</button>
+          </div>
+        </div>
+      )}
       {boardState === 'loading' && <span role="status" style={{ position: 'absolute', width: 1, height: 1, overflow: 'hidden', clip: 'rect(0 0 0 0)' }}>Loading kitchen tickets…</span>}
 
       {!audioUnlocked && soundMissed && (

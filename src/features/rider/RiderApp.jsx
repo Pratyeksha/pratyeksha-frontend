@@ -2,6 +2,8 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import axios from 'axios';
 import { Bike, Phone, Navigation, MapPin, Package, CheckCircle2, LogOut, Wallet, ChevronRight, ChevronLeft, X, Loader2, RefreshCw, History, IndianRupee, Radio, Briefcase } from 'lucide-react';
 import { API_BASE_URL } from '../../shared/lib/apiBase.js';
+import { useFullBleed } from '../../shared/lib/fullBleed.js';
+import { fx } from '../guest/customerFx.jsx';
 import './rider.css';
 
 const KEY = 'px_rider_session';
@@ -20,6 +22,9 @@ function Brand({ small }) {
 }
 
 export default function RiderApp({ initialTenant = '' }) {
+  useFullBleed('#0a0a0a');
+  // same tap / success / error sounds as Customer Home (they respect the guest's sound switch)
+  useEffect(() => { document.documentElement.setAttribute('data-fxsurface', '1'); return () => document.documentElement.removeAttribute('data-fxsurface'); }, []);
   const [sess, setSess] = useState(readSess);
   const http = useRef(axios.create({ baseURL: `${API_BASE_URL}/rider` }));
   useEffect(() => {
@@ -29,14 +34,12 @@ export default function RiderApp({ initialTenant = '' }) {
   }, []);
   useEffect(() => {
     document.title = 'Pratyeksha Rider';
-    const els = [document.documentElement, document.body]; const old = els.map((e) => e.style.background);
-    els.forEach((e) => { e.style.background = '#0a0a0a'; });
     // Installable as its own app: Pratyeksha branding, dark status bar.
     const add = (tag, attrs) => { const el = document.createElement(tag); Object.entries(attrs).forEach(([k, v]) => el.setAttribute(k, v)); el.dataset.pxRider = '1'; document.head.appendChild(el); return el; };
     document.querySelectorAll('link[rel="manifest"],meta[name="theme-color"],link[rel="apple-touch-icon"]').forEach((n) => { n.dataset.pxHidden = n.getAttribute('href') || n.getAttribute('content') || ''; n.remove(); });
     add('link', { rel: 'manifest', href: '/rider-manifest.webmanifest' }); add('meta', { name: 'theme-color', content: '#0a0a0a' });
     add('link', { rel: 'apple-touch-icon', href: '/rider-pwa/icon-192.png' }); add('meta', { name: 'apple-mobile-web-app-title', content: 'Pratyeksha Rider' });
-    return () => { els.forEach((e, i) => { e.style.background = old[i]; }); document.querySelectorAll('[data-px-rider]').forEach((n) => n.remove()); };
+    return () => { document.querySelectorAll('[data-px-rider]').forEach((n) => n.remove()); };
   }, []);
   return <div className="rd-app">{sess ? <Home http={http.current} sess={sess} onOut={() => { try { localStorage.removeItem(KEY); } catch { /* ignore */ } setSess(null); }} /> : <Login http={http.current} initialTenant={initialTenant} onIn={(s) => { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch { /* ignore */ } setSess(s); }} />}</div>;
 }
@@ -80,6 +83,8 @@ function Home({ http, sess, onOut }) {
   useEffect(() => { const t0 = setTimeout(load, 0); const t = setInterval(() => { if (!document.hidden) load(); }, 8000); return () => { clearTimeout(t0); clearInterval(t); }; }, [load]);
 
   // share the live position while on duty and carrying an order, so the guest sees the rider coming
+  const seenJobs = useRef(null);
+  useEffect(() => { const n = jobs.mine.length + jobs.open.length; if (seenJobs.current !== null && n > seenJobs.current) fx.play('add'); seenJobs.current = n; }, [jobs.mine.length, jobs.open.length]);
   const carrying = jobs.mine.some((j) => j.status === 'picked_up');
   useEffect(() => {
     if (!me?.onDuty || !carrying) { setGps('idle'); return undefined; }
@@ -99,10 +104,10 @@ function Home({ http, sess, onOut }) {
 
   const act = async (job, verb, body) => {
     setBusy(job._id + verb);
-    try { const r = await http.post(`/jobs/${job._id}/${verb}`, body || {}); setSheet(null); if (verb === 'deliver' && r.data.collected > 0) flash(`Collected ${money(r.data.collected)} cash`); await load(); return true; }
-    catch (e) { flash(errText(e)); await load(); return false; } finally { setBusy(''); }
+    try { const r = await http.post(`/jobs/${job._id}/${verb}`, body || {}); setSheet(null); if (verb === 'deliver') fx.success(); else fx.select(); if (verb === 'deliver' && r.data.collected > 0) flash(`Collected ${money(r.data.collected)} cash`); await load(); return true; }
+    catch (e) { fx.error(); flash(errText(e)); await load(); return false; } finally { setBusy(''); }
   };
-  const duty = async () => { try { const r = await http.patch('/me/duty', { onDuty: !me.onDuty }); setMe({ ...me, onDuty: r.data.onDuty }); load(); } catch (e) { flash(errText(e)); } };
+  const duty = async () => { try { const r = await http.patch('/me/duty', { onDuty: !me.onDuty }); setMe({ ...me, onDuty: r.data.onDuty }); fx.select(); load(); } catch (e) { flash(errText(e)); } };
 
   const list = jobs[tab] || [];
   return (

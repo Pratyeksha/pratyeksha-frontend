@@ -911,7 +911,14 @@ useEffect(() => {
           try { window.dispatchEvent(new CustomEvent('px:data-changed', { detail: d || {} })); } catch { /* ignore */ }
         }, 400);
       });
-      socket.on('delivery_incoming', () => { setDeliveryNew(n => n + 1); playAlertSound('order'); showNotif('New home-delivery order'); window.dispatchEvent(new CustomEvent('px:delivery-changed')); });
+      socket.on('delivery_incoming', (data) => {
+        setDeliveryNew(n => n + 1); playAlertSound('aggregator'); showNotif('New home-delivery order');
+        // Same centre-of-screen popup as other online orders, so nobody misses a delivery. Skipped when auto-accept already sent it to the kitchen.
+        if (data && data._id && !data.auto) {
+          const o = { ...data, platform: 'delivery', orderId: data.code, customerName: data.customerName || 'Delivery customer', customerPhone: data.customerPhone || '' };
+          setIncomingAggregatorOrders(prev => (prev.find(x => x._id === o._id) ? prev : [...prev, o]));
+          setActiveAggregatorPopup(prev => prev || o);
+        } window.dispatchEvent(new CustomEvent('px:delivery-changed')); });
       socket.on('delivery_updated', () => { window.dispatchEvent(new CustomEvent('px:delivery-changed')); });
       socket.on("new_order", (order) => { 
         playAlertSound('order'); 
@@ -1309,6 +1316,16 @@ const handleAggregatorAccept = async (order, prepTime = 30) => {
   if (aggregatorDecisionBusy.current) return;
   aggregatorDecisionBusy.current = true;
   try {
+    if (order.source === 'delivery') {
+      // Home delivery has its own accept/reject route (Swiggy and Zomato orders keep using the aggregator route below)
+      await axios.patch(`${BASE_URL}/admin/delivery/${encodeURIComponent(tenantId)}/orders/${order.deliveryId || order.deliveryInfo?.id}/decision`, { decision: 'accept', prepTime: 20 });
+      showNotif('Home delivery order accepted — sent to kitchen', 'success');
+      setIncomingAggregatorOrders(prev => prev.filter(o => o._id !== order._id));
+      setActiveAggregatorPopup(null);
+      window.dispatchEvent(new CustomEvent('px:delivery-changed'));
+      fetchInitialData();
+      return;
+    }
     await axios.patch(`${BASE_URL}/admin/orders/${order._id}/aggregator-decision`, {
       decision: 'accept',
       prepTime,
@@ -1327,6 +1344,14 @@ const handleAggregatorReject = async (order) => {
   if (aggregatorDecisionBusy.current) return;
   aggregatorDecisionBusy.current = true;
   try {
+    if (order.source === 'delivery') {
+      await axios.patch(`${BASE_URL}/admin/delivery/${encodeURIComponent(tenantId)}/orders/${order.deliveryId || order.deliveryInfo?.id}/decision`, { decision: 'reject', reason: aggRejectReason });
+      showNotif('Home delivery order rejected', 'info');
+      setIncomingAggregatorOrders(prev => prev.filter(o => o._id !== order._id));
+      setActiveAggregatorPopup(null);
+      window.dispatchEvent(new CustomEvent('px:delivery-changed'));
+      return;
+    }
     await axios.patch(`${BASE_URL}/admin/orders/${order._id}/aggregator-decision`, {
       decision: 'reject',
       reason: aggRejectReason,   // kept on the order so the owner can see WHY platform orders are being turned down
@@ -2214,8 +2239,9 @@ const fetchIncomingAggregatorOrders = useCallback(async () => {
       _id: order._id,
       platform: order.source,
       orderId: order.aggregatorOrderId,
-      customerName: order.aggregatorCustomer?.name || 'Online Customer',
-      customerPhone: order.aggregatorCustomer?.phone || '',
+      customerName: order.aggregatorCustomer?.name || order.customerName || 'Online Customer',
+      customerPhone: order.aggregatorCustomer?.phone || order.customerPhone || '',
+      source: order.source, deliveryId: order.deliveryId, deliveryInfo: order.deliveryInfo,
       items: order.items || [],
       grandTotal: order.billDetails?.grandTotal || 0,
       createdAt: order.createdAt
@@ -2681,9 +2707,10 @@ const renderMonthHeatmap = () => {
          activeTab==='customers'?'CUSTOMERS':
          activeTab==='marketing'?'MARKETING':
          activeTab==='delivery'?'HOME DELIVERY':
+         activeTab==='opssuite'?'OPS SUITE':
          activeTab.replace('_',' ').toUpperCase()}
       </h1>
-      <div style={{fontSize:'0.5rem',color:'#969696',fontWeight:'700',marginTop:'3px',letterSpacing:'0.5px'}}>
+      <div style={{fontSize:'0.5rem',color:'#969696',fontWeight:'700',marginTop:'3px',letterSpacing:'0.5px',textAlign:'left'}}>
         {activeTab==='pending'?'Live orders · KDS · Table floor':
          activeTab==='billing'?'Settle bills · Invoices · Payment breakdown':
          activeTab==='menu'?'Dish catalog · Availability · Pricing':
@@ -2703,6 +2730,7 @@ const renderMonthHeatmap = () => {
          activeTab==='customers'?'CRM · Segments · Visit history':
          activeTab==='marketing'?'Announcements · Offers · Campaigns':
          activeTab==='delivery'?'Accept · Assign riders · Settle':
+         activeTab==='opssuite'?'Roster · Purchasing · Food cost · GST · Bookings':
          ''}
       </div>
     </div>
@@ -4484,8 +4512,8 @@ onClick={async () => {
         initial={false} animate={{ scale: 1, opacity: 1 }}
         style={{
           background: 'linear-gradient(160deg, rgba(255,255,255,0.05), rgba(255,255,255,0.012)), #090909', border: '1px solid rgba(211,191,162,0.25)',
-          borderTop: `4px solid ${activeAggregatorPopup.platform === 'zomato' ? '#cb202d' : '#fc8019'}`,
-          borderRadius: '22px', padding: '32px', width: '100%', maxWidth: '460px',
+          borderTop: `4px solid ${activeAggregatorPopup.platform === 'zomato' ? '#cb202d' : activeAggregatorPopup.source === 'delivery' ? '#d3bfa2' : '#fc8019'}`,
+          borderRadius: '22px', padding: activeAggregatorPopup.source === 'delivery' ? '22px 22px 18px' : '32px', width: '100%', maxWidth: '460px',
           boxShadow: '0 0 60px rgba(211,191,162,0.08)'
         }}
       >
@@ -4521,6 +4549,17 @@ onClick={async () => {
           {activeAggregatorPopup.customerPhone && (
             <div style={{ fontSize: '0.7rem', color: '#b4b4b4', marginTop: '2px' }}>{activeAggregatorPopup.customerPhone}</div>
           )}
+          {activeAggregatorPopup.source === 'delivery' && activeAggregatorPopup.deliveryInfo && (() => {
+            const di = activeAggregatorPopup.deliveryInfo; const pay = { cod: 'Cash on delivery', upi_delivery: 'UPI on delivery', upi_now: 'UPI (pay now)' }[di.payment?.method] || '';
+            return (
+              <div style={{ marginTop: 10, padding: '10px 12px', borderRadius: 12, background: 'rgba(211,191,162,0.07)', border: '1px solid rgba(211,191,162,0.18)', fontSize: '0.74rem', lineHeight: 1.45, color: '#e8dfcf' }}>
+                <div><b style={{ color: '#d3bfa2', fontSize: '0.6rem', letterSpacing: 1.2 }}>DELIVER TO</b></div>
+                <div style={{ fontWeight: 700 }}>{di.address?.line}{di.address?.landmark ? ` · ${di.address.landmark}` : ''}</div>
+                <div style={{ color: '#b4b4b4', marginTop: 4 }}>{[pay, di.distanceKm != null ? `${di.distanceKm} km` : '', di.etaMin ? `about ${di.etaMin >= 60 ? `${Math.floor(di.etaMin / 60)} h${di.etaMin % 60 ? ` ${di.etaMin % 60} min` : ''}` : `${di.etaMin} min`}` : ''].filter(Boolean).join(' · ')}</div>
+                {di.notes ? <div style={{ color: '#e0a45a', marginTop: 4 }}>Note: {di.notes}</div> : null}
+              </div>
+            );
+          })()}
         </div>
 
         {/* Items */}
@@ -4541,7 +4580,7 @@ onClick={async () => {
 
         {/* Why would this order be rejected? Recorded with the rejection. */}
         <div style={{ margin: '0 0 12px', display: 'flex', alignItems: 'center', gap: '8px' }}>
-          <label htmlFor="agg-reject-reason" style={{ fontSize: '0.65rem', color: '#b4b4b4', fontWeight: 800, letterSpacing: '0.5px' }}>IF REJECTED, WHY?</label>
+          <label htmlFor="agg-reject-reason" style={{ whiteSpace: 'nowrap', fontSize: '0.65rem', color: '#b4b4b4', fontWeight: 800, letterSpacing: '0.5px' }}>IF REJECTED, WHY?</label>
           <select id="agg-reject-reason" value={aggRejectReason} onChange={e => setAggRejectReason(e.target.value)}
             style={{ flex: 1, padding: '8px', borderRadius: '8px', background: 'rgba(255,255,255,0.05)', color: 'inherit', border: '1px solid #3a2a1c', fontSize: '0.75rem' }}>
             {['Kitchen too busy', 'Item out of stock', 'Closing soon', 'Duplicate / test order', 'Price or menu mismatch', 'Other'].map(r => <option key={r} value={r}>{r}</option>)}

@@ -60,3 +60,6 @@
 .pgd-fab.pgd-l,.pgd-offer.pgd-l{right:auto;left:14px}
 .pgd-fab.pgd-l{bottom:calc(20px + env(safe-area-inset-bottom,0px))}
 .pgd-offer.pgd-l{bottom:calc(70px + env(safe-area-inset-bottom,0px))}
+
+/* kitchen screen: the pager (PREV / NEXT) sits right above the bottom bar, so on phones the launcher shrinks to an icon and rides higher */
+@media(max-width:899px){.pgd-fab.pgd-k{width:40px;padding:0;justify-content:center;right:auto;left:98px;bottom:calc(90px + env(safe-area-inset-bottom,0px))}.pgd-fab.pgd-k span{display:none}.pgd-offer.pgd-k{bottom:auto;top:76px;right:14px;left:auto}}

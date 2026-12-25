@@ -81,9 +81,10 @@ export default function PendingTab({
         <span style={{ fontSize: '0.56rem', letterSpacing: '1.8px', textTransform: 'uppercase', color: '#969696', fontWeight: '800' }}>Service now</span>
         {turn != null && <span style={{ fontSize: '0.6rem', color: '#8a8a8a', fontWeight: '700' }}>Average table turn today <span style={{ fontFamily: 'monospace', color: '#d3bfa2' }}>~{turn}m</span></span>}
       </div>
+      <style>{`@media (max-width: 760px){.op-svc-row{grid-template-columns:repeat(2,minmax(0,1fr))!important}.op-svc-t{grid-column:1/-1;padding:2px 2px 0}}`}</style>
       {rows.map(row => (
-        <div key={row.title} style={{ display: 'grid', gridTemplateColumns: '84px repeat(4, minmax(0, 1fr))', gap: '8px', alignItems: 'stretch' }}>
-          <div style={{ display: 'flex', alignItems: 'center', fontSize: '0.56rem', letterSpacing: '1.4px', textTransform: 'uppercase', color: '#8a704d', fontWeight: '900' }}>{row.title}</div>
+        <div key={row.title} className="op-svc-row" style={{ display: 'grid', gridTemplateColumns: '84px repeat(4, minmax(0, 1fr))', gap: '8px', alignItems: 'stretch' }}>
+          <div className="op-svc-t" style={{ display: 'flex', alignItems: 'center', fontSize: '0.56rem', letterSpacing: '1.4px', textTransform: 'uppercase', color: '#8a704d', fontWeight: '900' }}>{row.title}</div>
           {row.tiles.map(t => (
             <div key={t.label} style={{
               padding: '9px 12px', borderRadius: '12px',

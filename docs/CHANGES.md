@@ -609,3 +609,21 @@ Tests: 46 backend checks (fake DB) and a browser run on Customer Home against a 
 - Delivery tracking: even label spacing under the progress steps and the handover code; the "Estimated time" row is hidden once an order is delivered, failed or cancelled.
 - Customer Home: Filters no longer shows an empty "Show only" heading when a list has no hours, offers or veg data; the empty Activity message now mentions home delivery.
 - Rider app: tighter stat cards and banners; job tabs shortened ("To claim", "Done") so none are cut off on 320px phones.
+
+## Deploy 94 — Delivery flow rework, operator controls, KDS alert
+- Fix: accepting a home-delivery order from the operator's centre popup no longer shows "This is not an aggregator order". Delivery orders now use the delivery accept/reject route; Swiggy and Zomato orders are untouched.
+- Menu app delivery mode: the cart shows only dishes and a PROCEED button. Address, payment, note, live arrival estimate and the bill are on the next compact screen.
+- Operator portal: delivery orders appear in the centre popup with address, payment, distance and time. Delivery tab has Delivery ON/OFF and Auto-accept switches. KDS shows a centre card for each new delivery order.
+- Home delivery screen: shows only the latest order (tap for details); each restaurant has its cafe or restaurant icon when no logo; edge-to-edge also in older WebViews.
+
+## Deploy 95: module-wise UI/UX bug pass (operator, KDS)
+- Operator, Live Kitchen: the "Service now" tiles were cropped on phones (four squeezed columns). They now lay out as a 2x2 grid under each Floor / Queue label.
+- Operator: the top-bar title for Ops Suite read "OPSSUITE" and had no subtitle. Fixed. The Home Delivery header and tab heading are now left-aligned (the subtitle was drifting).
+- Help button and "New here?" tour card on the kitchen screen sat on top of the PREV / NEXT pager and the MARK SERVED button on phones. The launcher is now a small icon beside the pager and the tour card sits under the header.
+- Audited at 390 / 1280 with test data: operator, KDS, Home Delivery tab, Billing, Daily Close, Payables, Compliance had no horizontal overflow or page errors.
+- Not checked: owner dashboard with real data (test server returns none), Ops Suite contents (crashed only on the test data's empty answer and is caught by the error screen).
+
+## Deploy 96: compact premium pass on the delivery screens + Customer Home sounds
+- Delivery Browse, restaurant, details-and-payment, tracking, receipt, closed card and the Rider app: tighter spacing, smaller hero/step/OTP/rider blocks, smaller map and QR, shorter buttons and inputs. Same gold/warm-black look. On the details screen the PLACE DELIVERY ORDER button now fits on the first phone screen (the duplicate "Estimated time" pill was removed because the arrival card already shows it).
+- Sounds: delivery and rider screens now use the same sound set and haptics as Customer Home (tap, select, open, success, error), and they follow the same sound switch. New: open-sheet sound on the location pill and PROCEED, success chime when an order is placed, error sound when it fails, a sound on every tracking status change (success on delivered, error on cancelled/rejected/failed). Rider app: select/success/error on job actions and duty switch, and a chime when a new job arrives. Rider screens are flagged `data-fxsurface` so they get the sounds without the customer page theme.
+- Checked: build passes; screenshots at 390 px for Browse, details, track, rider sign-in; delivery tap sound confirmed to fire in a headless browser. Not checked by ear (no audio device) and not checked: rider job list with real jobs, operator Delivery tab (left unchanged).

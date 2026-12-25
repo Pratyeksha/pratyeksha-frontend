@@ -158,3 +158,23 @@ body:has(.rd-app) #root{width:100%;max-width:none;margin:0;padding:0;border:0;te
 .rd-tabs::-webkit-scrollbar{display:none}
 .rd-tabs button{flex:1 0 auto;white-space:nowrap;padding:0 12px}
 @media (max-width:360px){.rd-tabs button{padding:0 9px;font-size:.74rem}}
+
+/* ═════ Compact pass ═════ */
+.rd-app .rd-head{margin:0 -14px 8px;padding:calc(8px + env(safe-area-inset-top,0px)) 14px 8px}
+.rd-app .rd-duty{height:34px;padding:0 13px}
+.rd-app .rd-stats{gap:7px;margin-bottom:8px}
+.rd-app .rd-stats>div{padding:9px 6px;border-radius:15px}
+.rd-app .rd-tabs{margin-bottom:8px}
+.rd-app .rd-list{gap:8px}
+.rd-app .rd-card{padding:11px 12px;border-radius:16px;gap:7px}
+.rd-app .rd-card.slim{padding:10px 12px;gap:5px}
+.rd-app .rd-empty{padding:28px 12px;gap:8px}
+.rd-app .rd-hero{padding:12px;gap:8px}
+.rd-app .rd-gps{margin-bottom:8px;padding:6px 10px}
+.rd-app .rd-sec{gap:8px}
+.rd-app .rd-due{padding:12px 14px}
+.rd-app .rd-due b{font-size:1.7rem}
+.rd-app .rd-table>div{padding:7px 0}
+.rd-app .rd-primary,.rd-app .rd-ghost{height:44px;border-radius:13px}
+.rd-app input,.rd-app select{height:44px}
+.rd-app .rd-login{gap:10px;padding-top:calc(30px + env(safe-area-inset-top,0px))}

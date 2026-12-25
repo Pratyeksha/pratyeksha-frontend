@@ -1,11 +1,13 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import axios from 'axios';
-import { MapPin, Plus, Trash2, Wallet, Smartphone, Loader2, Pencil, Bike, Clock } from 'lucide-react';
+import { ArrowLeft, MapPin, Plus, Trash2, Wallet, Smartphone, Loader2, Pencil, Bike, Clock } from 'lucide-react';
 import { API_BASE_URL } from '../../../shared/lib/apiBase.js';
 import { recordActivity } from '../../../shared/lib/guestHistory.js';
 import { getAddrs, saveAddr, removeAddr, addHistory, money } from './deliveryStore.js';
 import { LocationSheet, Bill, errText } from './DeliveryApp.jsx';
+import { fmtMin } from '../../../shared/lib/ist.js';
+import { fx } from '../customerFx.jsx';
 import './delivery.css';
 
 const http = axios.create({ baseURL: `${API_BASE_URL}/delivery`, timeout: 15000 });
@@ -65,8 +67,9 @@ export default function DeliveryCheckout({ tenantId, info, items, customer, cons
         recordActivity({ id: `d${r.data.code}`, kind: 'delivery', tenantId, tenantName: info.name, status: 'placed', itemsCount: items.reduce((n, c) => n + c.quantity, 0), total, link: `/delivery/track/${r.data.code}?tenantId=${encodeURIComponent(tenantId)}&token=${encodeURIComponent(r.data.token)}` });
       } catch { /* history is a convenience */ }
       addHistory({ code: r.data.code, token: r.data.token, tenantId, name: info.name, total, at: Date.now() });
+      fx.success();
       onPlaced(r.data.code, r.data.token);
-    } catch (e) { setErr(errText(e)); idem.current = newKey(); } finally { setBusy(false); onBusy?.(false); }
+    } catch (e) { fx.error(); setErr(errText(e)); idem.current = newKey(); } finally { setBusy(false); onBusy?.(false); }
   };
 
   return (
@@ -89,7 +92,11 @@ export default function DeliveryCheckout({ tenantId, info, items, customer, cons
         ))}
         <input className="dl-input" placeholder={mr ? 'रायडरसाठी सूचना (ऐच्छिक)' : 'Note for rider (optional)'} maxLength={200} value={notes} onChange={(e) => setNotes(e.target.value)} />
       </section>
-      <Bill quote={quote} err={qerr} needLoc={!addr} />
+      {quote?.etaBreakdown && quote.deliverable && (
+        <div className="dl-eta"><Clock size={15} /><span><b>{mr ? 'सुमारे' : 'Arrives in about'} {fmtMin(quote.etaBreakdown.low, language)}{quote.etaBreakdown.high > quote.etaBreakdown.low ? ` – ${fmtMin(quote.etaBreakdown.high, language)}` : ''}</b>
+          <small>{[`${mr ? 'किचन' : 'Kitchen'} ${fmtMin(quote.etaBreakdown.prep + quote.etaBreakdown.kitchenWait, language)}`, `${mr ? 'प्रवास' : 'Ride'} ${fmtMin(quote.etaBreakdown.travel, language)}${quote.distanceKm != null ? ` (${quote.distanceKm} km)` : ''}`, quote.etaBreakdown.riderWait ? (mr ? 'रायडरची वाट' : 'rider availability') + ` +${quote.etaBreakdown.riderWait}` : ''].filter(Boolean).join(' · ')}</small></span></div>
+      )}
+      <Bill bare quote={quote} err={qerr} needLoc={!addr} />
       {err && <div className="dl-err" role="alert">{err}</div>}
       {closed && <p className="dl-warn" role="alert"><Clock size={14} /> {info.why || (mr ? 'डिलिव्हरी सध्या बंद आहे.' : 'Delivery is closed right now.')}</p>}
       {!consent && <p className="dl-hint">{mr ? 'पुढे जाण्यासाठी आधी संमती द्या.' : 'Accept the privacy consent on the previous screen to place the order.'}</p>}
@@ -122,4 +129,33 @@ export function DeliveryClosedCard({ info, language, onOther, onBrowse }) {
         </div>
       </div>
     </div>, document.body);
+}
+
+// In the cart the guest only sees dishes and this button. Address, payment and the bill live on the next screen.
+export function DeliveryProceed({ onPlaced, ...props }) {
+  const [open, setOpen] = useState(false);
+  const mr = props.language === 'mr';
+  const count = props.items.reduce((n, i) => n + i.quantity, 0);
+  useEffect(() => {
+    if (!open) return undefined;
+    const prev = document.body.style.overflow; document.body.style.overflow = 'hidden';
+    return () => { document.body.style.overflow = prev; };
+  }, [open]);
+  return (
+    <>
+      <button type="button" className="dl-proceed" disabled={!count} onClick={() => { fx.open(); setOpen(true); }}>
+        <Bike size={17} /> {mr ? 'पुढे जा' : 'PROCEED'} <span>· {count} {mr ? 'वस्तू' : count === 1 ? 'item' : 'items'}</span>
+      </button>
+      {open && createPortal(
+        <div className="dl-app dl-portal">
+          <div className="dl-full" role="dialog" aria-modal="true" aria-label={mr ? 'डिलिव्हरी तपशील' : 'Delivery details'}>
+            <header className="dl-fullhead">
+              <button type="button" className="dl-ic" aria-label={mr ? 'मागे' : 'Back to cart'} onClick={() => setOpen(false)}><ArrowLeft size={18} /></button>
+              <div><small>{props.info.name}</small><b>{mr ? 'डिलिव्हरी तपशील व पेमेंट' : 'Delivery details & payment'}</b></div>
+            </header>
+            <div className="dl-fullbody"><DeliveryCheckout {...props} onPlaced={(c, t) => { setOpen(false); onPlaced(c, t); }} /></div>
+          </div>
+        </div>, document.body)}
+    </>
+  );
 }

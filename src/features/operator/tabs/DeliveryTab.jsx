@@ -15,6 +15,7 @@ export default function DeliveryTab({ tenantId, showNotif, onCount }) {
   const [scope, setScope] = useState('active');
   const [orders, setOrders] = useState([]); const [riders, setRiders] = useState([]); const [busy, setBusy] = useState('');
   const [loading, setLoading] = useState(true); const [prep, setPrep] = useState({});
+  const [ctl, setCtl] = useState(null);
   const alive = useRef(true);
   const base = `${BASE_URL}/admin/delivery/${encodeURIComponent(tenantId)}`;
   const load = useCallback(async () => {
@@ -22,6 +23,7 @@ export default function DeliveryTab({ tenantId, showNotif, onCount }) {
       const [o, r] = await Promise.all([axios.get(`${base}/orders`, { params: { scope } }), axios.get(`${base}/riders`)]);
       if (!alive.current) return;
       setOrders(o.data.orders || []); setRiders(r.data.riders || []);
+      try { const st = await axios.get(`${base}/state`); if (alive.current) setCtl(st.data); } catch { /* controls are optional */ }
       onCount?.((o.data.orders || []).filter((x) => x.status === 'placed').length);
     } catch { if (alive.current) showNotif?.('Could not load delivery orders', 'error'); } finally { if (alive.current) setLoading(false); }
   }, [base, scope, onCount, showNotif]);
@@ -43,9 +45,23 @@ export default function DeliveryTab({ tenantId, showNotif, onCount }) {
     act(o._id, () => axios.patch(`${BASE_URL}/admin/settle/${encodeURIComponent(tenantId)}/${encodeURIComponent(o.tableNumber || `DEL-${o.code}`)}`, { finalAmount: o.money.grandTotal, paymentMethods: { method: k } }), 'Bill settled');
   };
   const onDuty = riders.filter((r) => r.active && r.onDuty);
+  const setCtlVal = async (patch) => {
+    setBusy('ctl');
+    try { await axios.patch(`${base}/state`, patch); setCtl((c) => ({ ...(c || {}), ...patch })); showNotif?.(patch.accepting === false ? 'Delivery switched OFF. Guests see it as closed.' : patch.accepting === true ? 'Delivery switched ON.' : patch.autoAccept ? 'New delivery orders now go straight to the kitchen.' : 'New delivery orders now wait for you to accept.'); load(); }
+    catch (e) { showNotif?.(e?.response?.data?.error || 'Could not change this', 'error'); } finally { setBusy(''); }
+  };
+  const Switch = ({ on, label, sub, onClick }) => (
+    <button type="button" role="switch" aria-checked={on} disabled={busy === 'ctl'} onClick={onClick}
+      style={{ display: 'flex', alignItems: 'center', gap: 12, textAlign: 'left', padding: '10px 14px', borderRadius: 14, cursor: 'pointer', color: '#f6ecd8', background: on ? 'rgba(211,191,162,0.12)' : 'rgba(255,255,255,0.03)', border: `1px solid ${on ? 'rgba(211,191,162,0.5)' : 'rgba(211,191,162,0.18)'}`, flex: '1 1 220px', minHeight: 56 }}>
+      <span style={{ width: 42, height: 24, borderRadius: 99, flex: 'none', position: 'relative', background: on ? 'linear-gradient(135deg,#e6d6b8,#b99f78)' : 'rgba(255,255,255,0.12)' }}>
+        <span style={{ position: 'absolute', top: 3, left: on ? 21 : 3, width: 18, height: 18, borderRadius: '50%', background: on ? '#14110c' : '#8a8a8a', transition: 'left .18s' }} />
+      </span>
+      <span><b style={{ display: 'block', fontSize: '.8rem' }}>{label}</b><small style={{ color: '#a6a6a6', fontSize: '.66rem' }}>{sub}</small></span>
+    </button>
+  );
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 18, paddingBottom: 100, width: '100%' }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 18, paddingBottom: 100, width: '100%', textAlign: 'left' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', gap: 12, flexWrap: 'wrap', paddingBottom: 16, borderBottom: '1px solid rgba(211,191,162,0.12)' }}>
         <div><div style={{ fontSize: '0.58rem', color: '#b4b4b4', fontWeight: 900, letterSpacing: 2, marginBottom: 6 }}>HOME DELIVERY</div>
           <h2 style={{ margin: 0, fontSize: '1.2rem', fontWeight: 900, color: '#fff' }}>DELIVERY ORDERS</h2>
@@ -55,6 +71,12 @@ export default function DeliveryTab({ tenantId, showNotif, onCount }) {
           <button style={{ ...btn(false), minHeight: 34 }} aria-label="Refresh" onClick={load}><RefreshCw size={14} /></button>
         </div>
       </div>
+      {ctl && (ctl.enabled ? (
+        <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+          <Switch on={ctl.accepting} label={ctl.accepting ? 'Delivery is ON' : 'Delivery is OFF'} sub={ctl.accepting ? (ctl.open ? 'Guests can order now' : (ctl.why || 'Closed by opening hours')) : 'Guests see it as closed'} onClick={() => setCtlVal({ accepting: !ctl.accepting })} />
+          <Switch on={ctl.autoAccept} label="Auto-accept orders" sub={ctl.autoAccept ? 'New orders go straight to the kitchen' : 'You accept each order first'} onClick={() => setCtlVal({ autoAccept: !ctl.autoAccept })} />
+        </div>
+      ) : <div style={{ ...card, color: '#a6a6a6', fontSize: '.76rem' }}>Home delivery is not switched on. The owner can enable it in Home Delivery settings.</div>)}
       {loading && <div style={{ color: '#a6a6a6', fontSize: '.8rem' }}>Loading…</div>}
       {!loading && orders.length === 0 && <div style={{ ...card, alignItems: 'center', padding: 36, color: '#a6a6a6', fontSize: '.84rem' }}><Bike size={28} color={GOLD} />No delivery orders {scope === 'active' ? 'right now' : 'today'}.</div>}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(300px,1fr))', gap: 14 }}>

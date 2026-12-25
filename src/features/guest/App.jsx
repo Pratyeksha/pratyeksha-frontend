@@ -5,7 +5,7 @@ import AllergenFilter from './AllergenFilter.jsx';
 import { PerksButton, ReviewPrompt } from './GuestPerks.jsx';
 import { allergenLabel } from '../../shared/lib/allergens.js';
 import React, { useEffect, useState, useRef, useMemo, useCallback } from 'react';
-import DeliveryCheckout, { DeliveryClosedCard } from './delivery/DeliveryCheckout.jsx';
+import { DeliveryProceed, DeliveryClosedCard } from './delivery/DeliveryCheckout.jsx';
 import { recordActivity, updateActivityStatus } from '../../shared/lib/guestHistory.js';
 import axios from 'axios';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -7047,7 +7047,7 @@ if (qrCheck === 'unverified') {
           return (
             <>
               {skipped > 0 && <p style={{ margin: '0 0 10px', fontSize: '0.72rem', color: '#e0a45a', fontWeight: 700 }}>{language === 'mr' ? 'कॉम्बो ऑफर डिलिव्हरीसाठी उपलब्ध नाहीत; ते ऑर्डरमध्ये धरलेले नाहीत.' : 'Combo offers are not available for delivery yet and are left out of this order.'}</p>}
-              <DeliveryCheckout
+              <DeliveryProceed
                 tenantId={tenantId} info={deliveryInfo} items={dItems} customer={customerInfo} consent={guestConsent} language={language}
                 onBusy={setIsPlacingOrder}
                 onPlaced={(code, token) => { setCart({}); setIsDrawerOpen(false); window.location.assign(`/delivery/track/${encodeURIComponent(code)}?tenantId=${encodeURIComponent(tenantId)}&token=${encodeURIComponent(token)}`); }}

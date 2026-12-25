@@ -57,7 +57,8 @@ if (isBrowser) { applyFlagAttr('data-dim', readFlag(DIM_KEY, false)); applyFlagA
 const listeners = new Set();
 
 const reducedMotion = () => { try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch { return false; } };
-const onCustomerSurface = () => isBrowser && document.documentElement.hasAttribute('data-customer');
+// data-fxsurface: staff-side screens that share the customer sound set (the rider app) without taking the customer page theme
+const onCustomerSurface = () => isBrowser && (document.documentElement.hasAttribute('data-customer') || document.documentElement.hasAttribute('data-fxsurface'));
 
 // ── audio ───────────────────────────────────────────────────────────────────
 let ac = null;

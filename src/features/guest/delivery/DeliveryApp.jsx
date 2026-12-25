@@ -3,14 +3,16 @@ import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import axios from 'axios';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
-import { Radio, ArrowLeft, MapPin, Crosshair, Search, Plus, Minus, ShoppingBag, Phone, X, Clock, Bike, CheckCircle2, ChefHat, Package, Home, Briefcase, Trash2, Wallet, Smartphone, Loader2, AlertTriangle, ChevronRight } from 'lucide-react';
+import { Radio, ArrowLeft, MapPin, Crosshair, Search, Plus, Minus, ShoppingBag, Phone, X, Clock, Bike, CheckCircle2, ChefHat, Package, Home, Briefcase, Trash2, Wallet, Smartphone, Loader2, AlertTriangle, ChevronRight, Coffee, UtensilsCrossed } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
 import { io } from 'socket.io-client';
 import { API_BASE_URL, SOCKET_BASE_URL } from '../../../shared/lib/apiBase.js';
 import { buildUpiLink, appsFor, formatUpiAmount } from '../upi.js';
 import { recordActivity, updateActivityStatus } from '../../../shared/lib/guestHistory.js';
 import { getLoc, setLoc, getAddrs, saveAddr, removeAddr, getCust, setCust, getHistory, addHistory, getCart, setCart, money, newId } from './deliveryStore.js';
+import { useFullBleed } from '../../../shared/lib/fullBleed.js';
 import DeliveryReceipt from './DeliveryReceipt.jsx';
+import { fx } from '../customerFx.jsx';
 import './delivery.css';
 import { fmtMin } from '../../../shared/lib/ist.js';
 
@@ -30,12 +32,7 @@ export default function DeliveryApp() {
   useEffect(() => { document.title = 'Pratyeksha · Home delivery'; }, []);
   // Old /delivery/<restaurant> links open the same menu app as everything else.
   useEffect(() => { if (tenantId && !code) window.location.replace(`/${encodeURIComponent(tenantId)}?entry=home&service=delivery`); }, [tenantId, code]);
-  // Dark page colour behind the app so no light strip ever shows at the sides or on overscroll.
-  useEffect(() => {
-    const els = [document.documentElement, document.body]; const old = els.map((e) => e.style.background);
-    els.forEach((e) => { e.style.background = '#0a0a0b'; });
-    return () => els.forEach((e, i) => { e.style.background = old[i]; });
-  }, []);
+  useFullBleed('#0a0a0b');
   return <div className="dl-app">{code ? <Track code={code} /> : tenantId ? null : <Browse />}</div>;
 }
 
@@ -106,9 +103,9 @@ function Browse() {
       <section className="dl-hero0">
         <small>Delivered to your door</small>
         <h1>What are you craving today?</h1>
-        <button type="button" className="dl-locpill" onClick={() => setSheet(true)}><MapPin size={17} /><span>{loc ? (loc.label || 'Pinned location') : 'Set delivery location'}</span><em>{loc ? 'Change' : 'Set'}</em></button>
+        <button type="button" className="dl-locpill" onClick={() => { fx.open(); setSheet(true); }}><MapPin size={17} /><span>{loc ? (loc.label || 'Pinned location') : 'Set delivery location'}</span><em>{loc ? 'Change' : 'Set'}</em></button>
       </section>
-      {hist.length > 0 && <section className="dl-sec"><h3>Your recent orders</h3>{hist.map((h) => (
+      {hist.length > 0 && <section className="dl-sec"><h3>Your latest order</h3>{hist.slice(0, 1).map((h) => (
         <button key={h.code + h.tenantId} className="dl-hist" onClick={() => nav(`/delivery/track/${h.code}?tenantId=${encodeURIComponent(h.tenantId)}&token=${encodeURIComponent(h.token)}`)}><Package size={16} /><span><b>{h.name}</b><small>#{h.code} · {money(h.total)}</small></span><ChevronRight size={16} /></button>))}</section>}
       <section className="dl-sec">
         <h3>{loc ? 'Restaurants that deliver to you' : 'Restaurants with home delivery'}</h3>
@@ -118,7 +115,7 @@ function Browse() {
         {places && places.length === 0 && <div className="dl-empty"><Bike size={30} />{loc ? 'No restaurant delivers to this location yet.' : 'No restaurants are offering delivery yet.'}</div>}
         {places && places.map((p) => (
           <button key={p.tenantId} className={`dl-place${p.open ? '' : ' off'}`} onClick={() => window.location.assign(`/${encodeURIComponent(p.tenantId)}?entry=home&service=delivery`)}>
-            <span className="dl-logo">{p.logoUrl ? <img src={p.logoUrl} alt="" loading="lazy" /> : p.name.slice(0, 1)}</span>
+            <span className="dl-logo">{p.logoUrl ? <img src={p.logoUrl} alt="" loading="lazy" /> : (String(p.type).toLowerCase() === 'cafe' || /\bcaf[eé]s?\b|\bcoffee\b/i.test(p.name)) ? <Coffee size={22} strokeWidth={1.7} /> : <UtensilsCrossed size={22} strokeWidth={1.7} />}</span>
             <span className="dl-pt"><b>{p.name}</b><small>{p.area || 'Kolhapur'}{p.distanceKm != null ? ` · ${p.distanceKm} km` : ''}</small>
               <span className="dl-tags"><i>Min {money(p.minOrder)}</i>{p.fee != null && <i>{money(p.fee)} delivery</i>}{p.freeAbove > 0 && <i>Free above {money(p.freeAbove)}</i>}</span></span>
             <span className={`dl-state ${p.open ? 'on' : ''}`}>{p.open ? 'Open' : 'Closed'}</span>
@@ -273,7 +270,7 @@ function CartCheckout({ tenantId, info, byId, cart, setC, bump, loc, setLoc: set
     </div>
   );
 }
-export function Bill({ quote, err, needLoc }) {
+export function Bill({ quote, err, needLoc, bare = false }) {
   if (err) return <div className="dl-err" role="alert">{err}</div>;
   if (!quote) return <div className="dl-bill"><div className="dl-skel"><i /></div></div>;
   return (
@@ -283,7 +280,7 @@ export function Bill({ quote, err, needLoc }) {
       {quote.packaging > 0 && <div><span>Packaging</span><b>{money(quote.packaging)}</b></div>}
       <div><span>Taxes</span><b>{money(quote.tax)}</b></div>
       <div className="tot"><span>To pay</span><b>{money(quote.grandTotal)}</b></div>
-      {quote.etaMin != null && <p className="dl-eta"><Clock size={13} /> Estimated {fmtMin(quote.etaMin)}</p>}
+      {quote.etaMin != null && !bare && <p className="dl-eta"><Clock size={13} /> Estimated {fmtMin(quote.etaMin)}</p>}
       {!quote.deliverable && <p className="dl-warn"><AlertTriangle size={14} /> {needLoc ? 'Set your delivery location to see the fee.' : quote.reason}</p>}
     </div>
   );
@@ -298,10 +295,13 @@ function Track({ code }) {
   const tenantId = sp.get('tenantId') || ''; const token = sp.get('token') || '';
   const [o, setO] = useState(null); const [err, setErr] = useState(''); const [gone, setGone] = useState(false); const [busy, setBusy] = useState(false); const [utr, setUtr] = useState('');
   const [live, setLive] = useState(null); const [online, setOnline] = useState(false);
+  const prevSt = useRef(null);
   const load = useCallback(async () => {
     try {
       const r = await http.get(`/track/${encodeURIComponent(code)}`, { params: { tenantId, token } }); setO(r.data); setErr('');
-      const d = r.data; updateActivityStatus(`d${d.code}`, d.status === 'picked_up' ? 'on the way' : d.status === 'failed' ? 'failed' : (d.status === 'accepted' || d.status === 'assigned') ? (d.stage === 'preparing' ? 'preparing' : 'confirmed') : d.status);
+      const d = r.data;
+      if (prevSt.current && prevSt.current !== d.status) { if (d.status === 'delivered') fx.success(); else if (['cancelled', 'rejected', 'failed'].includes(d.status)) fx.error(); else fx.select(); }
+      prevSt.current = d.status; updateActivityStatus(`d${d.code}`, d.status === 'picked_up' ? 'on the way' : d.status === 'failed' ? 'failed' : (d.status === 'accepted' || d.status === 'assigned') ? (d.stage === 'preparing' ? 'preparing' : 'confirmed') : d.status);
     } catch (e) { if (e?.response?.status === 404) setGone(true); else setErr(errText(e)); }
   }, [code, tenantId, token]);
   // Real-time: the server tells this page when anything changes and streams the rider's position. Polling stays as a slow safety net

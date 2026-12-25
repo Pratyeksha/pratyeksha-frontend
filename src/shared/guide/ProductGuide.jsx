@@ -272,12 +272,12 @@ export default function ProductGuide({ role, onNavigate, enabled = true, launche
       {launcher && !mode && createPortal(
         <>
           {offer && (
-            <div className={`pgd-offer${side === 'left' ? ' pgd-l' : ''}`} role="status">
+            <div className={`pgd-offer${side === 'left' ? ' pgd-l' : ''}${role === 'kitchen' ? ' pgd-k' : ''}`} role="status">
               <b>New here?</b><span>Take a 1-minute tour of this app.</span>
               <div><button type="button" className="pgd-btn" onClick={() => { dismissOffer(); setMode('tour'); }}>Start tour</button><button type="button" className="pgd-ghost" onClick={dismissOffer}>Not now</button></div>
             </div>
           )}
-          <button type="button" data-guide="launcher" className={`pgd-fab${side === 'left' ? ' pgd-l' : ''}`} aria-label="Help and product guide" onClick={() => { setOffer(false); setQuery(''); setMode('center'); }}>
+          <button type="button" data-guide="launcher" className={`pgd-fab${side === 'left' ? ' pgd-l' : ''}${role === 'kitchen' ? ' pgd-k' : ''}`} aria-label="Help and product guide" onClick={() => { setOffer(false); setQuery(''); setMode('center'); }}>
             <CircleHelp size={17} /><span>Help</span>
           </button>
         </>, document.body)}
