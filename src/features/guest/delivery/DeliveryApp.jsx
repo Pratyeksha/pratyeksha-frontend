@@ -323,6 +323,60 @@ function RateCard({ o, code, tenantId, token, onDone }) {
   );
 }
 
+
+/* ───────────── something went wrong with a delivered order ───────────── */
+const ISSUES = [['missing_item', 'An item was missing'], ['wrong_item', 'Wrong item delivered'], ['quality', 'Food quality or temperature'], ['spilled', 'Spilled or damaged'], ['late', 'Very late'], ['not_received', 'I did not receive it'], ['other', 'Something else']];
+function IssueCard({ o, code, tenantId, token, onDone }) {
+  const [open, setOpen] = useState(false); const [reason, setReason] = useState(''); const [text, setText] = useState('');
+  const [busy, setBusy] = useState(false); const [err, setErr] = useState('');
+  const i = o.issue;
+  if (i) {
+    const done = i.status === 'resolved';
+    const msg = !done ? 'We have told the restaurant about your problem. They will get back to you.'
+      : i.resolution === 'refund' ? `The restaurant recorded a refund of ${money(i.refund)}. They will return it to you by cash or UPI.`
+      : i.resolution === 'credit' ? `The restaurant gave you a credit of ${money(i.refund)} for your next order.` : 'The restaurant reviewed your problem. Please call them if you still need help.';
+    return <section className="dl-rate done dl-issue-done"><CheckCircle2 size={16} /> {msg}</section>;
+  }
+  if (!open) return <button type="button" className="dl-ghost dl-issue-open" onClick={() => { fx.tap?.(); setOpen(true); }}>Something wrong with this order?</button>;
+  const send = async () => {
+    setBusy(true); setErr('');
+    try { await http.post(`/track/${encodeURIComponent(code)}/issue`, { tenantId, token, reason, note: text }); fx.success(); await onDone(); }
+    catch (e) { fx.error(); setErr(errText(e)); } finally { setBusy(false); }
+  };
+  return (
+    <section className="dl-rate">
+      <b>What went wrong?</b>
+      <div className="dl-issue-opts" role="radiogroup" aria-label="What went wrong">
+        {ISSUES.map(([k, l]) => <button type="button" role="radio" aria-checked={reason === k} key={k} className={reason === k ? 'on' : ''} onClick={() => { fx.select(); setReason(k); }}>{l}</button>)}
+      </div>
+      <textarea placeholder="Tell us more (optional)" maxLength={300} value={text} onChange={(e) => setText(e.target.value)} />
+      {err && <div className="dl-err" role="alert">{err}</div>}
+      <div className="dl-issue-act"><button type="button" className="dl-ghost" onClick={() => setOpen(false)}>Cancel</button><button type="button" className="dl-primary" disabled={busy || !reason} onClick={send}>{busy ? 'Sending…' : 'Report problem'}</button></div>
+    </section>
+  );
+}
+
+/* ───────────── ask the restaurant to delete my personal details ───────────── */
+function ForgetMe({ tenantId }) {
+  const [open, setOpen] = useState(false); const [phone, setPhone] = useState(() => String(getCust()?.phone || '').replace(/\D/g, '').slice(-10));
+  const [busy, setBusy] = useState(false); const [done, setDone] = useState(false); const [err, setErr] = useState('');
+  if (done) return <p className="dl-forget-note"><CheckCircle2 size={13} /> Request sent. The restaurant will remove your name, phone and address from their records.</p>;
+  if (!open) return <button type="button" className="dl-linkbtn" onClick={() => setOpen(true)}>Delete my personal data</button>;
+  const send = async () => {
+    setBusy(true); setErr('');
+    try { await axios.post(`${API_BASE_URL}/customers/erase`, { tenantId, phone, name: getCust()?.name || '', note: 'Requested from a delivery order' }, { timeout: 15000 }); setDone(true); }
+    catch (e) { setErr(errText(e)); } finally { setBusy(false); }
+  };
+  return (
+    <section className="dl-forget">
+      <small>We remove your name, phone number and address from this restaurant's records. They keep the order amounts for tax records.</small>
+      <input inputMode="numeric" maxLength={10} placeholder="Your 10-digit phone number" value={phone} onChange={(e) => setPhone(e.target.value.replace(/\D/g, ''))} aria-label="Your phone number" />
+      {err && <div className="dl-err" role="alert">{err}</div>}
+      <div className="dl-issue-act"><button type="button" className="dl-ghost" onClick={() => setOpen(false)}>Cancel</button><button type="button" className="dl-primary" disabled={busy || phone.length !== 10} onClick={send}>{busy ? 'Sending…' : 'Send request'}</button></div>
+    </section>
+  );
+}
+
 /* ───────────── other outlets of the same restaurant that can deliver to you ───────────── */
 function NearbyOutlets({ tenantId, loc }) {
   const nav = useNavigate(); const [d, setD] = useState(null);
@@ -400,7 +454,9 @@ function Track({ code }) {
       {o.payment.status === 'claimed' && !closed && <div className="dl-banner soft"><CheckCircle2 size={15} /> You told us you paid. The restaurant will confirm it.</div>}
       {err && <div className="dl-err" role="alert">{err}</div>}
       {o.status === 'delivered' && <RateCard o={o} code={code} tenantId={tenantId} token={token} onDone={load} />}
+      {o.status === 'delivered' && <IssueCard o={o} code={code} tenantId={tenantId} token={token} onDone={load} />}
       <DeliveryReceipt o={o} />
+      {['delivered', 'cancelled', 'rejected', 'failed'].includes(o.status) && <ForgetMe tenantId={tenantId} />}
       <div className="dl-foot">
         {o.status === 'placed' && <button className="dl-ghost" disabled={busy} onClick={cancel}>Cancel order</button>}
         {o.restaurantPhone && !['delivered'].includes(o.status) && <a className="dl-ghost" href={`tel:${o.restaurantPhone}`}><Phone size={15} /> Call restaurant</a>}

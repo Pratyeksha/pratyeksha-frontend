@@ -1,7 +1,7 @@
 // Operator screen "delivery". Home-delivery orders: accept / reject, assign a rider, follow the trip, confirm UPI, settle the bill.
 import { useCallback, useEffect, useRef, useState } from 'react';
 import axios from 'axios';
-import { Bike, Phone, MapPin, RefreshCw, Check, X, Navigation, ListChecks, BarChart3 } from 'lucide-react';
+import { Bike, Phone, MapPin, RefreshCw, Check, X, Navigation, ListChecks, BarChart3, MessageSquareWarning } from 'lucide-react';
 import { motion } from 'framer-motion';
 import DeliveryInsightsPanel from '../../../shared/delivery/DeliveryInsightsPanel.jsx';
 import { BASE_URL } from '../operatorShared.jsx';
@@ -13,11 +13,51 @@ const inr = (n) => `₹${Math.round(Number(n) || 0).toLocaleString('en-IN')}`;
 const LABEL = { placed: 'New', accepted: 'Preparing', assigned: 'Rider assigned', picked_up: 'On the way', delivered: 'Delivered', rejected: 'Rejected', cancelled: 'Cancelled', failed: 'Failed' };
 const PAY = { cod: 'Cash on delivery', upi_delivery: 'UPI on delivery', upi_now: 'UPI (pay now)' };
 
+
+/** Guest problem reports on delivered orders. A refund here is a record: the manager returns the money by cash or UPI and notes it. */
+function IssuesCard({ base, issues, onDone, showNotif }) {
+  const [open, setOpen] = useState(''); const [amt, setAmt] = useState(''); const [note, setNote] = useState(''); const [busy, setBusy] = useState(false);
+  const act = async (i, action) => {
+    setBusy(true);
+    try { await axios.patch(`${base}/orders/${i.id}/issue`, { action, amount: Number(amt || i.total), note }); showNotif?.(action === 'no_action' ? 'Marked as reviewed' : `Recorded ${action} of ${inr(amt || i.total)}`, 'success'); setOpen(''); setAmt(''); setNote(''); onDone(); }
+    catch (e) { showNotif?.(e?.response?.data?.error || 'Could not save this', 'error'); } finally { setBusy(false); }
+  };
+  return (
+    <section aria-label="Guest problems" style={{ ...card, borderColor: 'rgba(224,164,90,.45)' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: '#e0a45a', fontWeight: 800, fontSize: '.8rem' }}><MessageSquareWarning size={16} /> Guest problems · {issues.length}</div>
+      {issues.map((i) => (
+        <div key={i.id} style={{ borderTop: '1px solid rgba(211,191,162,.12)', paddingTop: 10, display: 'grid', gap: 6 }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}>
+            <b style={{ fontFamily: 'monospace' }}>#{i.code}</b><span style={{ color: '#a6a6a6', fontSize: '.72rem' }}>{i.customer}{i.phone ? ` · ${i.phone}` : ''} · {inr(i.total)}</span>
+          </div>
+          <div style={{ fontSize: '.8rem', color: '#fff', fontWeight: 700 }}>{i.reason}</div>
+          {i.note && <div style={{ fontSize: '.74rem', color: '#d9d9d9' }}>“{i.note}”</div>}
+          {i.items.length > 0 && <div style={{ fontSize: '.68rem', color: '#8a8a8a' }}>{i.items.join(' · ')}</div>}
+          {open === i.id ? (
+            <div style={{ display: 'grid', gap: 8 }}>
+              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                <input type="number" min="1" max={i.total} inputMode="decimal" aria-label="Amount" placeholder={`Amount (up to ${i.total})`} value={amt} onChange={(e) => setAmt(e.target.value)} style={{ flex: '1 1 130px', minHeight: 38, borderRadius: 10, border: '1px solid rgba(211,191,162,.3)', background: '#070707', color: '#fff', padding: '0 10px' }} />
+                <input aria-label="Note" maxLength={300} placeholder="Note (optional)" value={note} onChange={(e) => setNote(e.target.value)} style={{ flex: '2 1 180px', minHeight: 38, borderRadius: 10, border: '1px solid rgba(211,191,162,.3)', background: '#070707', color: '#fff', padding: '0 10px' }} />
+              </div>
+              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                <button type="button" disabled={busy} style={btn(true)} onClick={() => act(i, 'refund')}>Record refund</button>
+                <button type="button" disabled={busy} style={btn(false)} onClick={() => act(i, 'credit')}>Give credit</button>
+                <button type="button" disabled={busy} style={btn(false)} onClick={() => act(i, 'no_action')}>No action needed</button>
+                <button type="button" style={btn(false)} onClick={() => setOpen('')}>Close</button>
+              </div>
+              <small style={{ color: '#8a8a8a' }}>Pratyeksha records this. Return the money to the guest yourself (cash or UPI).</small>
+            </div>
+          ) : <div><button type="button" style={btn(false)} onClick={() => { setOpen(i.id); setAmt(''); setNote(''); }}>Resolve</button></div>}
+        </div>))}
+    </section>
+  );
+}
+
 export default function DeliveryTab({ tenantId, showNotif, onCount }) {
   const [scope, setScope] = useState('active');
   const [orders, setOrders] = useState([]); const [riders, setRiders] = useState([]); const [busy, setBusy] = useState('');
   const [loading, setLoading] = useState(true); const [prep, setPrep] = useState({});
-  const [ctl, setCtl] = useState(null); const [alerts, setAlerts] = useState([]); const [view, setView] = useState('orders');
+  const [ctl, setCtl] = useState(null); const [alerts, setAlerts] = useState([]); const [issues, setIssues] = useState([]); const [view, setView] = useState('orders');
   const getJson = useCallback((url, params) => axios.get(url, { params }), []);
   const alive = useRef(true);
   const base = `${BASE_URL}/admin/delivery/${encodeURIComponent(tenantId)}`;
@@ -27,6 +67,7 @@ export default function DeliveryTab({ tenantId, showNotif, onCount }) {
       if (!alive.current) return;
       setOrders(o.data.orders || []); setRiders(r.data.riders || []);
       try { const st = await axios.get(`${base}/state`); if (alive.current) setCtl(st.data); } catch { /* controls are optional */ }
+      try { const is = await axios.get(`${base}/issues`); if (alive.current) setIssues(is.data || []); } catch { /* optional */ }
       try { const al = await axios.get(`${base}/alerts`); if (alive.current) setAlerts(al.data.alerts || []); } catch { /* alerts are optional */ }
       onCount?.((o.data.orders || []).filter((x) => x.status === 'placed').length);
     } catch { if (alive.current) showNotif?.('Could not load delivery orders', 'error'); } finally { if (alive.current) setLoading(false); }
@@ -66,6 +107,7 @@ export default function DeliveryTab({ tenantId, showNotif, onCount }) {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 18, paddingBottom: 100, width: '100%', textAlign: 'left' }}>
+      {view === 'orders' && issues.length > 0 && <IssuesCard base={base} issues={issues} onDone={load} showNotif={showNotif} />}
       {view === 'orders' && alerts.length > 0 && (
         <div role="status" style={{ display: 'grid', gap: 6 }}>
           {alerts.slice(0, 4).map((a, i) => (

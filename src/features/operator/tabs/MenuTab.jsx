@@ -5,6 +5,7 @@ import { ALLERGENS } from '../../../shared/lib/allergens.js';
 import { motion, AnimatePresence } from 'motion/react';
 import { announce } from '../../../shared/lib/a11y.js';
 import { AlertTriangle, X, Layers, Search, UtensilsCrossed, CheckCircle2, PackageX, ShieldAlert, Wrench, Flame, Sparkles, SquarePen } from 'lucide-react';
+import MenuImport from '../MenuImport.jsx';
 import { BASE_URL, OpBars, OpDonut, OpGauge, OpVisualGrid, opPanel, opSub, opTitle, styles } from '../operatorShared.jsx';
 
 export default function MenuTab({
@@ -274,6 +275,7 @@ export default function MenuTab({
           {searchQuery && <button type="button" onClick={() => setSearchQuery('')} style={{ background: 'transparent', border: 'none', color: '#a6a6a6', cursor: 'pointer', padding: 0, display: 'flex' }}><X size={12} /></button>}
         </div>
 
+        <MenuImport tenantId={tenantId} showNotif={showNotif} onDone={() => { axios.get(`${BASE_URL}/menu/${tenantId}`).then(r => setMenuItems(Array.isArray(r.data) ? r.data : [])).catch(() => {}); }} />
         {/* ADD DISH */}
         <button type="button" onClick={() => setShowAddDishModal(true)} style={{ padding: '10px 20px', background: 'linear-gradient(135deg,#d3bfa2,#bda88a)', border: 'none', color: '#0c0c0c', borderRadius: '10px', fontSize: '0.72rem', fontWeight: '900', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '8px', letterSpacing: '0.5px', flexShrink: 0 }}>
           <UtensilsCrossed size={14} /> + ADD DISH

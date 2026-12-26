@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { AnimatePresence, animate, motion, useMotionValue, useReducedMotion, useTransform } from 'framer-motion';
-import { Bike, Clock3, IndianRupee, Star, Timer, TriangleAlert, Wallet, CheckCircle2, XCircle, Gift, Flame } from 'lucide-react';
+import { Bike, Clock3, IndianRupee, Star, Timer, TriangleAlert, Wallet, CheckCircle2, XCircle, Gift, Flame, Undo2, MessageSquareWarning } from 'lucide-react';
 
 /**
  * Delivery stats and insights, shared by the operator portal and the owner app.
@@ -42,7 +42,7 @@ const CSS = `
 .dix-seg button.on{color:#14110c}
 .dix-seg i{position:absolute;top:4px;bottom:4px;border-radius:99px;background:linear-gradient(135deg,#e6d6b8,#d3bfa2 45%,#b99f78)}
 .dix-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
-@media (min-width:900px){.dix>div>.dix-kpis,.dix .dix-kpis:first-child{grid-template-columns:repeat(4,1fr)}}
+@media (min-width:900px){.dix>div>.dix-kpis,.dix .dix-kpis:first-child{grid-template-columns:repeat(5,1fr)}}
 @media (max-width:420px){.dix-kpis{grid-template-columns:1fr 1fr}.dix-kpi b{font-size:1.25rem}}
 .dix-kpi{position:relative;padding:13px 14px;border-radius:18px;background:linear-gradient(160deg,rgba(255,255,255,.06),rgba(255,255,255,.015)),#0e0e0f;border:1px solid rgba(211,191,162,.17);overflow:hidden}
 .dix-kpi svg{color:#d3bfa2;opacity:.85}
@@ -147,6 +147,8 @@ export default function DeliveryInsightsPanel({ get, insightsUrl, alertsUrl, pol
             <div className="dix-kpi"><Star size={16} /><b>{t.foodRating == null ? '—' : <CountUp to={t.foodRating} format={(v) => v.toFixed(1)} />}</b><small>Food rating{t.foodRatings ? ` · ${t.foodRatings}` : ''}</small></div>
             <div className="dix-kpi"><Gift size={16} /><b><CountUp to={t.tips} format={(v) => money(v)} /></b><small>Rider tips</small></div>
             <div className={`dix-kpi${t.failed ? ' warn' : ''}`}><XCircle size={16} /><b><CountUp to={t.failed} /></b><small>Failed</small></div>
+            <div className={`dix-kpi${t.issues ? ' warn' : ''}`}><MessageSquareWarning size={16} /><b><CountUp to={t.issues || 0} /></b><small>Problems reported</small></div>
+            <div className="dix-kpi"><Undo2 size={16} /><b><CountUp to={t.refunds || 0} format={(v) => money(v)} /></b><small>Refunds and credits</small></div>
             <div className={`dix-kpi${d.cash.totalHeld > 0 ? ' warn' : ''}`}><Wallet size={16} /><b><CountUp to={d.cash.totalHeld} format={(v) => money(v)} /></b><small>Cash with riders</small></div>
           </motion.div>
 

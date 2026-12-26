@@ -676,3 +676,8 @@ Tests: 46 backend checks (fake DB) and a browser run on Customer Home against a 
 ## Deploy 105 — Performance / reliability checklist
 - Content images (campaign/announcement previews, dish thumbnail, advertiser ad, offers, notification card) now `loading="lazy" decoding="async"`; logos stay eager.
 - Default axios timeout 45 s (set in `main.jsx`; calls that pass their own `timeout` are unchanged).
+
+## Deploy 106 — Menu import, delivery problems, delete-my-data
+- Operator › Menu Editor: **Import CSV** (template download, preview with row-level errors, "leave existing / update existing", new categories created). Nothing is saved until confirmed.
+- Operator › Home Delivery: **Guest problems** card (resolve with refund record, credit or no action). Insights: Problems reported and Refunds and credits tiles.
+- Guest delivery tracking: **Something wrong with this order?** (within 48 h) and **Delete my personal data** (sent to the restaurant's data requests).
