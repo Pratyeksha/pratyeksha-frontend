@@ -6,6 +6,7 @@ import { API_BASE_URL, SOCKET_BASE_URL } from '../../shared/lib/apiBase.js';
 import { LIVE_SOCKET_OPTS, onWake } from '../../shared/lib/realtime.js';
 import { useFullBleed } from '../../shared/lib/fullBleed.js';
 import { fx } from '../guest/customerFx.jsx';
+import { unlockAudio, startRing, stopRing, enableAlerts, alertsSupported, alertsPermission, showJobNotification } from './riderAlert.js';
 import './rider.css';
 
 const KEY = 'px_rider_session';
@@ -100,8 +101,25 @@ function Home({ http, sess, onOut }) {
   }, [sess?.token, load]);
 
   // share the live position while on duty and carrying an order, so the guest sees the rider coming
-  const seenJobs = useRef(null);
-  useEffect(() => { const n = jobs.mine.length + jobs.open.length; if (seenJobs.current !== null && n > seenJobs.current) fx.play('add'); seenJobs.current = n; }, [jobs.mine.length, jobs.open.length]);
+  // a job I have not seen before (claimable, or assigned to me) rings for 5 s, vibrates and pops up; the first load only records what is already there
+  const seenJobs = useRef(null); const [incoming, setIncoming] = useState(null); const [alertPerm, setAlertPerm] = useState(alertsPermission());
+  useEffect(() => {
+    if (!me) return;                                   // wait for the first real load, so jobs already waiting do not ring
+    const fresh = [...jobs.open, ...jobs.mine.filter((j) => j.status === 'assigned')];
+    const ids = new Set(fresh.map((j) => j._id));
+    if (seenJobs.current === null) { seenJobs.current = ids; return; }
+    const added = fresh.filter((j) => !seenJobs.current.has(j._id));
+    seenJobs.current = ids;
+    if (!added.length || !me?.onDuty) return;
+    const j = added[0];
+    setIncoming({ job: j, more: added.length - 1, where: jobs.mine.some((m) => m._id === j._id) ? 'mine' : 'open' });
+    startRing(5000);
+    if (document.hidden) showJobNotification(j);
+  }, [jobs, me]);
+  useEffect(() => { const u = () => unlockAudio(); window.addEventListener('pointerdown', u, { once: true }); return () => { window.removeEventListener('pointerdown', u); stopRing(); }; }, []);
+  useEffect(() => { if (sess?.token && alertsPermission() === 'granted') enableAlerts(sess.token); }, [sess?.token]);   // keep this phone's push registration fresh
+  const turnOnAlerts = async () => { unlockAudio(); const r = await enableAlerts(sess.token); setAlertPerm(alertsPermission()); if (r === 'granted' || r === 'local') flash('Alerts are on. New jobs will ring this phone.'); else if (r === 'denied') flash('Notifications are blocked. Allow them in your browser settings.'); else if (r === 'unsupported') flash('This browser cannot send alerts. Keep the app open to hear new jobs.'); };
+  const closeIncoming = (go) => { stopRing(); if (go && incoming) setTab(incoming.where); setIncoming(null); };
   const carrying = jobs.mine.some((j) => j.status === 'picked_up');
   useEffect(() => {
     if (!me?.onDuty || !carrying) { setGps('idle'); return undefined; }
@@ -148,6 +166,20 @@ function Home({ http, sess, onOut }) {
           </button>
         </div>
       </header>
+      {incoming && (
+        <div className="rd-incoming" role="alertdialog" aria-live="assertive" aria-label="New delivery">
+          <div className="rd-inc-card">
+            <span className="rd-inc-bell" aria-hidden="true"><Bike size={26} /></span>
+            <small>NEW DELIVERY{incoming.more > 0 ? ` · +${incoming.more} more` : ''}</small>
+            <b>#{incoming.job.code}</b>
+            <p><MapPin size={14} /> {incoming.job.address?.line || 'Address inside'}</p>
+            <p className="rd-inc-meta">{incoming.job.items?.length || 0} item{(incoming.job.items?.length || 0) === 1 ? '' : 's'}{incoming.job.distanceKm != null ? ` · ${incoming.job.distanceKm} km` : ''}{incoming.job.collect > 0 ? ` · collect ${money(incoming.job.collect)}` : ''}</p>
+            <button type="button" className="rd-primary" onClick={() => closeIncoming(true)}>{incoming.where === 'mine' ? 'Open my job' : 'View & claim'}</button>
+            <button type="button" className="rd-ghost" onClick={() => closeIncoming(false)}>Later</button>
+          </div>
+        </div>
+      )}
+      {alertsSupported() && alertPerm === 'default' && <div className="rd-alertbar"><span>Get a ring and notification for every new job, even when the app is closed.</span><button type="button" onClick={turnOnAlerts}>Turn on</button></div>}
       {gps === 'live' && <div className="rd-gps"><Radio size={14} /> Sharing your live location with the customer</div>}
       {gps === 'denied' && <div className="rd-gps bad"><MapPin size={14} /> Location is blocked. Allow location for this site so the customer can see you.</div>}
       {view === 'jobs' && <>
@@ -292,7 +324,8 @@ function HistoryView({ http }) {
 
 function EarningsView({ http }) {
   const cur = ymd(new Date()).slice(0, 7);
-  const [month, setMonth] = useState(cur); const [st, setSt] = useState(null); const [err, setErr] = useState('');
+  const [month, setMonth] = useState(cur); const [st, setSt] = useState(null); const [err, setErr] = useState(''); const [ps, setPs] = useState(null);
+  useEffect(() => { let off = false; http.get('/stats').then((r) => { if (!off) setPs(r.data); }).catch(() => {}); return () => { off = true; }; }, [http]);
   useEffect(() => { let off = false; setSt(null); setErr(''); http.get('/earnings', { params: { month } }).then((r) => { if (!off) setSt(r.data); }).catch((e) => { if (!off) setErr(errText(e)); }); return () => { off = true; }; }, [http, month]);
   const shift = (d) => { const [y, m] = month.split('-').map(Number); const n = new Date(Date.UTC(y, m - 1 + d, 1)); const v = n.toISOString().slice(0, 7); if (v <= cur) setMonth(v); };
   const label = new Date(`${month}-01T00:00:00Z`).toLocaleDateString('en-IN', { month: 'long', year: 'numeric', timeZone: 'UTC' });
@@ -302,6 +335,14 @@ function EarningsView({ http }) {
       <div className="rd-month"><button className="rd-icon" aria-label="Previous month" onClick={() => shift(-1)}><ChevronLeft size={16} /></button><b>{label}</b><button className="rd-icon" aria-label="Next month" disabled={month >= cur} onClick={() => shift(1)}><ChevronRight size={16} /></button></div>
       {err && <div className="rd-err" role="alert">{err}</div>}
       {!st && !err && <div className="rd-empty"><Loader2 className="spin" size={22} /></div>}
+      {ps && ps.delivered + ps.failed > 0 && (
+        <div className="rd-score" aria-label="Your last 30 days">
+          <div><b>{ps.rating != null ? `★ ${ps.rating}` : '—'}</b><small>{ps.ratings ? `${ps.ratings} rating${ps.ratings === 1 ? '' : 's'}` : 'No ratings yet'}</small></div>
+          <div><b>{ps.onTimePct != null ? `${ps.onTimePct}%` : '—'}</b><small>On time</small></div>
+          <div><b>{ps.avgMin != null ? `${ps.avgMin}m` : '—'}</b><small>Avg trip</small></div>
+          <div><b>{money(ps.tips)}</b><small>Tips (30 days)</small></div>
+        </div>
+      )}
       {st && <>
         <div className="rd-due"><small>Still to receive</small><b>{money(st.due)}</b><span>{st.trips} deliveries · {st.km} km</span></div>
         <div className="rd-table">

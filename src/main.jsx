@@ -3,6 +3,9 @@ import { createRoot } from 'react-dom/client'
 import { BrowserRouter, Routes, Route, Navigate, useParams, useLocation } from 'react-router-dom'
 import './index.css'
 import './shared/ui/themeScroll.css'
+import axios from 'axios'
+// No request may hang forever on a bad network: 45 s default. Slow calls (exports, uploads) pass their own `timeout`.
+if (!axios.defaults.timeout) axios.defaults.timeout = 45000
 // Every screen is its own download: a guest opening the menu no longer pulls the owner dashboard, kitchen board or admin tools.
 /* Guest and kitchen screens use framer-motion; the owner / operator / master portals use `motion` and mount their own
    MotionConfig. The reduced-motion provider is therefore attached per route (loaded together with the screen) instead of around the

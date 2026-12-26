@@ -161,6 +161,7 @@ function Restaurant({ tenantId }) {
       <Top title={info.name} sub={`Delivers up to ${info.radiusKm} km · Min ${money(info.minOrder)}`} onBack={() => nav('/delivery')} />
       {!info.enabled && <div className="dl-banner"><AlertTriangle size={16} /> Delivery is not available here yet.</div>}
       {info.enabled && !info.open && <div className="dl-banner"><Clock size={16} /> {info.why || 'Delivery is closed right now.'} You can browse the menu.</div>}
+      {(!info.enabled || !info.open) && <NearbyOutlets tenantId={tenantId} loc={loc} />}
       {info.notes && info.open && <div className="dl-banner soft">{info.notes}</div>}
       <div className="dl-sticky">
         <div className="dl-search"><Search size={15} /><input placeholder="Search dishes" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search dishes" /></div>
@@ -276,13 +277,69 @@ export function Bill({ quote, err, needLoc, bare = false }) {
   return (
     <div className="dl-bill">
       <div><span>Items</span><b>{money(quote.itemsTotal)}</b></div>
-      <div><span>Delivery{quote.distanceKm != null ? ` (${quote.distanceKm} km)` : ''}</span><b>{quote.distanceKm == null ? '—' : quote.freeDelivery ? 'FREE' : money(quote.deliveryFee)}</b></div>
+      <div><span>Delivery{quote.distanceKm != null ? ` (${quote.distanceKm} km)` : ''}{quote.feeParts?.zone ? ` · ${quote.feeParts.zone}` : ''}</span><b>{quote.distanceKm == null ? '—' : quote.freeDelivery && !(quote.feeParts?.surge > 0) ? 'FREE' : money(quote.feeParts?.surge > 0 ? quote.feeParts.base : quote.deliveryFee)}</b></div>
+      {quote.feeParts?.surge > 0 && <div className="dl-surge"><span>{quote.feeParts.surgeLabel || 'Busy-time charge'}</span><b>{money(quote.feeParts.surge)}</b></div>}
       {quote.packaging > 0 && <div><span>Packaging</span><b>{money(quote.packaging)}</b></div>}
       <div><span>Taxes</span><b>{money(quote.tax)}</b></div>
       <div className="tot"><span>To pay</span><b>{money(quote.grandTotal)}</b></div>
       {quote.etaMin != null && !bare && <p className="dl-eta"><Clock size={13} /> Estimated {fmtMin(quote.etaMin)}</p>}
       {!quote.deliverable && <p className="dl-warn"><AlertTriangle size={14} /> {needLoc ? 'Set your delivery location to see the fee.' : quote.reason}</p>}
     </div>
+  );
+}
+
+/* ───────────── rate the food and the rider (once delivered) ───────────── */
+function StarRow({ label, value, onChange }) {
+  return (
+    <div className="dl-rate-row"><span>{label}</span>
+      <div role="radiogroup" aria-label={label}>{[1, 2, 3, 4, 5].map((n) => <button type="button" key={n} role="radio" aria-checked={value === n} aria-label={`${n} star${n > 1 ? 's' : ''}`} className={n <= value ? 'on' : ''} onClick={() => { fx.select(); onChange(n); }}>★</button>)}</div>
+    </div>
+  );
+}
+function RateCard({ o, code, tenantId, token, onDone }) {
+  const [food, setFood] = useState(0); const [rider, setRider] = useState(0); const [tip, setTip] = useState(0); const [text, setText] = useState('');
+  const [busy, setBusy] = useState(false); const [err, setErr] = useState('');
+  if (o.rated) return <section className="dl-rate done"><CheckCircle2 size={16} /> Thanks for your feedback{o.tip > 0 ? ` and the ₹${o.tip} tip` : ''}.</section>;
+  const send = async () => {
+    setBusy(true); setErr('');
+    try { await http.post(`/track/${encodeURIComponent(code)}/rate`, { tenantId, token, food, rider: o.rider ? rider : undefined, tip, comment: text }); fx.success(); await onDone(); }
+    catch (e) { fx.error(); setErr(errText(e)); } finally { setBusy(false); }
+  };
+  return (
+    <section className="dl-rate">
+      <b>How was it?</b>
+      <StarRow label="The food" value={food} onChange={setFood} />
+      {o.rider && <StarRow label={`${o.rider.name} (rider)`} value={rider} onChange={setRider} />}
+      {o.rider && (
+        <div className="dl-rate-row"><span>Tip the rider</span>
+          <div className="dl-tips">{[0, 10, 20, 50].map((t) => <button type="button" key={t} className={tip === t ? 'on' : ''} onClick={() => { fx.select(); setTip(t); }}>{t === 0 ? 'No tip' : `₹${t}`}</button>)}</div>
+        </div>
+      )}
+      {tip > 0 && <small className="dl-rate-note">Pay the tip to the rider directly (cash or UPI). We only record it for them.</small>}
+      <textarea placeholder="Anything to add? (optional)" maxLength={300} value={text} onChange={(e) => setText(e.target.value)} />
+      {err && <div className="dl-err" role="alert">{err}</div>}
+      <button type="button" className="dl-primary" disabled={busy || (!food && !rider)} onClick={send}>{busy ? 'Sending…' : 'Send feedback'}</button>
+    </section>
+  );
+}
+
+/* ───────────── other outlets of the same restaurant that can deliver to you ───────────── */
+function NearbyOutlets({ tenantId, loc }) {
+  const nav = useNavigate(); const [d, setD] = useState(null);
+  useEffect(() => {
+    let off = false;
+    http.get(`/${encodeURIComponent(tenantId)}/siblings`, { params: loc ? { lat: loc.lat, lng: loc.lng } : {} }).then((r) => { if (!off) setD(r.data); }).catch(() => { if (!off) setD(null); });
+    return () => { off = true; };
+  }, [tenantId, loc?.lat, loc?.lng]);
+  const ok = (d?.outlets || []).filter((x) => x.deliverable);
+  if (!ok.length) return null;
+  return (
+    <section className="dl-near"><b>{d.groupName ? `${d.groupName} nearby` : 'Another outlet can deliver to you'}</b>
+      {ok.slice(0, 3).map((x) => (
+        <button type="button" key={x.tenantId} onClick={() => { fx.tap?.(); nav(`/delivery/${encodeURIComponent(x.tenantId)}`); }}>
+          <span><b>{x.name}</b><small>{x.area ? `${x.area} · ` : ''}{x.distanceKm != null ? `${x.distanceKm} km` : ''} · delivery {x.fee != null ? money(x.fee) : '—'}</small></span><ChevronRight size={16} />
+        </button>))}
+    </section>
   );
 }
 
@@ -342,6 +399,7 @@ function Track({ code }) {
       {needUpi && <UpiNow o={o} utr={utr} setUtr={setUtr} onClaim={claim} busy={busy} />}
       {o.payment.status === 'claimed' && !closed && <div className="dl-banner soft"><CheckCircle2 size={15} /> You told us you paid. The restaurant will confirm it.</div>}
       {err && <div className="dl-err" role="alert">{err}</div>}
+      {o.status === 'delivered' && <RateCard o={o} code={code} tenantId={tenantId} token={token} onDone={load} />}
       <DeliveryReceipt o={o} />
       <div className="dl-foot">
         {o.status === 'placed' && <button className="dl-ghost" disabled={busy} onClick={cancel}>Cancel order</button>}

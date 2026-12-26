@@ -1,7 +1,9 @@
 // Operator screen "delivery". Home-delivery orders: accept / reject, assign a rider, follow the trip, confirm UPI, settle the bill.
 import { useCallback, useEffect, useRef, useState } from 'react';
 import axios from 'axios';
-import { Bike, Phone, MapPin, RefreshCw, Check, X, Navigation } from 'lucide-react';
+import { Bike, Phone, MapPin, RefreshCw, Check, X, Navigation, ListChecks, BarChart3 } from 'lucide-react';
+import { motion } from 'framer-motion';
+import DeliveryInsightsPanel from '../../../shared/delivery/DeliveryInsightsPanel.jsx';
 import { BASE_URL } from '../operatorShared.jsx';
 
 const GOLD = '#d3bfa2';
@@ -15,7 +17,8 @@ export default function DeliveryTab({ tenantId, showNotif, onCount }) {
   const [scope, setScope] = useState('active');
   const [orders, setOrders] = useState([]); const [riders, setRiders] = useState([]); const [busy, setBusy] = useState('');
   const [loading, setLoading] = useState(true); const [prep, setPrep] = useState({});
-  const [ctl, setCtl] = useState(null);
+  const [ctl, setCtl] = useState(null); const [alerts, setAlerts] = useState([]); const [view, setView] = useState('orders');
+  const getJson = useCallback((url, params) => axios.get(url, { params }), []);
   const alive = useRef(true);
   const base = `${BASE_URL}/admin/delivery/${encodeURIComponent(tenantId)}`;
   const load = useCallback(async () => {
@@ -24,6 +27,7 @@ export default function DeliveryTab({ tenantId, showNotif, onCount }) {
       if (!alive.current) return;
       setOrders(o.data.orders || []); setRiders(r.data.riders || []);
       try { const st = await axios.get(`${base}/state`); if (alive.current) setCtl(st.data); } catch { /* controls are optional */ }
+      try { const al = await axios.get(`${base}/alerts`); if (alive.current) setAlerts(al.data.alerts || []); } catch { /* alerts are optional */ }
       onCount?.((o.data.orders || []).filter((x) => x.status === 'placed').length);
     } catch { if (alive.current) showNotif?.('Could not load delivery orders', 'error'); } finally { if (alive.current) setLoading(false); }
   }, [base, scope, onCount, showNotif]);
@@ -62,15 +66,32 @@ export default function DeliveryTab({ tenantId, showNotif, onCount }) {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 18, paddingBottom: 100, width: '100%', textAlign: 'left' }}>
+      {view === 'orders' && alerts.length > 0 && (
+        <div role="status" style={{ display: 'grid', gap: 6 }}>
+          {alerts.slice(0, 4).map((a, i) => (
+            <div key={i} style={{ display: 'flex', gap: 10, alignItems: 'center', padding: '9px 12px', borderRadius: 12, fontSize: '0.74rem', fontWeight: 700, border: `1px solid ${a.sev === 'high' ? 'rgba(240,168,152,.5)' : 'rgba(224,164,90,.45)'}`, background: a.sev === 'high' ? 'rgba(240,168,152,.1)' : 'rgba(224,164,90,.09)', color: a.sev === 'high' ? '#f0b0a2' : '#f0c98f' }}>
+              <b style={{ fontFamily: 'monospace', minWidth: 78 }}>{a.code ? `#${a.code}` : 'CASH'}</b><span>{a.text}</span>
+            </div>))}
+          {alerts.length > 4 && <small style={{ opacity: 0.6 }}>+{alerts.length - 4} more</small>}
+        </div>
+      )}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', gap: 12, flexWrap: 'wrap', paddingBottom: 16, borderBottom: '1px solid rgba(211,191,162,0.12)' }}>
         <div><div style={{ fontSize: '0.58rem', color: '#b4b4b4', fontWeight: 900, letterSpacing: 2, marginBottom: 6 }}>HOME DELIVERY</div>
-          <h2 style={{ margin: 0, fontSize: '1.2rem', fontWeight: 900, color: '#fff' }}>DELIVERY ORDERS</h2>
+          <h2 style={{ margin: 0, fontSize: '1.2rem', fontWeight: 900, color: '#fff' }}>{view === 'insights' ? 'DELIVERY INSIGHTS' : 'DELIVERY ORDERS'}</h2>
           <p style={{ margin: '5px 0 0', fontSize: '0.7rem', color: '#a6a6a6' }}>{onDuty.length} rider{onDuty.length === 1 ? '' : 's'} on duty · accepted orders go straight to the kitchen screen.</p></div>
-        <div style={{ display: 'flex', gap: 8 }}>
-          {[['active', 'Active'], ['today', 'Today']].map(([k, l]) => <button key={k} style={{ ...btn(scope === k), minHeight: 34 }} onClick={() => setScope(k)}>{l}</button>)}
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+          <div role="tablist" aria-label="Delivery view" style={{ position: 'relative', display: 'inline-flex', padding: 3, borderRadius: 99, border: '1px solid rgba(211,191,162,.25)', background: 'rgba(255,255,255,.03)' }}>
+            {[['orders', 'Orders', ListChecks], ['insights', 'Insights', BarChart3]].map(([k, l, I]) => (
+              <button key={k} role="tab" aria-selected={view === k} onClick={() => setView(k)} style={{ position: 'relative', minHeight: 34, padding: '0 14px', border: 0, borderRadius: 99, background: 'transparent', color: view === k ? '#14110c' : '#d3bfa2', fontWeight: 800, fontSize: '.72rem', display: 'inline-flex', alignItems: 'center', gap: 6, cursor: 'pointer' }}>
+                {view === k && <motion.span layoutId="dl-view-pill" transition={{ type: 'spring', stiffness: 420, damping: 34 }} style={{ position: 'absolute', inset: 0, borderRadius: 99, background: 'linear-gradient(135deg,#e6d6b8,#d3bfa2 45%,#b99f78)' }} />}
+                <span style={{ position: 'relative', display: 'inline-flex', alignItems: 'center', gap: 6 }}><I size={14} />{l}</span>
+              </button>))}
+          </div>
+          {view === 'orders' && [['active', 'Active'], ['today', 'Today']].map(([k, l]) => <button key={k} style={{ ...btn(scope === k), minHeight: 34 }} onClick={() => setScope(k)}>{l}</button>)}
           <button style={{ ...btn(false), minHeight: 34 }} aria-label="Refresh" onClick={load}><RefreshCw size={14} /></button>
         </div>
       </div>
+      {view === 'insights' ? <DeliveryInsightsPanel get={getJson} insightsUrl={`${base}/insights`} alertsUrl={`${base}/alerts`} /> : (<>
       {ctl && (ctl.enabled ? (
         <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
           <Switch on={ctl.accepting} label={ctl.accepting ? 'Delivery is ON' : 'Delivery is OFF'} sub={ctl.accepting ? (ctl.open ? 'Guests can order now' : (ctl.why || 'Closed by opening hours')) : 'Guests see it as closed'} onClick={() => setCtlVal({ accepting: !ctl.accepting })} />
@@ -124,6 +145,7 @@ export default function DeliveryTab({ tenantId, showNotif, onCount }) {
           );
         })}
       </div>
+      </>)}
     </div>
   );
 }

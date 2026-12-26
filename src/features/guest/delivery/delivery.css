@@ -355,3 +355,24 @@ body:has(.dl-app) #root{width:100%;max-width:none;margin:0;padding:0;border:0;te
 /* white-paper bill stays paper in the light theme */
 html[data-gtheme="light"] .dl-paper{filter:invert(1) hue-rotate(180deg)}
 html[data-gtheme="light"] .dl-paper *{filter:none}
+
+/* ── Surge line, rating card, nearby outlets ── */
+.dl-bill .dl-surge span{color:#f0c98f}
+.dl-bill .dl-surge b{color:#f0c98f}
+.dl-rate{margin-top:12px;padding:14px;border-radius:20px;background:linear-gradient(160deg,rgba(255,255,255,.06),rgba(255,255,255,.015)),#0e0e0f;border:1px solid rgba(211,191,162,.25);display:flex;flex-direction:column;gap:10px;text-align:left}
+.dl-rate>b{font-size:1rem}
+.dl-rate.done{flex-direction:row;align-items:center;gap:8px;font-size:.84rem;color:var(--gold)}
+.dl-rate-row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.dl-rate-row>span{font-size:.8rem;font-weight:700;opacity:.85}
+.dl-rate-row>div{display:flex;gap:4px}
+.dl-rate-row button{min-width:38px;height:38px;border-radius:12px;border:1px solid rgba(211,191,162,.25);background:rgba(255,255,255,.03);color:rgba(247,243,235,.35);font-size:1.15rem;cursor:pointer}
+.dl-rate-row button.on{color:#e6c987;border-color:rgba(230,201,135,.6);background:rgba(211,191,162,.12)}
+.dl-tips button{font-size:.74rem;font-weight:800;padding:0 12px;color:rgba(247,243,235,.7)}
+.dl-tips button.on{color:#14110c;background:linear-gradient(135deg,#e6d6b8,#b99f78);border-color:transparent}
+.dl-rate-note{font-size:.7rem;opacity:.6;line-height:1.4}
+.dl-rate textarea{width:100%;min-height:64px;border-radius:14px;border:1px solid rgba(211,191,162,.25);background:rgba(255,255,255,.04);color:inherit;font:inherit;font-size:.86rem;padding:10px 12px;resize:vertical;box-sizing:border-box}
+.dl-near{margin-top:12px;padding:12px;border-radius:18px;border:1px solid rgba(211,191,162,.3);background:rgba(211,191,162,.06);display:flex;flex-direction:column;gap:8px;text-align:left}
+.dl-near>b{font-size:.84rem}
+.dl-near button{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border-radius:14px;border:1px solid rgba(211,191,162,.25);background:rgba(255,255,255,.04);color:inherit;cursor:pointer;text-align:left}
+.dl-near button span{display:flex;flex-direction:column;gap:2px}
+.dl-near button small{font-size:.7rem;opacity:.65}

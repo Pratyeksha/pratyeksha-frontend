@@ -3190,6 +3190,139 @@ const GroupOffersCard = ({ rows }) => {
   );
 };
 
+const gBtn = (off, ghost) => ({ ...grpBtn(off), ...(ghost ? { background: 'transparent', color: T.textHigh, border: `1px solid ${T.border}` } : {}) });
+const GroupCompareCard = () => {
+  const [range, setRange] = useState('week');
+  const [d, setD] = useState(null);
+  const [err, setErr] = useState('');
+  useEffect(() => {
+    let live = true; setErr('');
+    api.get('/api/owner/group/compare', { params: { range }, timeout: 30000 }).then(r => { if (live) setD(r.data); }).catch(e => { if (live) { setD(null); setErr(e?.response?.data?.error || 'Could not compare outlets.'); } });
+    return () => { live = false; };
+  }, [range]);
+  const lead = (k, label, fmt) => d?.leaders?.[k] ? <span key={k} style={{ fontSize: 11.5, padding: '5px 10px', borderRadius: 99, border: `1px solid ${T.border}`, color: T.textMed }}>{label}: <b style={{ color: T.textHigh }}>{d.leaders[k].name}</b> {fmt(d.leaders[k].value)}</span> : null;
+  return (
+    <Card>
+      <div style={{ fontWeight: 800, fontSize: 13.5 }}>Compare outlets</div>
+      <div style={{ fontSize: 11.5, color: T.textMed, marginTop: 3, lineHeight: 1.6 }}>Dine-in sales and home-delivery quality side by side, so you can see which outlet needs attention.</div>
+      <div style={{ display: 'flex', gap: 6, margin: '12px 0' }}>
+        {[['today', 'Today'], ['week', '7 days'], ['month', 'This month']].map(([k, l]) => <button key={k} type="button" onClick={() => setRange(k)} style={gBtn(false, range !== k)}>{l}</button>)}
+      </div>
+      {err && <div style={{ fontSize: 12, color: T.warning || '#e0a45a' }}>{err}</div>}
+      {!d && !err && <div style={{ fontSize: 12.5, color: T.textMed }}>Loading…</div>}
+      {d && (
+        <>
+          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 10 }}>
+            {lead('sales', 'Top sales', v => `₹${Math.round(v).toLocaleString('en-IN')}`)}{lead('delivery', 'Most deliveries', v => v)}{lead('rating', 'Best rated', v => `★ ${v}`)}{lead('fastest', 'Fastest delivery', v => `${v} min`)}
+          </div>
+          <div style={{ overflowX: 'auto' }}>
+            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12.5, minWidth: 520 }}>
+              <thead><tr style={{ color: T.textLow }}>{['Outlet', 'Sales', 'Bills', 'Delivered', 'Failed', 'Avg min', 'Food ★'].map((h, i) => <th key={h} style={{ padding: '7px 8px', textAlign: i ? 'right' : 'left', fontSize: 10.5, letterSpacing: '.1em', textTransform: 'uppercase', fontWeight: 800 }}>{h}</th>)}</tr></thead>
+              <tbody>{d.outlets.map(o => (
+                <tr key={o.tenantId} style={{ borderTop: `1px solid ${T.border}`, textAlign: 'right' }}>
+                  <td style={{ padding: '9px 8px', textAlign: 'left', fontWeight: 700 }}>{o.name || o.tenantId}</td>
+                  <td style={{ padding: 8 }}>₹{o.revenue.toLocaleString('en-IN')}</td><td style={{ padding: 8 }}>{o.bills}</td>
+                  <td style={{ padding: 8 }}>{o.delivery.delivered}</td><td style={{ padding: 8, color: o.delivery.failed ? '#e0a45a' : undefined }}>{o.delivery.failed}</td>
+                  <td style={{ padding: 8 }}>{o.delivery.avgMin ?? '—'}</td><td style={{ padding: 8 }}>{o.delivery.foodRating ?? '—'}</td>
+                </tr>))}
+              </tbody>
+            </table>
+          </div>
+        </>
+      )}
+    </Card>
+  );
+};
+
+const GroupDeliveryPushCard = ({ rows }) => {
+  const g = useGroupPush(rows);
+  const off = !g.f.from || !g.f.to.length || g.busy;
+  return (
+    <Card>
+      <div style={{ fontWeight: 800, fontSize: 13.5 }}>Copy delivery rules to other outlets</div>
+      <div style={{ fontSize: 11.5, color: T.textMed, marginTop: 3, lineHeight: 1.6 }}>Copies fees, zones, peak-hour and rain charges, auto-assign settings and payment options. Each outlet keeps its own kitchen location, radius switch and on/off state, and outlets you do not tick are left as they are.</div>
+      <div style={{ display: 'grid', gap: 10, marginTop: 12 }}>
+        <GroupPushPicker rows={rows} g={g} />
+        <button type="button" disabled={off} onClick={async () => {
+          g.setBusy(true); g.setOut('');
+          try { const r = await api.post('/api/owner/group/push', { kind: 'delivery', fromTenantId: g.f.from, toTenantIds: g.f.to }); g.setOut(`Updated ${r.data.results.length} outlet${r.data.results.length === 1 ? '' : 's'}: ${r.data.results.map(x => g.names(x.tenantId)).join(', ')}.`); }
+          catch (e) { g.setOut(e?.response?.data?.error || 'Could not copy the delivery rules.'); }
+          g.setBusy(false);
+        }} style={grpBtn(off)}>{g.busy ? 'Copying…' : 'Copy delivery rules'}</button>
+        {g.out && <div style={{ fontSize: 12, color: T.textMed, lineHeight: 1.6 }}>{g.out}</div>}
+      </div>
+    </Card>
+  );
+};
+
+const TR_LABEL = { requested: 'Requested', sent: 'On the way', received: 'Received', rejected: 'Declined', cancelled: 'Cancelled' };
+const GroupTransfersCard = ({ rows }) => {
+  const [list, setList] = useState([]);
+  const [f, setF] = useState({ from: '', to: '', note: '', items: [{ name: '', unit: 'kg', qty: '' }] });
+  const [stock, setStock] = useState([]);
+  const [msg, setMsg] = useState('');
+  const [busy, setBusy] = useState(false);
+  const load = useCallback(() => api.get('/api/owner/group/transfers').then(r => setList(r.data.transfers || [])).catch(() => {}), []);
+  useEffect(() => { load(); const t = setInterval(load, 20000); return () => clearInterval(t); }, [load]);
+  useEffect(() => { if (!f.from) { setStock([]); return; } api.get(`/api/owner/group/stock/${encodeURIComponent(f.from)}`).then(r => setStock(r.data.items || [])).catch(() => setStock([])); }, [f.from]);
+  const setItem = (i, patch) => setF(x => ({ ...x, items: x.items.map((it, k) => k === i ? { ...it, ...patch } : it) }));
+  const create = async () => {
+    setBusy(true); setMsg('');
+    try { await api.post('/api/owner/group/transfers', { fromTenantId: f.from, toTenantId: f.to, note: f.note, items: f.items.filter(i => i.name && Number(i.qty) > 0).map(i => ({ ...i, qty: Number(i.qty) })) }); setF(x => ({ ...x, note: '', items: [{ name: '', unit: 'kg', qty: '' }] })); setMsg('Transfer requested.'); load(); }
+    catch (e) { setMsg(e?.response?.data?.error || 'Could not create the transfer.'); }
+    setBusy(false);
+  };
+  const act = async (t, action) => { setMsg(''); try { await api.patch(`/api/owner/group/transfers/${t._id}`, { action }); load(); } catch (e) { setMsg(e?.response?.data?.error || 'Could not update the transfer.'); load(); } };
+  const ready = f.from && f.to && f.from !== f.to && f.items.some(i => i.name && Number(i.qty) > 0) && !busy;
+  return (
+    <Card>
+      <div style={{ fontWeight: 800, fontSize: 13.5 }}>Stock transfers between outlets</div>
+      <div style={{ fontSize: 11.5, color: T.textMed, marginTop: 3, lineHeight: 1.6 }}>Move ingredients from one outlet (or a central kitchen) to another. Stock leaves the sender when you press Send and is added to the receiver when you press Receive.</div>
+      <div style={{ display: 'grid', gap: 10, marginTop: 12 }}>
+        <div style={{ display: 'grid', gap: 8, gridTemplateColumns: 'repeat(auto-fit,minmax(150px,1fr))' }}>
+          <select style={grpInp} value={f.from} onChange={e => setF({ ...f, from: e.target.value })}><option value="">Sending outlet…</option>{rows.map(r => <option key={r.tenantId} value={r.tenantId}>{r.name || r.tenantId}</option>)}</select>
+          <select style={grpInp} value={f.to} onChange={e => setF({ ...f, to: e.target.value })}><option value="">Receiving outlet…</option>{rows.filter(r => r.tenantId !== f.from).map(r => <option key={r.tenantId} value={r.tenantId}>{r.name || r.tenantId}</option>)}</select>
+        </div>
+        <datalist id="grp-stock">{stock.map(s => <option key={s.name} value={s.name}>{`${s.stock} ${s.unit} in stock`}</option>)}</datalist>
+        {f.items.map((it, i) => (
+          <div key={i} style={{ display: 'grid', gap: 6, gridTemplateColumns: 'minmax(120px,2fr) minmax(60px,.8fr) minmax(70px,.8fr) auto' }}>
+            <input style={grpInp} list="grp-stock" placeholder="Item (e.g. Basmati rice)" value={it.name} onChange={e => { const m = stock.find(s => s.name === e.target.value); setItem(i, { name: e.target.value, ...(m ? { unit: m.unit } : {}) }); }} />
+            <input style={grpInp} placeholder="Unit" maxLength={12} value={it.unit} onChange={e => setItem(i, { unit: e.target.value })} />
+            <input style={grpInp} inputMode="decimal" placeholder="Qty" value={it.qty} onChange={e => setItem(i, { qty: e.target.value.replace(/[^\d.]/g, '') })} />
+            <button type="button" aria-label="Remove item" disabled={f.items.length === 1} onClick={() => setF(x => ({ ...x, items: x.items.filter((_, k) => k !== i) }))} style={gBtn(f.items.length === 1, true)}>✕</button>
+          </div>
+        ))}
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+          {f.items.length < 30 && <button type="button" style={gBtn(false, true)} onClick={() => setF(x => ({ ...x, items: [...x.items, { name: '', unit: 'kg', qty: '' }] }))}>+ Add item</button>}
+          <input style={{ ...grpInp, flex: 1, minWidth: 160 }} placeholder="Note (optional)" maxLength={200} value={f.note} onChange={e => setF({ ...f, note: e.target.value })} />
+        </div>
+        <button type="button" disabled={!ready} onClick={create} style={grpBtn(!ready)}>{busy ? 'Requesting…' : 'Request transfer'}</button>
+        {msg && <div style={{ fontSize: 12, color: T.textMed }}>{msg}</div>}
+      </div>
+      {list.length > 0 && (
+        <div style={{ display: 'grid', gap: 8, marginTop: 16 }}>
+          {list.slice(0, 15).map(t => (
+            <div key={t._id} style={{ padding: '10px 12px', borderRadius: 12, border: `1px solid ${T.border}` }}>
+              <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', fontSize: 12.5 }}>
+                <b>{t.fromName} → {t.toName}</b>
+                <span style={{ padding: '2px 9px', borderRadius: 99, border: `1px solid ${T.border}`, fontSize: 11, color: t.status === 'sent' ? '#e0a45a' : T.textMed }}>{TR_LABEL[t.status] || t.status}</span>
+                <span style={{ marginLeft: 'auto', color: T.textLow, fontSize: 11 }}>{new Date(t.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', timeZone: 'Asia/Kolkata' })}</span>
+              </div>
+              <div style={{ fontSize: 12, color: T.textMed, marginTop: 4 }}>{t.items.map(i => `${i.qty} ${i.unit} ${i.name}`).join(' · ')}{t.note ? ` — ${t.note}` : ''}</div>
+              {(t.status === 'requested' || t.status === 'sent') && (
+                <div style={{ display: 'flex', gap: 6, marginTop: 8, flexWrap: 'wrap' }}>
+                  {t.status === 'requested' && <><button type="button" style={gBtn(false)} onClick={() => act(t, 'send')}>Send</button><button type="button" style={gBtn(false, true)} onClick={() => act(t, 'reject')}>Decline</button><button type="button" style={gBtn(false, true)} onClick={() => act(t, 'cancel')}>Cancel</button></>}
+                  {t.status === 'sent' && <button type="button" style={gBtn(false)} onClick={() => act(t, 'receive')}>Mark received</button>}
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
+    </Card>
+  );
+};
+
 const GroupGuestsCard = () => {
   const [d, setD] = useState(null);
   useEffect(() => { api.get('/api/owner/group/customers', { timeout: 30000 }).then(r => setD(r.data)).catch(() => {}); }, []);
@@ -3405,6 +3538,9 @@ const GroupOverviewPage = () => {
       {rows.length > 1 && <GroupSyncCard rows={rows} />}
       {rows.length > 1 && <GroupSettingsCard rows={rows} />}
       {rows.length > 1 && <GroupOffersCard rows={rows} />}
+      {rows.length > 1 && <GroupCompareCard />}
+      {rows.length > 1 && <GroupDeliveryPushCard rows={rows} />}
+      {rows.length > 1 && <GroupTransfersCard rows={rows} />}
       {rows.length > 1 && (
         <Card>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>

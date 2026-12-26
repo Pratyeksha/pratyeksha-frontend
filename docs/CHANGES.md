@@ -655,3 +655,24 @@ Tests: 46 backend checks (fake DB) and a browser run on Customer Home against a 
 ## Deploy 101 — Operator Live Kitchen cards + Rider redesign
 - Operator (Live Kitchen): Kitchen tickets and Service calls rebuilt as premium cards: item chips that wrap, age bar, delivery tickets show a bike tag with the full order code on one line (no more broken "TDEL-/D1225-/002"), >60 min shows "Xh Ym", amber for overdue, tap-friendly Done button, mobile-stacked layout.
 - Rider app: new header (logo, refresh, sign-out; profile card with avatar, greeting, restaurant and an on/off duty switch), icon stat tiles, segmented tabs, job cards with order code, 4-step progress (Cooking → Ready → On the way → Delivered), customer avatar + round call button, address block, item chips, highlighted cash-to-collect, 2-column action grid.
+
+## Deploy 102 — Delivery ecosystem + multi-outlet tools
+- Owner › Delivery: "Dispatch, zones & peak charges" (auto-assign riders, max orders per rider, batch radius, distance zones with own fee/minimum/extra time, peak-hour windows, rain surcharge); "Needs attention now" live alerts; rider scorecard (delivered, failed, on-time %, avg minutes, rating, tips, failure reasons); cash held by riders; guest reviews.
+- Owner › Group (2+ outlets): Compare outlets (sales + delivery quality + leaders), Copy delivery rules to outlets, Stock transfers (request → send → receive, stock moves on send/receive).
+- Guest delivery: bill shows zone and peak/rain charge as its own line; after delivery guests rate food and rider and can record a tip; when an outlet is closed / not available, nearby outlets of the same group that can deliver are offered.
+- Operator › Delivery: alerts banner (unaccepted, no rider, slow kitchen, slow trip, cash held).
+- Rider app: 30-day score card on Earnings (rating, on-time, avg trip, tips).
+
+## Deploy 103 — Rider new-job alert
+- Rider app: a new job (claimable, or assigned to me) while on duty rings for 5 s, vibrates (Android) and shows a full-screen "New delivery" popup with View / Later; if the app is in the background a system notification is shown too. First tap unlocks sound. "Turn on alerts" bar asks for notification permission and registers the phone for push.
+- sw.js: push payloads can ask for requireInteraction / renotify (used by rider job alerts).
+
+## Deploy 104 — Delivery insights in Operator + Owner
+- New shared `shared/delivery/DeliveryInsightsPanel.jsx`: live "needs attention" alerts, animated KPI tiles (count-up), deliveries-by-day and busiest-hours charts, rider leaderboard (on-time ring, rating, tips), failure reasons, cash with riders, recent reviews. 7/30-day switch, skeleton loading, reduced-motion aware.
+- Operator portal: Home Delivery now has an Orders | Insights toggle.
+- Owner app: Delivery section shows the same panel (replaces the old scorecard).
+- Fix: owner Delivery insights now reads live alerts from `/api/owner/delivery/:t/alerts` (the admin path needs an operator token).
+
+## Deploy 105 — Performance / reliability checklist
+- Content images (campaign/announcement previews, dish thumbnail, advertiser ad, offers, notification card) now `loading="lazy" decoding="async"`; logos stay eager.
+- Default axios timeout 45 s (set in `main.jsx`; calls that pass their own `timeout` are unchanged).

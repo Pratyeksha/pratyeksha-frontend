@@ -1321,6 +1321,7 @@ const isReservation = notificationBanner.type === 'reservation_confirmed';
       {/* Creative picture for this notification + brand icon (logo on its background) */}
       <div style={{ position: 'relative', width: '100%', maxWidth: '340px', marginBottom: '44px' }}>
         <img
+          loading="lazy" decoding="async"
           src={notifImage(isReservation ? 'reservation-confirmed' : isTable ? 'table-ready' : 'pickup-ready')}
           alt=""
           style={{ width: '100%', aspectRatio: '2 / 1', objectFit: 'cover', borderRadius: '20px', border: '1px solid rgba(211,191,162,0.22)', display: 'block' }}

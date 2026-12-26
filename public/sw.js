@@ -99,7 +99,8 @@ self.addEventListener('push', function(event) {
     data: data.data || {}
   };
   // Same tag = the OS replaces a repeat of the same broadcast instead of stacking a second copy.
-  if (data.tag) { options.tag = data.tag; options.renotify = false; }
+  if (data.tag) { options.tag = data.tag; options.renotify = data.renotify === true; }
+  if (data.requireInteraction === true) options.requireInteraction = true; // rider job alerts stay until tapped
   event.waitUntil(Promise.all([
     self.registration.showNotification(data.title || 'Pratyeksha', options),
     reportPushEvent(track, 'delivered')

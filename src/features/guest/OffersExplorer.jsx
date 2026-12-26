@@ -89,7 +89,7 @@ export default function OffersExplorer({ offers = [], lang = 'en', onOpen, Avata
         <button type="button" onClick={() => setOpen(null)} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, background: 'transparent', border: 0, color: GOLD, fontWeight: 800, fontSize: 12, cursor: 'pointer', padding: '4px 0 12px' }}><ChevronLeft size={16} /> {tr.back}</button>
         <div style={{ borderRadius: 20, border: '1px solid rgba(211,191,162,.25)', background: 'linear-gradient(160deg, rgba(211,191,162,.12), rgba(211,191,162,.03))', padding: '20px 18px' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-            {o.imageUrl && /^https:\/\//i.test(o.imageUrl) ? <img src={o.imageUrl} alt="" width={52} height={52} style={{ width: 52, height: 52, borderRadius: 14, objectFit: 'cover' }} /> : (Avatar ? <Avatar t={tenant} size={52} radius={14} /> : null)}
+            {o.imageUrl && /^https:\/\//i.test(o.imageUrl) ? <img loading="lazy" decoding="async" src={o.imageUrl} alt="" width={52} height={52} style={{ width: 52, height: 52, borderRadius: 14, objectFit: 'cover' }} /> : (Avatar ? <Avatar t={tenant} size={52} radius={14} /> : null)}
             <div style={{ minWidth: 0 }}>
               <div style={{ fontFamily: '-apple-system,BlinkMacSystemFont,Inter,system-ui,sans-serif', fontSize: '1.55rem', fontWeight: 600, color: GOLD, lineHeight: 1.1 }}>{headline(o)}</div>
               <div style={{ fontSize: 12.5, color: '#f3eee4', marginTop: 4 }}>{o.title}</div>

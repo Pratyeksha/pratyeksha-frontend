@@ -195,7 +195,7 @@ export default function MenuTab({
               <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
                 <input type="url" inputMode="url" value={editDishData.imageUrl ?? ''} onChange={e => setEditDishData(p => ({ ...p, imageUrl: e.target.value }))} placeholder="https://…/dish.jpg"
                   style={{ flex: 1, minWidth: 0, background: '#0b0b0b', border: '1px solid rgba(211,191,162,0.16)', color: '#c2c2c2', borderRadius: '8px', padding: '9px 12px', fontSize: '0.72rem', boxSizing: 'border-box' }} />
-                {/^https:\/\//i.test(editDishData.imageUrl || '') && <img src={editDishData.imageUrl} alt="" width={44} height={44} style={{ borderRadius: 8, objectFit: 'cover', flex: '0 0 auto' }} onError={e => { e.currentTarget.style.visibility = 'hidden'; }} />}
+                {/^https:\/\//i.test(editDishData.imageUrl || '') && <img loading="lazy" decoding="async" src={editDishData.imageUrl} alt="" width={44} height={44} style={{ borderRadius: 8, objectFit: 'cover', flex: '0 0 auto' }} onError={e => { e.currentTarget.style.visibility = 'hidden'; }} />}
               </div>
             </div>
             <div style={{ marginBottom: '24px' }}>

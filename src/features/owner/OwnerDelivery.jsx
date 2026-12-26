@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { RiderPayroll } from './RiderPayroll.jsx';
+import { DispatchZonesCard, DeliveryInsights } from './OwnerDeliveryPlus.jsx';
 import { fmtMin } from '../../shared/lib/ist.js';
 
 const GOLD = '#d3bfa2';
@@ -132,6 +133,8 @@ export default function OwnerDelivery({ api, tenantId, ChartCard, StatBlock }) {
         </div>}
       </ChartCard>
 
+      <DispatchZonesCard s={s} set={set} save={save} saving={saving} ChartCard={ChartCard} />
+
       <ChartCard title="How guests can pay" hint="Choose what you accept. UPI uses the UPI ID you saved in Settings → Payments; the guest pays you directly, and your staff confirm it.">
         <div style={{ display: 'grid', gap: 10 }}>
           <Switch on={!!s.payCod} onChange={(v) => set('payCod', v)} label="Cash on delivery" sub="The rider collects cash and hands it to you at the end of the shift." />
@@ -187,6 +190,8 @@ export default function OwnerDelivery({ api, tenantId, ChartCard, StatBlock }) {
       </ChartCard>
 
       <RiderPayroll api={api} base={base} ChartCard={ChartCard} StatBlock={StatBlock} flash={flash} openRider={openRider} setOpenRider={setOpenRider} reloadKey={payKey} />
+
+      <DeliveryInsights api={api} tenantId={tenantId} base={base} />
 
       <ChartCard title="Delivery performance" hint="Delivered orders only. Cash figures are what riders collected on cash-on-delivery orders.">
         <div style={{ display: 'flex', gap: 8, marginBottom: 14 }}>

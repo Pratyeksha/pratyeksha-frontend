@@ -140,7 +140,7 @@ function Creative({ c }) {
   const [bad, setBad] = useState(false);
   return (
     <div className="adv-ad" aria-label="How your ad looks">
-      <span className="adv-ad-img">{c.image && !bad ? <img src={c.image} alt="" onError={() => setBad(true)} /> : <em>{String(c.title || 'A').charAt(0).toUpperCase()}</em>}</span>
+      <span className="adv-ad-img">{c.image && !bad ? <img loading="lazy" decoding="async" src={c.image} alt="" onError={() => setBad(true)} /> : <em>{String(c.title || 'A').charAt(0).toUpperCase()}</em>}</span>
       <span className="adv-ad-txt"><span className="k"><i>Ad</i>Sponsored</span><b>{c.title}</b>{c.text ? <small>{c.text}</small> : null}</span>
       <u>{c.cta || 'Open'} ›</u>
     </div>

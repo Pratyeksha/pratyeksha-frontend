@@ -239,7 +239,7 @@ export default function MarketingTab({
                   {newAnnouncement.type==='offer'?<Tag size={14} color="#d9c8a6"/>:newAnnouncement.type==='discount'?<Percent size={14} color="#d9c8a6"/>:newAnnouncement.type==='wish'?<Sparkles size={14} color="#d9c8a6"/>:<Megaphone size={14} color="#d9c8a6"/>}
                 </div>
                 <div style={{flex:1,minWidth:0}}>
-                  {newAnnouncement.imageUrl && <img src={newAnnouncement.imageUrl} alt="" style={{width:'100%',maxHeight:120,objectFit:'cover',borderRadius:7,marginBottom:8,display:'block'}} />}
+                  {newAnnouncement.imageUrl && <img loading="lazy" decoding="async" src={newAnnouncement.imageUrl} alt="" style={{width:'100%',maxHeight:120,objectFit:'cover',borderRadius:7,marginBottom:8,display:'block'}} />}
                   <div style={{fontSize:'0.82rem',fontWeight:'800',color:'#fff',marginBottom:'3px'}}>{newAnnouncement.title||'Your headline'}</div>
                   <div style={{fontSize:'0.68rem',color:'#888',lineHeight:1.5}}>{newAnnouncement.message||'Your message'}</div>
                   {newAnnouncement.discountValue && newAnnouncement.type!=='wish' && (
@@ -877,7 +877,7 @@ fetchOffers();showNotif(`"${offer.title}" deleted`);}catch{showNotif('Delete fai
                 <div style={{fontSize:'0.72rem',fontWeight:'800',color:'#fff',marginBottom:'2px'}}>{newCampaign.title||'Notification title'}</div>
                 <div style={{fontSize:'0.62rem',color:'#888',lineHeight:1.4}}>{newCampaign.body||'Your message here'}</div>
                 <div style={{fontSize:'0.48rem',color:'#8a704d',fontWeight:'800',marginTop:'6px'}}>FROM: {tenantConfig?.name || tenantId}</div>
-                <img src={newCampaign.imageUrl||'/notif/campaign.jpg'} alt="" style={{width:'100%',maxWidth:260,aspectRatio:'2 / 1',objectFit:'cover',borderRadius:8,marginTop:8,display:'block'}} />
+                <img loading="lazy" decoding="async" src={newCampaign.imageUrl||'/notif/campaign.jpg'} alt="" style={{width:'100%',maxWidth:260,aspectRatio:'2 / 1',objectFit:'cover',borderRadius:8,marginTop:8,display:'block'}} />
               </div>
             </div>
           </div>
